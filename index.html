@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LF-VideoQA project page</title>
+<meta name="claude:search" content="Dataset and benchmark page for LF-VideoQA, long-form theory-of-mind questions over feature-length films with question-specific rubrics. Visitors read what the dataset contains and how it was built, browse the eleven question types with diagrams and an example of each, see the benchmark leaderboard, and copy the citation. Dark cinematic research-site layout with a film-strip header, cards and a narrow column.">
+<meta name="description" content="LF-VideoQA: a dataset and benchmark of 6,327 long-form theory-of-mind questions on 94 recent films, scored with question-specific rubrics.">
+<style>
+  :root{
+    color-scheme:dark;
+    --page:#0d0e11; --surface:#15171c; --white:#191b21;
+    --ink:#f3f2ee; --sec:#b9b8b2; --muted:#8c8b85;
+    --border:rgba(255,255,255,0.10); --grid:#2c2f37; --chip:#22252c;
+    --blue:#5c9cf0; --orange:#ff8a5c; --green:#4cc38a; --red:#ff6b6b;
+  }
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;font-size:15px;overflow-x:clip}
+  .wrap{max-width:940px;margin:0 auto;padding:3rem 1.25rem 5rem}
+  a{color:var(--blue)}
+  img{max-width:100%;height:auto;display:block}
+  p{margin:.6rem 0}
+  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  html{scroll-padding-top:56px}
+
+  nav{position:sticky;top:0;z-index:5;background:rgba(249,249,247,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+  nav .in{max-width:940px;margin:0 auto;padding:0 1.25rem;display:flex;gap:1rem;overflow-x:auto;scrollbar-width:none}
+  nav a{flex:none;color:var(--sec);text-decoration:none;font-size:.86rem;padding:.75rem 0}
+  nav a:hover{color:var(--ink)}
+  nav a.home{color:var(--ink);font-weight:650}
+
+  .eyebrow{font-size:.74rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin:0 0 .5rem}
+  h1{font-size:2.15rem;line-height:1.15;margin:0 0 .6rem;letter-spacing:-0.02em;max-width:24ch}
+  .lede{font-size:1.06rem;color:var(--sec);margin:0;max-width:64ch}
+  .authors{margin:1rem 0 .1rem;font-size:.95rem}
+  .authors span{white-space:nowrap}
+  .aff{font-size:.85rem;color:var(--muted);margin:0}
+  .links{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0 0}
+  .links a{display:inline-flex;align-items:center;gap:.4rem;min-height:40px;padding:.45rem .9rem;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:.88rem}
+  .links a:hover{border-color:var(--blue)}
+  .pill{display:inline-block;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;padding:.06rem .4rem;border-radius:999px;vertical-align:1px;border:1px solid var(--border);color:var(--muted);background:var(--chip);font-weight:700}
+  .pill.todo{color:var(--orange);border-color:rgba(235,104,52,.4);background:rgba(235,104,52,.08)}
+
+  h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:2.75rem 0 .75rem;font-weight:600;padding-top:1.1rem;border-top:1px solid var(--border)}
+  h3{font-size:1.02rem;margin:1.4rem 0 .4rem}
+  .sub{color:var(--sec);max-width:66ch}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:.75rem;margin:2rem 0 0}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.75rem .9rem}
+  .stat .v{font-size:1.6rem;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+  .stat .k{font-size:.76rem;color:var(--sec);margin-top:.1rem}
+
+  .finding{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--orange);border-radius:12px;padding:1rem 1.15rem;margin:1rem 0 0}
+  .finding p{margin:.2rem 0 0;color:var(--sec);font-size:.93rem}
+  .finding.blue{border-left-color:var(--blue)}
+
+  .pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.75rem;margin:.75rem 0}
+  .leg{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem}
+  .leg .num{font-size:.7rem;font-weight:700;letter-spacing:.06em;color:var(--blue);text-transform:uppercase}
+  .leg b{display:block;font-size:.98rem;margin:.15rem 0 .25rem}
+  .leg span,.leg li{font-size:.86rem;color:var(--sec)}
+  .leg ul{margin:.4rem 0 0;padding-left:1.1rem}
+
+  .card{border:1px solid var(--border);border-radius:12px;background:var(--white);overflow:hidden;margin:.75rem 0}
+  .card>.hd{padding:.9rem 1.1rem .75rem;border-bottom:1px solid var(--border);background:var(--surface)}
+  .card>.bd{padding:1rem 1.1rem}
+  .hd .meta{display:flex;flex-wrap:wrap;gap:.2rem 1rem;font-size:.84rem;color:var(--sec)}
+  .hd .meta b{color:var(--ink)}
+  .q{font-size:1.15rem;font-weight:650;line-height:1.35;margin:.45rem 0 0;max-width:60ch}
+  .tag{display:inline-block;font-weight:700;font-size:.72rem;letter-spacing:.03em;padding:.12rem .45rem;border-radius:6px;color:#fff;background:var(--blue)}
+  .tag.arc{background:var(--orange)}
+
+  /* timeline */
+  .tl{position:relative;height:34px;margin:.3rem 0 0}
+  .tl .ax{position:absolute;left:0;right:0;top:15px;height:2px;background:var(--grid)}
+  .tl .ev{position:absolute;top:7px;width:8px;height:18px;margin-left:-4px;border-radius:2px;background:var(--blue)}
+  .tl .ev.cx{background:var(--muted);opacity:.55}
+  .tl .an{position:absolute;top:26px;margin-left:-6px;border:6px solid transparent;border-bottom:8px solid var(--orange);border-top:0}
+  .ends{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted)}
+  .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin:1rem 0 .35rem}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem}
+  @media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}}
+  .claims{list-style:none;margin:0;padding:0}
+  .claims li{display:grid;grid-template-columns:4.6rem minmax(0,1fr);gap:.6rem;padding:.45rem 0;border-top:1px solid var(--border);font-size:.9rem;line-height:1.45}
+  .claims li:first-child{border-top:0}
+  .ck{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;text-align:center;padding:.15rem 0;border-radius:6px;height:fit-content;color:#fff;background:var(--blue)}
+  .ck.cx{background:var(--chip);color:var(--muted);border:1px solid var(--border)}
+  .evl{list-style:none;margin:0;padding:0;font-size:.88rem}
+  .evl li{display:flex;gap:.7rem;padding:.2rem 0}
+  .evl b{font-variant-numeric:tabular-nums;min-width:4.2em;font-weight:600}
+  .evl span{color:var(--muted)}
+  .ans{font-size:.93rem;color:var(--sec);margin:0}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:.3rem;border-bottom:1px solid var(--border);margin-top:.5rem}
+  .tabs button{font:inherit;font-size:.92rem;font-weight:600;cursor:pointer;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:.6rem .75rem;margin-bottom:-1px;min-height:44px}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
+  .tabs button.arc[aria-selected=true]{border-bottom-color:var(--orange)}
+
+  /* tables */
+  .tw{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--white)}
+  table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+  th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;text-align:right;padding:.6rem .7rem;border-bottom:1px solid var(--border);background:var(--surface);white-space:nowrap}
+  td{padding:.5rem .7rem;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  th.l,td.l{text-align:left}
+  td.wrap2{white-space:normal;min-width:16em;color:var(--sec)}
+  td.grp{background:var(--surface);font-weight:650;text-align:left;font-size:.8rem;color:var(--sec)}
+  td.best{font-weight:700;color:var(--blue)}
+  .barcell{display:flex;align-items:center;gap:.5rem;justify-content:flex-end}
+  .barcell i{display:block;height:8px;border-radius:2px;background:var(--blue)}
+  tr.arc .barcell i{background:var(--orange)}
+  .tn{font-weight:700;color:var(--blue);margin-right:.35rem}
+  tr.arc .tn{color:var(--orange)}
+  td.f1{font-weight:650}
+  .lb .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.4rem;background:var(--blue)}
+  .lb tr.or .sw{background:var(--muted)}
+
+  .eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;margin:.75rem 0}
+  .eq div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.85rem 1rem}
+  .eq b{display:block;font-size:.98rem}
+  .eq code{display:block;margin:.3rem 0;font-size:.84rem;color:var(--ink)}
+  .eq span{font-size:.84rem;color:var(--sec)}
+
+
+  /* interactive walkthrough */
+  .player{border:1px solid var(--border);border-radius:12px;background:var(--white);overflow:hidden;margin:.75rem 0}
+  .ph{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--border);background:var(--surface)}
+  .ph b{font-size:.95rem}.ph span{font-size:.84rem;color:var(--sec)}
+  .screen{background:#121212;color:#eaeae6;padding:1.1rem 1.2rem;min-height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86rem;line-height:1.6;position:relative}
+  .screen .slug{padding-right:11rem;}
+  @media(max-width:560px){.screen .tc{position:static;display:block;margin-bottom:.3rem}.screen .slug{padding-right:0}}
+  .screen .slug{color:#fff;font-weight:700;letter-spacing:.02em}
+  .screen .tc{position:absolute;top:.9rem;right:1.1rem;color:#9a9a93;font-variant-numeric:tabular-nums}
+  .screen .ev{display:block;margin-top:.35rem;color:#d6d6cf}
+  .screen .ev i{color:#7fb3f0;font-style:normal}
+  .screen .idle{color:#9a9a93}
+  .ctrl{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.1rem .2rem}
+  .play{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--blue);color:#fff;cursor:pointer;display:grid;place-items:center}
+  .play svg{width:18px;height:18px;fill:#fff}
+  .track{position:relative;flex:1;height:44px}
+  .track input{position:absolute;inset:0;width:100%;margin:0;opacity:0;cursor:pointer;min-height:44px}
+  .track .rail{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:var(--grid)}
+  .track .done{position:absolute;left:0;top:20px;height:4px;border-radius:2px;background:var(--blue)}
+  .track .head{position:absolute;top:13px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;border:3px solid var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.2);pointer-events:none}
+  .track input:focus-visible~.head{outline:2px solid var(--blue);outline-offset:3px}
+  .track .km{position:absolute;top:16px;width:4px;height:12px;margin-left:-2px;border-radius:1px;background:var(--muted);pointer-events:none}
+  .track .km.on{background:var(--blue)}.track .km.anc{background:var(--orange);width:6px;margin-left:-3px}
+  .screen{padding:0!important;min-height:0!important;aspect-ratio:2.47/1;overflow:hidden}
+  .screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .screen .ov{position:absolute;left:0;right:0;bottom:0;padding:2.2rem 1.1rem .9rem;background:linear-gradient(transparent,rgba(0,0,0,.82))}
+  .screen .tc{z-index:1;background:rgba(0,0,0,.55);padding:.1rem .5rem;border-radius:6px;top:.7rem;right:.7rem}
+  .screen .blank{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#9a9a93;padding:1rem}
+  @media(max-width:560px){.screen{aspect-ratio:auto;min-height:220px!important}.screen .tc{position:absolute}.screen .ov{padding-top:3rem}}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.5rem;padding:.3rem 1.1rem .9rem}
+  .shots button{font:inherit;cursor:pointer;padding:0;border:2px solid transparent;border-radius:8px;background:none;text-align:left;color:var(--sec)}
+  .shots .th{display:block;aspect-ratio:2.47/1;border-radius:6px;overflow:hidden;background:#1b1b1b center/cover no-repeat;filter:grayscale(1) brightness(.75);transition:filter .2s}
+  .shots .th.anc{display:grid;place-items:center;text-align:center;padding:0 .3rem;color:#ddd;font-size:.72rem;font-weight:600;background:#2a2622}
+  .shots small{display:block;font-size:.74rem;padding:.2rem .15rem .1rem;font-variant-numeric:tabular-nums}
+  .shots button.past .th{filter:none}
+  .shots button.cur{border-color:var(--blue)}.shots button.cur .th{filter:none}
+  .shots button.cur small{color:var(--blue);font-weight:650}
+  .shots button.anc.cur{border-color:var(--orange)}.shots button.anc.cur small{color:var(--orange)}
+  @media(max-width:560px){.shots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .chips{display:flex;flex-wrap:wrap;gap:.35rem;padding:.2rem 1.1rem .8rem}
+  .chips button{font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;min-height:34px;padding:.15rem .65rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--sec);font-variant-numeric:tabular-nums}
+  .chips button.past{color:var(--blue);border-color:rgba(42,120,214,.35)}
+  .chips button.cur{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .chips button.anc.cur{background:var(--orange);border-color:var(--orange)}
+  .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)}
+  .cols>div{padding:.85rem 1rem;border-left:1px solid var(--border)}
+  .cols>div:first-child{border-left:0}
+  @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.cols>div{border-left:0;border-top:1px solid var(--border)}.cols>div:first-child{border-top:0}}
+  .st{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--blue)}
+  .cols h4{margin:.1rem 0 .5rem;font-size:.92rem}
+  .bel{list-style:none;margin:0;padding:0}
+  .bel li{font-size:.86rem;line-height:1.4;padding:.45rem .55rem;border:1px solid var(--border);border-radius:8px;margin:.35rem 0;background:var(--surface)}
+  .bel li small{display:block;color:var(--muted);font-size:.76rem;margin-top:.15rem}
+  .bel li.fal{border:1.5px dashed var(--orange);background:rgba(235,104,52,.05)}
+  .bel li.rev{opacity:.5}.bel li.rev span{text-decoration:line-through}
+  .bel li.new{border-color:var(--blue);box-shadow:0 0 0 2px rgba(42,120,214,.15)}
+  .bel li.meta{border-color:rgba(194,55,140,.35)}
+  .flag{display:inline-block;font-size:.64rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:0 .35rem;border-radius:4px;color:#fff;background:var(--orange);margin-right:.3rem;vertical-align:1px}
+  .flag.r{background:var(--blue)}
+  .empty{font-size:.84rem;color:var(--muted)}
+  .rub{border-top:1px solid var(--border);padding:.85rem 1.1rem 1rem;background:var(--surface)}
+  .rub ol{list-style:none;margin:.3rem 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+  @media(max-width:760px){.rub ol{grid-template-columns:minmax(0,1fr)}}
+  .rub li{font-size:.82rem;line-height:1.4;padding:.5rem .6rem;border-radius:8px;border:1px dashed var(--grid);color:var(--muted);background:var(--white)}
+  .rub li.on{border:1px solid rgba(42,120,214,.45);color:var(--ink)}
+  .rub li b{display:block;font-size:.72rem;color:var(--blue);margin-bottom:.15rem}
+  .rub li:not(.on) b{color:var(--muted)}
+  .qbox{margin-top:.75rem;padding:.75rem .9rem;border-radius:10px;border:1px solid var(--border);background:var(--white);font-size:.88rem;color:var(--sec)}
+  .qbox.on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(235,104,52,.12)}
+  .qbox .qq{font-size:1.02rem;font-weight:650;color:var(--ink);margin:.15rem 0 .4rem}
+  @media(prefers-reduced-motion:no-preference){.bel li,.rub li,.qbox{transition:opacity .25s,border-color .25s,box-shadow .25s}}
+
+  /* belief annotation + generation */
+  .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:.75rem 0}
+  @media(max-width:760px){.lanes{grid-template-columns:minmax(0,1fr)}}
+  .lane{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;display:flex;flex-direction:column;gap:.4rem}
+  .lane .num{font-size:.7rem;font-weight:700;letter-spacing:.06em;color:var(--blue);text-transform:uppercase}
+  .lane b.h{font-size:.98rem}
+  .lane p{margin:0;font-size:.87rem;color:var(--sec)}
+  .lane ul{margin:0;padding-left:1.1rem;font-size:.85rem;color:var(--sec)}
+  .rec{margin-top:auto;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:.55rem .65rem;font-size:.82rem;line-height:1.45}
+  .rec .k{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:block;margin-bottom:.2rem}
+  .rec code{background:none;padding:0;color:var(--blue);font-size:.8rem}
+  .rec .fl{color:var(--orange);font-weight:650}
+  .steps2{list-style:none;margin:.75rem 0;padding:0;counter-reset:s;border-left:2px solid var(--grid);margin-left:.9rem}
+  .steps2>li{position:relative;padding:0 0 1.15rem 1.6rem;counter-increment:s}
+  .steps2>li::before{content:counter(s);position:absolute;left:-.95rem;top:-.1rem;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:.82rem;display:grid;place-items:center;border:3px solid var(--page)}
+  .steps2>li.cut::before{background:var(--orange)}
+  .steps2 b.h{display:block;font-size:.98rem;margin-bottom:.15rem}
+  .steps2 p{margin:.15rem 0;font-size:.9rem;color:var(--sec);max-width:72ch}
+  .steps2 ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:.86rem;color:var(--sec)}
+  .who{display:inline-block;font-size:.7rem;font-weight:650;padding:.05rem .45rem;border-radius:999px;background:var(--chip);border:1px solid var(--border);color:var(--sec);margin-left:.4rem;vertical-align:1px}
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.4rem;margin:.45rem 0 0}
+  .fields div{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:.4rem .55rem;font-size:.8rem;color:var(--sec);line-height:1.4}
+  .fields code{display:block;font-size:.78rem;color:var(--ink);background:none;padding:0;margin-bottom:.1rem}
+  /* type cards */
+  .tcards{display:grid;gap:.45rem;margin:.9rem 0 0}
+  .tcard{border:1px solid var(--border);border-radius:12px;background:var(--white);border-left:4px solid var(--blue)}
+  .tcard.arc{border-left-color:var(--orange)}
+  .tcard summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .6rem;padding:.7rem 1rem;min-height:44px}
+  .tcard summary::-webkit-details-marker{display:none}
+  .tcard summary::after{content:'+';margin-left:auto;color:var(--muted);font-weight:600}
+  .tcard[open] summary::after{content:'–'}
+  .tcard summary .id{font-weight:700;color:var(--blue)}.tcard.arc summary .id{color:var(--orange)}
+  .tcard summary .nm{font-weight:650}
+  .tcard summary .fm2{color:var(--muted);font-size:.84rem}
+  .tcard .body{padding:0 1rem .9rem;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1rem}
+  @media(max-width:720px){.tcard .body{grid-template-columns:minmax(0,1fr)}}
+  .tcard .kid{font-size:.95rem;margin:0 0 .5rem}
+  .tcard dl{margin:0;font-size:.85rem;color:var(--sec)}
+  .tcard dt{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:.5rem}
+  .tcard dd{margin:.1rem 0 0}
+  .tcard .exq{align-self:start;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.65rem .75rem;font-size:.88rem}
+  .tcard .exq q{display:block;font-weight:600;margin:.25rem 0 .45rem;quotes:none}
+  .tcard .exq button{font:inherit;font-size:.8rem;font-weight:600;color:var(--blue);background:none;border:0;padding:0;cursor:pointer;min-height:32px}
+  figure{margin:.75rem 0;background:#fff;border:1px solid var(--border);border-radius:12px;padding:1rem}
+  figcaption{font-size:.85rem;color:var(--sec);margin-top:.6rem}
+
+  .ctl{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
+  input,select{font:inherit;font-size:16px;min-height:42px;padding:.4rem .75rem;border-radius:10px;border:1px solid var(--border);background:var(--white);color:var(--ink)}
+  input{flex:1 1 220px}
+  .films{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.5rem}
+  .fm{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.55rem .75rem;font-size:.86rem;line-height:1.35}
+  .fm b{display:block;font-weight:600}
+  .fm span{color:var(--muted);font-size:.78rem}
+  .fm{border-left:4px solid var(--gc,var(--border))}
+  .fm .gch{display:inline-block;font-size:.72rem;font-weight:650;padding:.05rem .45rem;border-radius:999px;color:var(--gc);background:color-mix(in srgb,var(--gc) 11%,white);border:1px solid color-mix(in srgb,var(--gc) 30%,white)}
+  .glegend{display:flex;flex-wrap:wrap;gap:.35rem;margin:.25rem 0 .6rem}
+  .glegend button{font:inherit;cursor:pointer;min-height:32px;padding:.1rem .6rem;font-size:.8rem;font-weight:600;border-radius:999px;color:var(--gc);background:color-mix(in srgb,var(--gc) 9%,white);border:1px solid color-mix(in srgb,var(--gc) 30%,white)}
+  .glegend button[aria-pressed=true]{background:var(--gc);color:#fff;border-color:var(--gc)}
+  .glegend button small{font-weight:500;opacity:.8}
+  .fdet{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:0 1rem}
+  .fdet summary{cursor:pointer;font-weight:600;font-size:.9rem;min-height:44px;display:flex;align-items:center}
+  .fdet summary::before{content:'▸';margin-right:.5rem;color:var(--muted);display:inline-block;transition:transform .15s}
+  .fdet[open] summary::before{transform:rotate(90deg)}
+  .fdet summary::-webkit-details-marker{display:none}
+  .fdet[open]{padding-bottom:1rem}
+  .cnt{font-size:.82rem;color:var(--muted);margin:.4rem 0}
+
+  .rel{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.75rem}
+  .rel>div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem}
+  .rel ul{margin:.4rem 0 0;padding-left:1.1rem;font-size:.9rem;color:var(--sec)}
+  .rel li{margin:.25rem 0}
+
+  .bib{position:relative;background:var(--chip);border:1px solid var(--border);border-radius:12px;padding:1rem}
+  .bib pre{margin:0;font-size:.8rem;line-height:1.55;overflow-x:auto}
+  .copy{position:absolute;top:.6rem;right:.6rem;font:inherit;font-size:.8rem;font-weight:600;min-height:36px;padding:.3rem .8rem;border-radius:8px;border:1px solid var(--border);background:var(--white);cursor:pointer}
+  .note{margin-top:2.5rem;font-size:.85rem;color:var(--sec);border-top:1px solid var(--border);padding-top:1.1rem}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  @media(max-width:560px){h1{font-size:1.75rem}.tabs button{padding:.5rem .5rem;font-size:.85rem}}
+
+  /* ---- hero ---- */
+  nav{background:rgba(13,14,17,.92);border-bottom:1px solid rgba(255,255,255,.08)}
+  nav a{color:#a9a9a3} nav a:hover{color:#fff} nav a.home{color:#fff}
+  .hero{background:radial-gradient(1200px 500px at 70% -10%,rgba(42,120,214,.28),transparent 60%),radial-gradient(900px 420px at 0% 110%,rgba(235,104,52,.20),transparent 60%),#0d0e11;color:#f3f2ee;overflow:hidden}
+  .hin{max-width:940px;margin:0 auto;padding:3.6rem 1.25rem 0}
+  .hero .eyebrow{color:#9d9c96}
+  .hero .eyebrow b{color:#f3f2ee;background:rgba(235,104,52,.9);padding:.12rem .45rem;border-radius:4px;margin-right:.5rem;letter-spacing:.06em}
+  .hero h1{font-size:3.4rem;letter-spacing:-.035em;line-height:1.02;margin:.6rem 0 .5rem;max-width:none}
+  .hero h1 span{background:linear-gradient(90deg,#7fb2ff,#ff9b6e);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .tagline{font-size:1.45rem;line-height:1.3;font-weight:500;letter-spacing:-.01em;color:#e6e5e0;margin:0 0 1.1rem;max-width:30ch}
+  .hero .lede{color:#b9b8b2}
+  .hero .authors{color:#f3f2ee;font-size:1rem}
+  .hero .authors sup{color:#9d9c96}
+  .hero .aff{color:#8c8b85}
+  .hero .links a{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#f3f2ee}
+  .hero .links a:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35)}
+  .hero .links a.pri .pill.todo{color:#b84a1c;background:#ffe6db;border-color:#f3b79e}
+  .hero .links a.pri{background:#f3f2ee;color:#0d0e11;border-color:#f3f2ee}
+  .hero .links svg{width:16px;height:16px;flex:none}
+  .hero .pill.todo{background:rgba(235,104,52,.18);border-color:rgba(235,104,52,.5);color:#ffb08f}
+  .strip{margin:2.6rem 0 0;padding:14px 0;background:#050506;position:relative;
+    border-top:1px solid #222;border-bottom:1px solid #222}
+  .strip::before,.strip::after{content:'';position:absolute;left:0;right:0;height:8px;
+    background:repeating-linear-gradient(90deg,transparent 0 9px,#2a2a2c 9px 19px,transparent 19px 26px);background-size:26px 8px}
+  .strip::before{top:3px}.strip::after{bottom:3px}
+  .reel{display:flex;gap:6px;width:max-content;animation:roll 70s linear infinite}
+  .strip:hover .reel{animation-play-state:paused}
+  .reel figure{padding:0;border:0;margin:0;position:relative;width:236px;aspect-ratio:2.46;flex:none;overflow:hidden;border-radius:2px;background:#111}
+  .reel img{width:100%;height:100%;object-fit:cover;filter:saturate(.9)}
+  .reel figcaption{position:absolute;left:6px;bottom:5px;font:600 .66rem/1 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.55);padding:.18rem .3rem;border-radius:3px}
+  @keyframes roll{to{transform:translateX(-50%)}}
+  @media(prefers-reduced-motion:reduce){.reel{animation:none}.strip{overflow-x:auto}}
+  .hstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:1.6rem 0 2.4rem}
+  .hstats>div{padding:0 .9rem;border-left:1px solid rgba(255,255,255,.12)}
+  .hstats>div:first-child{border-left:0;padding-left:0}
+  .hstats .v{font-size:1.85rem;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fff;line-height:1.1}
+  .hstats .k{font-size:.78rem;color:#9d9c96}
+  @media(max-width:760px){.hstats{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:1.1rem}.hstats>div:nth-child(4){border-left:0;padding-left:0}}
+  @media(max-width:560px){.hero h1{font-size:2.5rem}.hero .tagline{font-size:1.15rem}.hin{padding-top:2.4rem}.reel figure{width:170px}.hstats .v{font-size:1.4rem}}
+  /* ---- teaser ---- */
+  .teaser{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:1.2rem 1.2rem 1rem;margin:0 0 .5rem;box-shadow:0 10px 30px -18px rgba(0,0,0,.25)}
+  .teaser .tq{font-size:1.08rem;font-weight:650;margin:.25rem 0 .9rem}
+  .teaser .tq .who{display:block;padding:0;border:0;background:none;border-radius:0;margin-left:0;vertical-align:0;font-size:.8rem;font-weight:500;color:var(--sec);margin-top:.15rem}
+  .tshots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.55rem}
+  .tshots figure{margin:0;padding:0;border:0;background:none;border-radius:0}
+  .tshots .im{aspect-ratio:2.46;border-radius:6px;overflow:hidden;background:#111}
+  .tshots img{width:100%;height:100%;object-fit:cover}
+  .tshots .im.q{display:flex;align-items:center;justify-content:center;background:#fff3ed;border:1.5px dashed var(--orange);color:var(--orange);font-weight:700;font-size:.8rem;text-align:center;padding:.3rem}
+  .tshots figcaption{font-size:.78rem;color:var(--sec);margin-top:.35rem;line-height:1.35}
+  .tshots figcaption b{display:block;font:600 .72rem ui-monospace,Menlo,monospace;color:var(--ink)}
+  .ttl2{position:relative;height:40px;margin:.9rem 0 0}
+  .ttl2 .ax{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--grid)}
+  .ttl2 .span{position:absolute;top:10px;height:8px;border-radius:4px;background:rgba(42,120,214,.25)}
+  .ttl2 .pt{position:absolute;top:7px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--blue)}
+  .ttl2 .pt.an{background:var(--orange);width:6px;margin-left:-3px}
+  .ttl2 .lab{position:absolute;top:24px;font-size:.72rem;color:var(--muted);white-space:nowrap}
+  .tcap{font-size:.84rem;color:var(--sec);margin:.4rem 0 0}
+  .tcap b{color:var(--ink)}
+  @media(max-width:700px){.tshots{grid-template-columns:repeat(2,minmax(0,1fr))}.tshots figure:nth-child(4){display:none}}
+  /* ---- type diagrams ---- */
+  .diag{grid-column:1/-1;margin:0;padding:.6rem;background:#fff;border:1px solid var(--border);border-radius:10px;padding:.6rem .6rem .4rem;
+    --bg:#fff;--fg:#16181d;--muted:#5f6672;--faint:#8b929e;--panel2:#eef0f4;--truth:#157f3c;--wrong:#c92a2a;--mind:#6d3bd4;--evid:#1d63d0}
+  .diag svg{width:100%;height:auto;display:block}
+  @media(max-width:600px){.diag{overflow-x:auto}.diag svg{min-width:600px}}
+  .diag figcaption{font-size:.84rem;color:var(--sec);margin:.35rem .2rem 0}
+  .diag svg .head{fill:var(--panel2);stroke:var(--fg);stroke-width:2} .diag svg .body{fill:none;stroke:var(--fg);stroke-width:2}
+  .diag svg .nm{fill:var(--fg);font:600 11px system-ui,sans-serif} .diag svg .ok{fill:var(--truth)} .diag svg .no{fill:var(--wrong)}
+  .diag svg .bub{fill:color-mix(in srgb,var(--mind) 10%,var(--bg));stroke:var(--mind);stroke-width:1.6} .diag svg .bub-t{fill:var(--mind);font:600 11px system-ui,sans-serif}
+  .diag svg .bad{fill:color-mix(in srgb,var(--wrong) 10%,var(--bg));stroke:var(--wrong);stroke-width:1.6} .diag svg .bad-t{fill:var(--wrong);font:600 11px system-ui,sans-serif}
+  .diag svg .real{fill:color-mix(in srgb,var(--truth) 10%,var(--bg));stroke:var(--truth);stroke-width:1.6} .diag svg .real-t{fill:var(--truth);font:600 11px system-ui,sans-serif}
+  .diag svg .say{fill:color-mix(in srgb,var(--evid) 10%,var(--bg));stroke:var(--evid);stroke-width:1.6} .diag svg .say-t{fill:var(--evid);font:600 11px system-ui,sans-serif}
+  .diag svg .ttl{fill:var(--fg);font:700 12px system-ui,sans-serif} .diag svg .lbl{fill:var(--muted);font:500 11px system-ui,sans-serif;text-transform:none;letter-spacing:0;margin:0} .diag svg .lbl-s{fill:var(--faint);font:500 10px system-ui,sans-serif}
+  .diag svg .arw{fill:none;stroke:var(--faint);stroke-width:1.6} .diag svg .arw-d{fill:none;stroke:var(--faint);stroke-width:1.6;stroke-dasharray:4 3}
+
+  /* merged types table + cards */
+  .tgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.6fr) 60px 46px 58px 54px 70px 18px;gap:.8rem;align-items:center}
+  .tghead{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:.2rem calc(1rem + 1px) 0 calc(1rem + 4px);margin-top:.9rem}
+  .tgrid .r{text-align:right;font-variant-numeric:tabular-nums}
+  .tcards{margin-top:.4rem}
+  .tcard summary.tgrid{display:grid;flex-wrap:nowrap;gap:.8rem;padding:.6rem 1rem;font-size:.9rem}
+  .tcard summary.tgrid::after{content:none}
+  .tcard summary .pm::after{content:'+';color:var(--muted);font-weight:600}
+  .tcard[open] summary .pm::after{content:'–'}
+  .tcard summary .tnm small{display:block;font-size:.76rem;color:var(--muted)}
+  .tcard summary .ask{color:var(--sec);font-size:.86rem;line-height:1.35}
+  .tcard summary:hover{background:var(--surface)}
+  .tcard.arc .barcell i{background:var(--orange)}
+  .tgall{padding:.65rem calc(1rem + 1px) .65rem calc(1rem + 4px);font-size:.9rem;border-top:1px solid var(--border);margin-top:.5rem}
+  .tgall .ask{color:var(--muted);font-size:.84rem}
+  @media(max-width:760px){
+    .tghead{display:none}
+    .tgrid{grid-template-columns:minmax(0,1fr) auto 18px;gap:.15rem .6rem}
+    .tcard summary .ask{grid-column:1/-1;grid-row:2}
+    .tcard summary [data-k]{display:none}
+    .tcard summary .pm{grid-column:3;grid-row:1}
+    .tgall{grid-template-columns:minmax(0,1fr) auto}.tgall>span:nth-child(n+4){display:none}.tgall .ask{grid-column:1/-1;grid-row:2}
+  }
+
+  /* ---- dark cinematic theme for the whole page ---- */
+  body{background:radial-gradient(1100px 700px at 100% 30%,rgba(92,156,240,.07),transparent 60%),radial-gradient(900px 700px at 0% 70%,rgba(255,138,92,.06),transparent 60%),#0d0e11;background-attachment:fixed}
+  h2{font-size:1.7rem;text-transform:none;letter-spacing:-.02em;color:var(--ink);font-weight:650;margin:4rem 0 .9rem;padding-top:2.2rem;border-top:1px solid var(--border);position:relative}
+  h2::before{content:'';position:absolute;top:-1px;left:0;width:72px;height:2px;background:linear-gradient(90deg,#7fb2ff,#ff9b6e)}
+  h3{color:var(--ink)}
+  .sub{color:var(--sec)}
+  figure{background:var(--white)}
+  .card,.leg,.stat,.eq div,.tcard,.teaser,.finding{box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
+  .teaser{box-shadow:0 20px 50px -25px rgba(0,0,0,.8)}
+  .tshots .im.q{background:rgba(255,138,92,.08)}
+  .tcard summary:hover{background:rgba(255,255,255,.03)}
+  .tag,.ck,.play,.chips button.cur,.steps2>li::before,.flag{color:#0d0e11}
+  .play svg{fill:#0d0e11}
+  .screen{background:#08090b;border-bottom:1px solid var(--border)}
+  .track .head{background:#0d0e11}
+  a{color:#8cb8f5}
+  .bib{background:#101216}
+  .copy{color:var(--ink)}
+  table th{color:var(--muted)}
+  .diag{background:var(--white);--bg:#191b21;--fg:#e8e7e2;--muted:#a3a29c;--faint:#7d7c77;--panel2:#2a2d35;--truth:#4cc38a;--wrong:#ff6b6b;--mind:#b08cff;--evid:#6aa6ff}
+  ::selection{background:rgba(92,156,240,.35)}
+
+  .evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.6rem;margin:.2rem 0 .3rem}
+  .evf{margin:0;padding:0;border:0;background:none;border-radius:0}
+  .evf .im{aspect-ratio:2.46;border-radius:6px;overflow:hidden;background:#08090b;border:1px solid var(--border);border-top:2px solid var(--blue)}
+  .evf.cx .im{border-top-color:var(--muted)}
+  .evf img{width:100%;height:100%;object-fit:cover}
+  .evf .ph{display:flex;align-items:center;justify-content:center;padding:.4rem;text-align:center;font:600 .7rem/1.3 ui-monospace,Menlo,monospace;color:#9d9c96;text-transform:uppercase;letter-spacing:.03em;background:repeating-linear-gradient(135deg,#0b0c0f 0 8px,#0f1115 8px 16px)}
+  .evf figcaption{font-size:.78rem;color:var(--sec);margin-top:.3rem;line-height:1.35}
+  .evf figcaption b{display:block;font:600 .74rem ui-monospace,Menlo,monospace;color:var(--ink)}
+  .evf figcaption span{color:var(--muted)}
+  .evnote{font-size:.76rem;color:var(--muted);margin:.2rem 0 .9rem}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="in">
+<a class="home" href="#top">LF-VideoQA</a><a href="#dataset">Dataset</a><a href="#construction">Construction</a><a href="#beliefs">Belief annotation</a><a href="#generation">Question generation</a><a href="#types">Question types</a><a href="#examples">Examples</a><a href="#metric">Metric</a><a href="#leaderboard">Leaderboard</a><a href="#download">Download</a><a href="#citation">Citation</a>
+</div></nav>
+<header class="hero" id="top">
+ <div class="hin">
+  <p class="eyebrow"><b>ICLR 2027</b>Dataset and benchmark · Cornell University</p>
+  <h1><span>LF-VideoQA</span></h1>
+  <p class="tagline">Can a model follow what every character knows, believes and gets wrong across a two-hour film?</p>
+  <p class="lede">6,327 open-ended theory-of-mind questions on 94 recent feature films. Each question needs evidence from scenes spread across the film and is scored against a rubric of verified claims.</p>
+  <p class="authors"><span>Shaden Shaar<sup>*</sup></span> · <span>Bradon Thymes<sup>*</sup></span> · <span>Majd Aldaye</span> · <span>Claire Cardie</span> · <span>Bharath Hariharan</span></p>
+  <p class="aff">Cornell University · <sup>*</sup>equal contribution</p>
+  <div class="links">
+    <a class="pri" href="#" data-link="paper"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3M6 8h4M6 10.5h4"/></svg>Paper <span class="pill todo">pending</span></a>
+    <a href="https://huggingface.co/datasets/sshaar/LFVideoQA" target="_blank" rel="noopener" data-link="data"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="8" cy="3.5" rx="5" ry="2"/><path d="M3 3.5v9c0 1.1 2.2 2 5 2s5-.9 5-2v-9M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></svg>Dataset <span class="pill todo">private for now</span></a>
+    <a href="https://github.com/sshaar/LFVideoQA" target="_blank" rel="noopener" data-link="code"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4"/></svg>Code</a>
+    <a href="#citation"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2.5h10v11H3zM6 6h4M6 9h4"/></svg>BibTeX</a>
+  </div>
+ </div>
+ <div class="strip" aria-hidden="true"><div class="reel"><figure><img src="shots/dw29.jpg" alt=""><figcaption>Deadpool &amp; Wolverine · S29</figcaption></figure><figure><img src="shots/barbie17.jpg" alt=""><figcaption>Barbie · S17</figcaption></figure><figure><img src="shots/opp16.jpg" alt=""><figcaption>Oppenheimer · S16</figcaption></figure><figure><img src="shots/wick13.jpg" alt=""><figcaption>Wicked · S13</figcaption></figure><figure><img src="shots/kotfm211.jpg" alt=""><figcaption>Killers of the Flower Moon · S211</figcaption></figure><figure><img src="shots/nosf14.jpg" alt=""><figcaption>Nosferatu · S14</figcaption></figure><figure><img src="shots/dw50.jpg" alt=""><figcaption>Deadpool &amp; Wolverine · S50</figcaption></figure><figure><img src="shots/anat12.jpg" alt=""><figcaption>Anatomy of a Fall · S12</figcaption></figure><figure><img src="shots/hold68.jpg" alt=""><figcaption>The Holdovers · S68</figcaption></figure><figure><img src="shots/wick56.jpg" alt=""><figcaption>Wicked · S56</figcaption></figure><figure><img src="shots/opp276.jpg" alt=""><figcaption>Oppenheimer · S276</figcaption></figure><figure><img src="shots/barbie56.jpg" alt=""><figcaption>Barbie · S56</figcaption></figure><figure><img src="shots/kotfm59.jpg" alt=""><figcaption>Killers of the Flower Moon · S59</figcaption></figure><figure><img src="shots/concl13.jpg" alt=""><figcaption>Conclave · S13</figcaption></figure><figure><img src="shots/nick67.jpg" alt=""><figcaption>Nickel Boys · S67</figcaption></figure><figure><img src="shots/wild25.jpg" alt=""><figcaption>The Wild Robot · S25</figcaption></figure><figure><img src="shots/dw109.jpg" alt=""><figcaption>Deadpool &amp; Wolverine · S109</figcaption></figure><figure><img src="shots/dw29.jpg" alt=""><figcaption>Deadpool &amp; Wolverine · S29</figcaption></figure><figure><img src="shots/barbie17.jpg" alt=""><figcaption>Barbie · S17</figcaption></figure><figure><img src="shots/opp16.jpg" alt=""><figcaption>Oppenheimer · S16</figcaption></figure><figure><img src="shots/wick13.jpg" alt=""><figcaption>Wicked · S13</figcaption></figure><figure><img src="shots/kotfm211.jpg" alt=""><figcaption>Killers of the Flower Moon · S211</figcaption></figure><figure><img src="shots/nosf14.jpg" alt=""><figcaption>Nosferatu · S14</figcaption></figure><figure><img src="shots/dw50.jpg" alt=""><figcaption>Deadpool &amp; Wolverine · S50</figcaption></figure><figure><img src="shots/anat12.jpg" alt=""><figcaption>Anatomy of a Fall · S12</figcaption></figure><figure><img src="shots/hold68.jpg" alt=""><figcaption>The Holdovers · S68</figcaption></figure><figure><img src="shots/wick56.jpg" alt=""><figcaption>Wicked · S56</figcaption></figure><figure><img src="shots/opp276.jpg" alt=""><figcaption>Oppenheimer · S276</figcaption></figure><figure><img src="shots/barbie56.jpg" alt=""><figcaption>Barbie · S56</figcaption></figure><figure><img src="shots/kotfm59.jpg" alt=""><figcaption>Killers of the Flower Moon · S59</figcaption></figure><figure><img src="shots/concl13.jpg" alt=""><figcaption>Conclave · S13</figcaption></figure><figure><img src="shots/nick67.jpg" alt=""><figcaption>Nickel Boys · S67</figcaption></figure><figure><img src="shots/wild25.jpg" alt=""><figcaption>The Wild Robot · S25</figcaption></figure><figure><img src="shots/dw109.jpg" alt=""><figcaption>Deadpool &amp; Wolverine · S109</figcaption></figure></div></div>
+ <div class="hin" style="padding-top:0"><div class="hstats">
+  <div><div class="v">6,327</div><div class="k">questions</div></div>
+  <div><div class="v">94</div><div class="k">films, 2023–2025</div></div>
+  <div><div class="v">182 h</div><div class="k">of video</div></div>
+  <div><div class="v">11,712</div><div class="k">time-stamped scenes</div></div>
+  <div><div class="v">24,496</div><div class="k">verified rubric claims</div></div>
+  <div><div class="v">11</div><div class="k">question types</div></div>
+ </div></div>
+</header>
+
+<div class="wrap" style="padding-top:2.2rem">
+  <div class="teaser" id="dataset">
+    <span class="lbl" style="margin:0">Figure 1 · one question, four scenes, 83 minutes apart</span>
+    <p class="tq">“At Wade's apartment, how has Logan's trust in Wade evolved since recruitment?”<span class="who"><i>Deadpool &amp; Wolverine</i> (2024) · type N2, trust evolution · center character Logan</span></p>
+    <div class="tshots">
+      <figure><div class="im"><img src="shots/s29.jpg" alt="Still from scene 29"></div><figcaption><b>S29 · 0:35:22</b>Wade says the TVA can fix Logan's world.</figcaption></figure>
+      <figure><div class="im"><img src="shots/s50.jpg" alt="Still from scene 50"></div><figcaption><b>S50 · 1:01:24</b>Logan calls it a lie.</figcaption></figure>
+      <figure><div class="im"><img src="shots/s105.jpg" alt="Still from scene 105"></div><figcaption><b>S105 · 1:46:16</b>Wade confesses he lied to recruit him.</figcaption></figure>
+      <figure><div class="im"><img src="shots/s108.jpg" alt="Still from scene 108"></div><figcaption><b>S108 · 1:52:34</b>The TVA saves their world, not Logan's past.</figcaption></figure>
+      <figure><div class="im q">Question asked here</div><figcaption><b>S113 · 1:58:50</b>Wade's apartment, the anchor scene.</figcaption></figure>
+    </div>
+    <div class="ttl2" aria-hidden="true"><div class="ax"></div><div class="span" style="left:27.71%;width:65.40%"></div>
+      <div class="pt" style="left:27.71%"></div><div class="pt" style="left:48.11%"></div><div class="pt" style="left:83.26%"></div><div class="pt" style="left:88.20%"></div><div class="pt an" style="left:93.11%"></div>
+      <span class="lab" style="left:0">0:00</span><span class="lab" style="left:27.71%">0:35</span><span class="lab" style="left:48.11%">1:01</span><span class="lab" style="right:0">2:07:38</span></div>
+    <p class="tcap">The reference answer has four core claims, one per scene above, and a model is scored on how many of them it recovers (recall) and how much of what it says is supported (precision). <a href="#examples">Step through this example ↓</a></p>
+  </div>
+
+  <h2 id="construction">How the dataset was built</h2>
+  <p class="sub">The pipeline is fully automatic. Each film's screenplay serves as its ground-truth text; every claim that reaches a rubric is checked against it.</p>
+  <div class="pipe">
+    <div class="leg"><div class="num">Step 1 · preprocess</div><b>Scenes on the film's timeline</b>
+      <span>Screenplays, subtitles and cast lists come from ScriptSlug, OpenSubtitles and TMDB.</span>
+      <ul><li>Screenplay split into scenes with speaker-attributed dialogue (Qwen3.5-27B)</li><li>Scene summaries and character coreference</li><li>Each scene time-stamped by aligning its dialogue to the subtitles</li></ul></div>
+    <div class="leg"><div class="num">Step 2 · annotate</div><b>A belief record per character</b>
+      <span>Built scene by scene, in film order.</span>
+      <ul><li>Scene events, with participants and witnesses</li><li>First-order beliefs: witnessed, told, inferred, false, revised</li><li>Meta-beliefs: what A believes about B's beliefs</li></ul></div>
+    <div class="leg"><div class="num">Step 3 · generate and verify</div><b>Question, answer, rubric</b>
+      <span>Written from one center character, one anchor scene and one type, never the whole film (gpt-5.6-sol).</span>
+      <ul><li>Anchor named by place or object, not by what happens there</li><li>Each claim labelled supported, unsupported or contradicted by the screenplay; unsupported claims dropped</li><li>Rubric: core claims an answer must make, context claims it must not contradict</li></ul></div>
+  </div>
+  <p class="sub" style="margin-top:1.2rem">Pick an example, then play the film or drag along the timeline to watch its question being built. Each panel is labelled with the step that produces it.</p>
+  <div class="tabs" role="tablist" id="xtabs" style="margin-bottom:.6rem"></div>
+  <div class="player" id="player">
+    <div class="ph" id="xph"></div>
+    <div class="screen" id="scr" aria-live="polite"></div>
+    <div class="ctrl">
+      <button class="play" id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" id="picon"><path d="M7 4v16l13-8z"/></svg></button>
+      <div class="track" id="track"><div class="rail"></div><div class="done" id="done"></div><input id="scrub" type="range" min="0" max="7658"  step="1" value="0" aria-label="Position in the film"><div class="head" id="head"></div></div>
+    </div>
+    <div class="shots" id="chips"></div>
+    <div class="cols">
+      <div><div class="st">Step 1 · preprocess</div><h4>Time-stamped scene and its events</h4><div id="c1"></div></div>
+      <div><div class="st">Step 2 · annotate</div><h4 id="bt"></h4><ul class="bel" id="c2"></ul></div>
+      <div><div class="st">Step 2 · annotate</div><h4 id="mt"></h4><ul class="bel" id="c3"></ul></div>
+    </div>
+    <div class="rub"><div class="st">Step 3 · generate and verify</div><h4 style="margin:.1rem 0 0;font-size:.92rem">Rubric claims, each verified against the screenplay</h4>
+      <ol id="c4"></ol>
+      <div class="qbox" id="qb"></div>
+    </div>
+  </div>
+  <p class="cnt" id="xnote"></p>
+
+
+  <h2 id="beliefs">Character belief annotation</h2>
+  <p class="sub">Before any question is written, every film gets a belief record. Qwen3.5-27B works through the parsed screenplay one scene at a time, in film order, so what a character is recorded as knowing at a scene depends only on what came before it.</p>
+  <div class="lanes">
+    <div class="lane"><div class="num">Pass 1</div><b class="h">Scene events</b>
+      <p>Each scene is split into atomic events: one action or one consequential line of dialogue each. Every event gets an identifier that later passes cite.</p>
+      <ul><li>Who takes part in the event</li><li>Who witnesses it</li></ul>
+      <div class="rec"><span class="k">Example · Deadpool &amp; Wolverine, scene 50</span><code>e50.3</code> Wolverine calls it a lie; Deadpool admits he isn't sure.</div></div>
+    <div class="lane"><div class="num">Pass 2 · first order</div><b class="h">What each character believes</b>
+      <p>For every character and scene, two calls update the record, given the scene, its events and the record so far.</p>
+      <ul><li>Presence: is the character there, and which events do they witness?</li><li>Beliefs: what they are told and whether they believe it, what they infer, which beliefs are false given the events, and which earlier beliefs they revise</li><li>Every inference must cite the events it rests on</li></ul>
+      <div class="rec"><span class="k">Example · Wolverine</span>Scene 29: <span class="fl">false</span> "The TVA can fix his world", told by Deadpool.<br>Scene 50: revised to "No guarantee the TVA can fix it", trigger <code>e50.3</code>.</div></div>
+    <div class="lane"><div class="num">Pass 3 · second order</div><b class="h">What characters believe about each other</b>
+      <p>For every character A and scene, the record adds A's new or changed beliefs about another character B's beliefs, limited to the second order: A believes that B believes X.</p>
+      <ul><li>How it formed: A told B, A saw B's behaviour, they witnessed an event together, or B was absent when something happened</li><li>Each meta-belief must cite an event of the scene, or it is discarded</li></ul>
+      <div class="rec"><span class="k">Example · Deadpool about Wolverine</span>Scene 29: Wade believes Wolverine believes the TVA can change his world. <span style="color:var(--muted)">Source: Wade told him.</span><br>Scene 50: Wade believes Wolverine thinks he lied. <span style="color:var(--muted)">Source: saw him react.</span></div></div>
+  </div>
+  <p class="cnt">Before annotation, each screenplay page is read as an image to recover scenes with speaker-attributed dialogue, scenes are summarized, character names are merged by coreference, and each scene is time-stamped by aligning its dialogue to the subtitles (a line matches when at least half its tokens match a cue). The alignment also records when each name is first spoken aloud.</p>
+
+  <h2 id="generation">From belief record to question, answer and rubric</h2>
+  <p class="sub">Every triple is built from a small slice of the belief record, never the whole film, then checked claim by claim against the screenplay. The writer and verifier are gpt-5.6-sol; the judge is gpt-5.6-luna.</p>
+  <ol class="steps2">
+    <li><b class="h">Build a context-set <span class="who">code</span></b>
+      <p>One context-set per question type, center character and anchor scene. It is the writer's only input: no screenplay text, and nothing to look up.</p>
+      <div class="fields">
+        <div><code>holder</code>the center character (a group of characters for Q1)</div>
+        <div><code>anchor</code>the scene the question points at, with its time span</div>
+        <div><code>basis</code>the belief-record entries the type is defined over, each citing its events</div>
+        <div><code>scenes</code>the anchor and one scene either side, with summaries and events</div>
+        <div><code>name_budget, named_later, forbidden_names</code>which names the film has spoken by then, speaks later, or never speaks</div>
+        <div><code>anchor_location</code>the anchor's place, and how many other scenes share it</div>
+      </div></li>
+    <li class="cut"><b class="h">Discard unanswerable context-sets <span class="who">code</span></b>
+      <p>Before any model call, a context-set is dropped if a viewer of the whole film could not answer it: the center character is never named aloud, the cited events fall outside its scenes, the center character is not in the anchor scene (belief-state types), or the anchor has no subtitle match. This removes 23%. The rest are sampled to spread questions across scenes, characters and runtime.</p></li>
+    <li><b class="h">Write the question <span class="who">gpt-5.6-sol</span></b>
+      <p>The writer gets the type's specification, two example triples from a held-out film, and the context-set. It returns a question, an outline of two to four claims each naming the belief entry it rests on, and a distractor: the specific wrong answer a careless viewer would give. It may decline a context-set with no plausible wrong answer.</p></li>
+    <li class="cut"><b class="h">Automatic question checks <span class="who">code</span></b>
+      <p>The question must be a single open question that cannot be answered yes or no, offers no options to choose between, names no character the film never names, and never reveals how or when the character learned something or whether they are right.</p></li>
+    <li><b class="h">Write the reference answer and rubric <span class="who">gpt-5.6-sol</span></b>
+      <p>A second call writes a 60–140 word answer and the claims it will be graded by. Every claim is asserted by the answer and every assertion is backed by a claim. Each claim is one proposition a grader can judge alone, marked core (a complete answer must make it) or context (may be omitted, must not be contradicted).</p></li>
+    <li><b class="h">Verify every claim against the screenplay <span class="who">gpt-5.6-sol</span></b>
+      <p>The verifier sees every scene summary plus the full text of the anchor, every cited scene, and the scene where a false or revised belief first formed. It labels each claim supported, unsupported or contradicted, and rejects when unsure: a wrong claim corrupts every answer graded against it, while a dropped claim costs one point of recall.</p>
+      <ul><li>Unsupported claims are removed; partly supported ones are rewritten</li><li>The answer is rewritten to assert only surviving claims</li><li>If they no longer answer the question, the question is rewritten under the same checks (about one in ten released questions)</li></ul></li>
+    <li class="cut"><b class="h">Retire weak questions <span class="who">code + judge</span></b>
+      <p>A question is retired when too few core claims survive, when the screenplay contradicts a core claim, or when its rewrite fails the checks. Finally the judge grades each reference answer against its own rubric, and any question whose answer omits a core claim is retired.</p></li>
+  </ol>
+
+  <h2 id="types">Question types</h2>
+  <p class="sub"><span style="color:var(--blue);font-weight:650">Belief-state types</span> ask about the center character at one moment; <span style="color:var(--orange);font-weight:650">arc types</span> ask how something develops across the film. All columns but <i>n</i> are averages per question. Open a row for its diagram and an example.</p>
+  <div class="tgrid tghead" aria-hidden="true"><span>Type</span><span>What it asks</span><span class="r">n</span><span class="r">Core</span><span class="r">Context</span><span class="r">Scenes</span><span class="r">Span (min)</span><span></span></div>
+  <div class="tcards" id="tcards"></div>
+  <div class="tgrid tgall"><span><b>All</b></span><span class="ask"></span><span class="r"><b>6,327</b></span><span class="r">2.4</span><span class="r">1.4</span><span class="r">4.2</span><span class="r">23</span><span></span></div>
+
+  <h2 id="examples">One released question per type</h2>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="card" id="ex" role="tabpanel"></div>
+
+  <h2 id="metric">Metric</h2>
+  <p class="sub">An LLM judge (gpt-5.6-luna) labels every rubric claim as <b style="color:var(--blue)">asserted</b>, <b style="color:var(--red)">contradicted</b> or <b style="color:var(--muted)">omitted</b> by a model's answer, judging only from the answer's text. Scores are averaged over questions.</p>
+  <div class="eq">
+    <div><b>Recall</b><code>|asserted ∩ core| / |core|</code><span>Did the answer make every claim the question asks for?</span></div>
+    <div><b>Precision</b><code>|asserted| / (|asserted| + |contradicted|)</code><span>Of the claims it commits to, how many are right?</span></div>
+    <div><b>F1 and contradiction</b><code>2PR / (P + R),  |contradicted| / |rubric|</code><span>The headline score, and how often answers contradict the rubric.</span></div>
+  </div>
+
+  <h2 id="leaderboard">Leaderboard</h2>
+  <p class="sub">Zero-shot results on all questions, best model per input, ranked by LLM-judge F1. Grey rows are oracles that see the screenplay.</p>
+  <div class="tw lb"><table id="lb"><thead><tr><th class="l">Input</th><th class="l">Model</th><th>Recall</th><th>Precision</th><th>F1</th><th>Contra ↓</th></tr></thead><tbody></tbody></table></div>
+  <div class="finding">
+    <b>The benchmark is far from solved.</b>
+    <p>Even with the screenplay, the best model recovers about half of the required claims (recall <b>0.509</b>). The best non-oracle input, video with subtitles, reaches recall <b>0.279</b>. Captions and subtitles score below the video itself, and recall, not contradiction, is the main bottleneck.</p>
+  </div>
+
+  <h2 id="download">Download</h2>
+  <p class="sub">We do not redistribute the films, screenplays, subtitles or cast photos. The release holds everything computed on top of them, and scripts that fetch the source text from where we collected it. For non-commercial research use.</p>
+  <div class="rel">
+    <div><b><a href="https://huggingface.co/datasets/sshaar/LFVideoQA" target="_blank" rel="noopener">Hugging Face</a></b> <span class="pill todo">private for now</span><ul>
+      <li>Questions, reference answers and type labels</li>
+      <li>Rubrics: core and context claims with supporting scenes</li>
+      <li>Anchor and evidence time-stamps per question</li>
+      <li>Scene segmentation and scene time-stamps per film</li>
+      <li>Scene events behind each question</li>
+      <li>Character belief records <span class="pill todo">to confirm</span></li></ul></div>
+    <div><b><a href="https://github.com/sshaar/LFVideoQA" target="_blank" rel="noopener">GitHub</a></b><ul>
+      <li>Evaluation: rubric metric and LLM-judge prompts</li>
+      <li>Baselines and experiment scripts</li>
+      <li>Dataset construction pipeline</li>
+      <li>Download scripts for screenplays (ScriptSlug), subtitles (OpenSubtitles) and cast lists (TMDB). Videos are not covered; please obtain the films legally.</li></ul></div>
+  </div>
+
+  <h2 id="citation">Citation</h2>
+  <div class="bib"><button class="copy" id="copy" type="button">Copy</button><pre id="bibtex">@inproceedings{shaar2027lfvideoqa,
+  title     = {{LF-VideoQA}: Evaluating Long-Video Understanding with
+               Long-Form Theory-of-Mind Questions},
+  author    = {Shaar, Shaden and Thymes, Bradon and Aldaye, Majd and
+               Cardie, Claire and Hariharan, Bharath},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027}
+}</pre></div>
+
+  <p class="note">Questions, reference answers and rubrics were generated with OpenAI models and verified against the screenplays; screenplays were parsed and belief records built with Qwen3.5-27B. Film titles belong to their owners. Contact: ss2753@cornell.edu, bmt63@cornell.edu.</p>
+</div>
+
+<script>
+{
+const D={"films": [["A Complete Unknown", 2024, "Drama", 133, 144, 109, 91, 230], ["A Good Person", 2023, "Drama", 128, 93, 32, 34, 96], ["A Haunting in Venice", 2023, "Mystery", 98, 130, 28, 38, 179], ["A Million Miles Away", 2023, "Drama", 112, 177, 50, 58, 251], ["A Real Pain", 2024, "Comedy", 87, 128, 18, 74, 164], ["After the Hunt", 2025, "Drama", 134, 74, 22, 45, 194], ["Air", 2023, "Drama", 108, 76, 32, 50, 132], ["All of Us Strangers", 2023, "Romance", 105, 100, 9, 16, 45], ["American Fiction", 2023, "Comedy", 110, 111, 45, 58, 299], ["Anatomy of a Fall", 2023, "Thriller", 145, 58, 29, 37, 95], ["Anora", 2024, "Drama", 139, 232, 35, 88, 422], ["Asteroid City", 2023, "Comedy", 104, 48, 54, 61, 316], ["Barbie", 2023, "Comedy", 113, 86, 77, 76, 190], ["Beau Is Afraid", 2023, "Comedy", 174, 120, 53, 35, 97], ["Better Man", 2024, "Music", 131, 130, 56, 64, 164], ["BlackBerry", 2023, "Comedy", 109, 152, 41, 55, 252], ["Blink Twice", 2024, "Mystery", 100, 136, 27, 43, 173], ["Blitz", 2024, "War", 112, 122, 98, 87, 226], ["Blue Moon", 2025, "Music", 94, 24, 27, 15, 38], ["Bookworm", 2024, "Adventure", 100, 68, 10, 18, 52], ["Bottoms", 2023, "Comedy", 87, 66, 28, 76, 434], ["Bugonia", 2025, "Science Fiction", 113, 183, 26, 49, 202], ["Cassandro", 2023, "Drama", 106, 95, 41, 56, 266], ["Challengers", 2024, "Drama", 127, 69, 27, 57, 231], ["Christy", 2025, "History", 127, 165, 55, 127, 602], ["Conclave", 2024, "Drama", 113, 165, 32, 90, 413], ["Creed III", 2023, "Drama", 108, 133, 50, 80, 208], ["Deadpool & Wolverine", 2024, "Action", 128, 114, 65, 147, 353], ["Dream Scenario", 2023, "Comedy", 96, 98, 47, 60, 262], ["Dumb Money", 2023, "History", 96, 170, 84, 72, 334], ["Eddington", 2025, "Western", 147, 167, 52, 106, 482], ["Elemental", 2023, "Animation", 95, 119, 53, 58, 132], ["Emilia Pérez", 2024, "Drama", 132, 110, 43, 24, 61], ["F1", 2025, "Action", 144, 187, 60, 84, 385], ["Fair Play", 2023, "Drama", 110, 112, 30, 76, 336], ["Ferrari", 2023, "History", 124, 242, 72, 67, 180], ["Flora and Son", 2023, "Music", 96, 92, 44, 47, 200], ["Frankenstein", 2025, "Drama", 141, 227, 36, 68, 183], ["Freud's Last Session", 2023, "Drama", 100, 133, 38, 81, 336], ["Friendship", 2025, "Comedy", 100, 101, 33, 47, 206], ["Gladiator II", 2024, "Action", 137, 155, 37, 55, 148], ["Hamnet", 2025, "Drama", 123, 129, 32, 140, 669], ["It Was Just an Accident", 2025, "Drama", 103, 33, 17, 38, 99], ["John Wick: Chapter 4", 2023, "Action", 160, 141, 42, 43, 111], ["Jules", 2023, "Comedy", 80, 155, 32, 40, 100], ["Killers of the Flower Moon", 2023, "Crime", 197, 227, 120, 142, 374], ["Knock at the Cabin", 2023, "Horror", 93, 50, 15, 35, 95], ["Maestro", 2023, "Drama", 119, 97, 42, 46, 198], ["Maria", 2024, "History", 121, 111, 28, 22, 61], ["Marty Supreme", 2025, "Drama", 145, 159, 81, 54, 249], ["May December", 2023, "Drama", 111, 88, 41, 48, 209], ["Miller's Girl", 2024, "Thriller", 88, 67, 11, 28, 66], ["My Old Ass", 2024, "Drama", 85, 81, 10, 28, 72], ["Napoleon", 2023, "History", 148, 229, 120, 134, 365], ["Nickel Boys", 2024, "Drama", 135, 164, 69, 96, 230], ["Nightbitch", 2024, "Comedy", 99, 140, 22, 54, 141], ["No Hard Feelings", 2023, "Comedy", 97, 120, 41, 65, 267], ["Nosferatu", 2024, "Horror", 125, 162, 41, 59, 288], ["Oppenheimer", 2023, "Drama", 173, 276, 92, 160, 429], ["Origin", 2023, "Drama", 134, 117, 82, 66, 350], ["Past Lives", 2023, "Drama", 104, 103, 19, 22, 54], ["Poker Face: \"Dead Man's Hand\" (S01E01)", 2023, "Crime", 67, 106, 24, 67, 298], ["Poor Things", 2023, "Science Fiction", 135, 150, 32, 64, 317], ["Priscilla", 2023, "Drama", 109, 167, 28, 78, 367], ["Red One", 2024, "Action", 117, 90, 64, 56, 250], ["Rustin", 2023, "Drama", 104, 124, 59, 85, 399], ["Saltburn", 2023, "Drama", 127, 198, 27, 96, 404], ["Saturday Night", 2024, "Comedy", 109, 69, 78, 106, 580], ["Scream VI", 2023, "Horror", 122, 99, 37, 50, 279], ["Sentimental Value", 2025, "Drama", 124, 192, 67, 59, 280], ["September 5", 2024, "Thriller", 86, 113, 54, 47, 128], ["Shayda", 2023, "Drama", 114, 100, 44, 63, 307], ["Shortcomings", 2023, "Comedy", 86, 121, 29, 47, 212], ["Sing Sing", 2023, "Drama", 104, 94, 29, 38, 96], ["Sinners", 2025, "Horror", 137, 109, 50, 91, 401], ["Sorry, Baby", 2025, "Drama", 97, 90, 33, 77, 325], ["Spider-Man: Across the Spider-Verse", 2023, "Animation", 133, 86, 78, 69, 346], ["Teenage Mutant Ninja Turtles: Mutant Mayhem", 2023, "Animation", 94, 82, 47, 106, 525], ["The Beekeeper", 2024, "Action", 99, 109, 45, 42, 101], ["The Brutalist", 2024, "Drama", 199, 162, 44, 93, 460], ["The Burial", 2023, "Drama", 121, 151, 77, 70, 348], ["The Color Purple", 2023, "Drama", 135, 182, 40, 93, 436], ["The Holdovers", 2023, "Drama", 131, 149, 52, 74, 322], ["The Iron Claw", 2023, "Drama", 128, 135, 41, 124, 592], ["The Long Walk", 2025, "Science Fiction", 108, 39, 42, 121, 560], ["The Miracle Club", 2023, "Comedy", 83, 98, 25, 23, 70], ["The Persian Version", 2023, "Comedy", 101, 197, 87, 60, 145], ["The Room Next Door", 2024, "Drama", 100, 110, 27, 54, 253], ["The Teachers' Lounge", 2023, "Drama", 93, 65, 43, 99, 494], ["The Wild Robot", 2024, "Family", 102, 105, 51, 64, 175], ["The Zone of Interest", 2023, "Drama", 92, 146, 49, 46, 179], ["To Catch a Killer", 2023, "Thriller", 119, 102, 92, 79, 197], ["Wicked", 2024, "Drama", 151, 87, 57, 136, 335], ["Wonka", 2023, "Comedy", 116, 124, 44, 60, 319]], "ex": [{"t": "Q1", "n": "Knowledge split", "f": "The Holdovers", "y": 2023, "c": "Angus Tully", "q": "At the Winning Ticket, what do Paul, Angus, and Miss Crane each understand about Christmas Eve?", "a": "At the Winning Ticket, Miss Crane knows that she has invited both Paul Hunham and Angus Tully to her Christmas Eve party. Paul hears the invitation. He knows it includes both Angus and himself. Angus is away from the table at the moment when Miss Crane extends that invitation, and he does not yet know about the invitation that she has made.", "cl": [[true, "Miss Crane knows she invited Paul Hunham and Angus Tully to her Christmas Eve party."], [false, "Paul Hunham hears Miss Crane's invitation."], [true, "Paul Hunham knows Miss Crane's invitation includes Paul Hunham and Angus Tully."], [false, "Angus Tully is away from the table during Miss Crane's invitation."], [true, "Angus Tully does not yet know about Miss Crane's invitation."]], "rt": "2:11:23", "an": 0.4169, "ev": [[true, "54:46", "The Winning Ticket", "claims 1–5", "hold60", 60], [true, "1:03:23", "Kitchen", "claim 5", "hold68", 68]]}, {"t": "Q2", "n": "Realization", "f": "Conclave", "y": 2024, "c": "Joseph Tremblay", "q": "In Casa Santa Marta's courtyard corridor, when does Tremblay's view of Lawrence's methods change?", "a": "Tremblay's view changes when Lawrence personally confronts him in the courtyard corridor. Until then, Tremblay had regarded Lawrence as guided by diplomatic protocol and courtesy. Lawrence directly demands that Tremblay withdraw and accuses him of sabotaging Adeyemi. The confrontation makes Tremblay realize that Lawrence will bypass protocol and directly attack a political rival.", "cl": [[false, "Joseph Tremblay had regarded Cardinal Lawrence as guided by diplomatic protocol and courtesy."], [true, "Cardinal Lawrence directly demands that Joseph Tremblay withdraw."], [true, "Cardinal Lawrence accuses Joseph Tremblay of sabotaging Adeyemi."], [false, "Joseph Tremblay realizes Cardinal Lawrence will bypass diplomatic protocol."], [false, "Joseph Tremblay realizes Cardinal Lawrence will directly attack a political rival."]], "rt": "1:52:57", "an": 0.6668, "ev": [[false, "6:00", "Papal Suite / Sitting Room", "claim 1", "concl13", 13], [true, "1:15:19", "Casa Santa Marta / Courtyard Corridor", "claims 2–5", "concl117", 117]]}, {"t": "Q3", "n": "False belief", "f": "Nosferatu", "y": 2024, "c": "Louise", "q": "In the Harding nursery, what danger does Louise believe she and Clara face?", "a": "Louise believes that a monster is in the Harding nursery. She also believes that this monster threatens to kill her. Louise further believes that Clara faces the same lethal danger from the monster. The shadowy figure seen nearby, however, proves to be Ellen. Thus, in Louise's understanding, both Louise and Clara are in danger of being killed by the monster.", "cl": [[true, "Louise believes a monster is in the Harding nursery."], [true, "Louise believes the monster will kill Louise."], [true, "Louise believes the monster will kill Clara."], [false, "The nearby shadowy figure proves to be Ellen."]], "rt": "2:05:11", "an": 0.6502, "ev": [[true, "11:40", "Harding House. Rear Drawing Room", "claim 1", "nosf13", 13], [true, "13:56", "Front Drawing Room", "claims 1–3", "nosf14", 14], [false, "1:21:24", "Harding House. Upstairs Hallway / Nursery", "claim 4", "nosf116", 116]]}, {"t": "Q4", "n": "Knowledge source", "f": "Nickel Boys", "y": 2024, "c": "Elwood", "q": "Inside the White House, how does Elwood work out what the loud machinery is for?", "a": "Inside the White House, Elwood witnesses Black Mike being taken into the beating room and hears the machinery roar during Black Mike's punishment. Elwood thus observes the sequence of Black Mike entering, the punishment occurring, and the machinery roaring. From that sequence, Elwood infers that the machinery masks the victims' screams. He works out its purpose from what he witnesses and hears.", "cl": [[true, "Elwood witnesses Black Mike being taken into the beating room and hears the machinery roar during Black Mike's punishment."], [true, "Elwood infers from that sequence that the machinery masks the victims' screams."]], "rt": "2:15:05", "an": 0.333, "ev": [[true, "44:59", "White House", "claims 1, 2", "nick67", 67], [true, "47:22", "White House / Beating Room", "claim 2", "nick68", 68]]}, {"t": "Q5", "n": "First-order belief", "f": "Oppenheimer", "y": 2023, "c": "Gray", "q": "During Oppenheimer's security hearing, what does Gray understand about Robb's view of Oppenheimer?", "a": "Gray understands that Robb doubts Oppenheimer told the whole truth. Gray therefore recognizes Robb's distrust of Oppenheimer's truthfulness. Gray also understands that Robb sees Oppenheimer as professionally willing to follow orders but morally inconsistent about the atomic and hydrogen bombs. In Gray's understanding, Robb separates Oppenheimer's willingness to perform assigned work from Oppenheimer's differing moral positions on the two weapons.", "cl": [[true, "Gray understands that Robb doubts Oppenheimer told the whole truth."], [true, "Gray understands that Robb sees Oppenheimer as professionally willing to follow orders but morally inconsistent about the atomic and hydrogen bombs."]], "rt": "2:53:24", "an": 0.9551, "ev": [[true, "2:25:13", "Room 2022, Atomic Energy Commission", "claim 1", "opp243", 243], [true, "2:28:28", "Room 2022, Atomic Energy Commission", "claim 1", "opp247", 247], [true, "2:29:39", "Room 2022, Atomic Energy Commission", "claim 1", "opp249", 249], [true, "2:38:29", "Room 2022, Atomic Energy Commission", "claim 1", "opp257", 257], [true, "2:45:37", "Room 2022, Atomic Energy Commission", "claim 2", "opp268", 268]]}, {"t": "Q6", "n": "Second-order belief", "f": "The Wild Robot", "y": 2024, "c": "Fink", "q": "In the lodge beside the woven nest, what does Fink take Brightbill to believe about Roz's place in his past and family?", "a": "Fink understands that Brightbill holds Roz responsible for the accident that killed Brightbill's biological family. Fink also understands that Brightbill no longer accepts Roz as his mother. More specifically, Fink understands that Brightbill rejects Fink's defense that the accident was not Roz's fault. Thus, in Fink's view, Brightbill blames Roz for losing his original family and denies that Roz still occupies a maternal place in his family.", "cl": [[true, "Fink understands that Brightbill holds Roz responsible for the accident that killed Brightbill's biological family."], [true, "Fink understands that Brightbill no longer accepts Roz as his mother."], [false, "Fink understands that Brightbill rejects Fink's defense that the accident was not Roz's fault."]], "rt": "1:41:36", "an": 0.3899, "ev": [[true, "35:46", "Far Side Of The Lake", "claim 1", "wild25", 25], [true, "39:37", "Lodge", "claims 1–3", "wild26", 26]]}, {"t": "Q7", "n": "Accepting a claim", "f": "Barbie", "y": 2023, "c": "Sasha", "q": "In her mother’s car, what does Sasha make of her mother’s explanation for Barbie’s existence?", "a": "Sasha directly hears Gloria explain that Gloria’s loneliness, sadness, and sad drawings brought Barbie to life. Sasha rejects that account, dismissing it as “wishing a Barbie to life crap” and saying she does not know where to start with it. Sasha’s rejection is mistaken. Barbie immediately confirms Gloria’s explanation by identifying Gloria’s memories and feelings as the source from which Barbie emerged.", "cl": [[true, "Sasha dismisses Gloria’s explanation that Gloria’s loneliness and sad drawings brought Barbie to life, despite hearing the explanation directly."], [false, "Sasha is mistaken because Barbie confirms that Gloria’s memories and feelings brought Barbie to life."]], "rt": "1:53:00", "an": 0.463, "ev": [[true, "52:19", "Gloria's Car", "claims 1, 2", "barbie51", 51]]}, {"t": "Q8", "n": "Order of discovery", "f": "Anatomy of a Fall", "y": 2023, "c": "Sandra", "q": "At the Chinese restaurant, what key discoveries had shaped Sandra's understanding of the case, in order?", "a": "In order, Vincent tells Sandra that an accidental fall will be hard to prove and that suicide would probably be her best defense. Sandra then recalls Samuel's earlier pill incident and considers that it might have been a suicide attempt. Finally, Sandra learns she has been acquitted and later realizes during the celebration that winning has brought her no relief.", "cl": [[true, "Vincent tells Sandra that an accidental fall will be hard to prove and that suicide would probably be her best defense."], [true, "Sandra recalls Samuel's earlier pill incident and considers that it might have been a suicide attempt."], [true, "Sandra learns she has been acquitted and later realizes during the celebration that winning has brought her no relief."]], "rt": "2:25:01", "an": 0.9649, "ev": [[true, "23:21", "Chalet, Salon / Cuisine", "claim 1", "anat10", 10], [true, "27:43", "Rues Grenoble / Terrasse Resto Italien", "claim 2", "anat12", 12], [true, "2:03:06", "Chalet, Salon (A) / Palais Justice, Salle Des Pas Perdus (B)", "claim 3", "anat55", 55], [true, "2:19:56", "Restaurant Chinois", "claim 3", "anat57", 57]]}, {"t": "N1", "n": "Epistemic arc", "f": "Killers of the Flower Moon", "y": 2023, "c": "Byron Burkhart", "q": "At the deserted-highway meeting, how has Byron's knowledge of Hale's operation developed?", "a": "Byron is included in Hale's plan to obtain Osage headrights by having Ernest marry Mollie. Byron also sees Ernest gamble stolen jewels and lose them. Later, Byron knows Mollie is being poisoned through injections. His involvement extends beyond awareness of the operation: Byron knowingly helps Kelsie murder the incapacitated Anna. These moments show Byron progressing from inclusion in Hale's financial scheme to knowledge of poisoning and direct participation in murder.", "cl": [[true, "Byron is included in Hale's plan to obtain Osage headrights by having Ernest marry Mollie."], [false, "Byron sees Ernest gamble stolen jewels and lose them."], [true, "Byron knows Mollie is being poisoned through injections."], [true, "Byron knowingly helps Kelsie murder the incapacitated Anna."]], "rt": "3:17:12", "an": 0.8578, "ev": [[true, "7:59", "Hale's Ranch / Living Room", "claim 1", "kotfm11", 11], [true, "19:21", "Bill Hale's Ranch", "claim 1", "kotfm17", 17], [false, "23:35", "Denoya House / Fairfax", "claim 2", "kotfm21", 21], [false, "24:01", "Basement / Fairfax", "claim 2", "kotfm22", 22], [true, "47:00", "Lizzie / Mollie's Gray Horse Home", "claim 4", "kotfm47", 47], [true, "51:41", "Byron's Car", "claim 4", "kotfm51", 51], [true, "53:49", "Roundhouse / Tribal Council Emergency Meeting", "claim 3", "kotfm59", 59], [true, "1:12:03", "Masonic Hall / Back Room", "claim 3", "kotfm83", 83], [true, "1:57:53", "Shoun's Office", "claim 3", "kotfm143", 143], [true, "2:19:39", "Back Alley Way", "claim 3", "kotfm170", 170], [true, "2:49:10", "Wide Open Space", "claim 3", "kotfm211", 211], [true, "2:55:18", "Federal Courtroom", "claim 4", "kotfm216", 216], [true, "2:58:34", "Three Mile Creek", "claim 4", "kotfm218", 218]]}, {"t": "N2", "n": "Trust evolution", "f": "Wicked", "y": 2024, "c": "Elphaba", "q": "In the Wizard's Palace lower attic, how has Elphaba's view of Madame Morrible changed since Shiz?", "a": "Elphaba sees Madame Morrible as a protective mentor who recognizes her talent and can help her reach the Wizard. Morrible's training and encouragement deepen Elphaba's trust that Morrible understands her emotionally driven magic and believes in her potential. Elphaba then realizes Morrible knowingly supports the Wizard's persecution of Animals and cultivated Elphaba's power for his regime. Elphaba ultimately regards Morrible as an enemy who protects the Wizard by publicly vilifying Elphaba and calling for her capture.", "cl": [[true, "Elphaba sees Madame Morrible as a protective mentor who recognizes her talent and can help her reach the Wizard."], [false, "Morrible's training and encouragement deepen Elphaba's trust that Morrible understands her emotionally driven magic and believes in her potential."], [true, "Elphaba realizes Morrible knowingly supports the Wizard's persecution of Animals and cultivated Elphaba's power for his regime."], [true, "Elphaba regards Morrible as an enemy who protects the Wizard by publicly vilifying Elphaba and calling for her capture."]], "rt": "2:30:44", "an": 0.9117, "ev": [[true, "19:30", "Shiz / Quad", "claim 1", "wick13", 13], [true, "38:34", "Shiz Campus / Quad", "claim 1", "wick26", 26], [false, "43:57", "Shiz / Morrible's Quarters", "claim 2", "wick30", 30], [true, "1:39:59", "Shiz / Entrance Courtyard / Balcony", "claims 1, 2", "wick56", 56], [true, "1:56:17", "Wizard's Palace / Throne Room", "claim 3", "wick69", 69], [true, "2:09:14", "Wizard's Palace / Throne Room", "claim 3", "wick71", 71], [true, "2:17:14", "Wizard's Palace / Lower Attic", "claim 4", "wick76", 76], [true, "2:17:25", "Wizard's Palace / Lower Attic", "claim 4", "wick78", 78]]}, {"t": "N3", "n": "Causal chain", "f": "Barbie", "y": 2023, "c": "Ken", "q": "At the Mojo Dojo Casa House doorway, what sequence shapes Ken's reading of Barbie's feelings and attitude toward Kendom?", "a": "Ken begins from Barbie's earlier romantic rejection and her resistance to his new authority. He then directly hears Barbie praise his leadership and propose a casual relationship. Ken takes Barbie's praise and her entry into his house as confirmation that she is submitting both romantically and politically. That reading is mistaken because Barbie's apparent surrender is part of the Barbies' plan to manipulate the Kens.", "cl": [[true, "Barbie previously rejected Ken romantically and resisted his new authority."], [true, "Ken directly hears Barbie praise his leadership and propose a casual relationship."], [true, "Ken takes Barbie's praise and entry into his house as confirming her willing romantic and political submission."], [true, "Ken is mistaken because Barbie's apparent surrender is part of the Barbies' plan to manipulate the Kens."]], "rt": "1:52:55", "an": 0.7242, "ev": [[true, "13:05", "Barbie Margot's Dreamhouse & Street", "claim 1", "barbie17", 17], [true, "58:16", "Barbie Margot's Dreamhouse", "claim 1", "barbie56", 56], [true, "1:20:28", "Weird Barbie's Weirdhouse", "claim 4", "barbie72", 72], [true, "1:21:47", "Ken's Mojo Dojo Casa House", "claims 2–4", "barbie73", 73]]}]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const T=[["Q1","Knowledge split","How several characters' knowledge of the same situation differs",206,3.0,1.3,3.1,7],
+["Q2","Realization","When the center character's understanding changes",857,1.5,1.8,4.1,24],
+["Q3","False belief","What they take to be the case right before acting on a false belief",325,1.4,2.1,3.4,12],
+["Q4","Knowledge source","How they come to know a fact",1463,1.6,1.2,3.0,5],
+["Q5","First-order belief","What they take another character to believe",128,1.3,1.3,3.2,9],
+["Q6","Second-order belief","What they take another character to believe about a third",112,1.2,1.2,3.0,5],
+["Q7","Accepting a claim","What they make of a claim they are told",1151,2.0,1.3,3.0,4],
+["Q8","Order of discovery","The order in which they learn a set of facts",535,4.1,1.1,5.7,52],
+["N1","Epistemic arc","What they come to know over the film, and how",589,4.7,1.9,7.9,68],
+["N2","Trust evolution","How their view of another character changes",475,2.5,1.6,6.4,60],
+["N3","Causal chain","The chain of events that leads them to a belief",486,4.0,1.2,3.7,15]];
+
+
+
+const X=[
+{tab:"Trust in Wade",ty:"N2 Trust evolution",film:"Deadpool & Wolverine",y:2024,rt:7658,rtc:"2:07:38",center:"Wolverine (Logan)",anchor:"scene 113, Wade's apartment",
+ bt:"What Wolverine believes",mt:"What Deadpool thinks Wolverine believes",
+ note:"From Figure 1 of the paper. The film has 114 screenplay scenes; the five shown are the ones this question draws on. The four core claims span 83 minutes.",
+ q:"At Wade's apartment, how has Logan's trust in Wade evolved since recruitment?",
+ a:"Logan initially regards Wade as irritating but useful for reaching the TVA and possibly repairing Logan's world. Logan then believes Wade lied about fixing his world and violently turns against him. Later, Logan accepts that Wade made an educated wish rather than lying and tries to sacrifice himself so Wade can live. At the apartment gathering, Logan acts as Wade's invested friend by urging Wade to speak to Vanessa and learns that Wade saved the world for her.",
+ rub:[["S29 · 0:35:22","Logan initially regards Wade as irritating but useful for reaching the TVA and possibly repairing Logan's world.",1],["S50 · 1:01:24","Logan believes Wade lied about fixing his world and violently turns against him.",1],["S105 · 1:46:16","Logan accepts that Wade made an educated wish rather than lying and tries to sacrifice himself so Wade can live.",1],["S113 · 1:58:50","Logan acts as Wade's invested friend by urging Wade to speak to Vanessa and learns that Wade saved the world for her.",1]],
+ S:[{id:29,t:2122,tc:"0:35:22",img:"s29",ev:[["e29.10","Deadpool says the TVA can fix Wolverine's world if they go back together."]],
+  b:[{k:"b36",x:"Back at the TVA they can fix it together",f:1,how:"told by Deadpool"},{k:"b37",x:"The TVA can change his ruined world",f:1,how:"told by Deadpool"}],
+  m:[{x:"Wade believes Wolverine believes the TVA can change his world",how:"Wade told Wolverine"},{x:"Recruiting this Wolverine can save his own world",how:"Wade's own belief (e29.10)"}],r:[0]},
+ {id:50,t:3684,tc:"1:01:24",img:"s50",ev:[["e50.3","Wolverine calls it a lie; Deadpool admits he isn't sure."]],
+  b:[{x:"No guarantee the TVA can fix it",how:"witnessed e50.3",rev:"b36"}],m:[{x:"Wade believes Wolverine thinks he lied about the TVA",how:"Wade saw Wolverine react"}],r:[1]},
+ {id:105,t:6376,tc:"1:46:16",img:"s105",ev:[["e105.4","Wade confesses he lied to recruit him."],["e105.5","Wolverine hands back the photo."]],
+  b:[{x:"Wade lied to recruit him",how:"told by Wade (e105.4)"}],m:[{x:"Wade believes Wolverine wants him to survive and go home",how:"seen together"}],r:[2]},
+ {id:108,t:6754,tc:"1:52:34",img:"s108",ev:[["e108.8","B-15 saves their world but won't change Logan's past."]],
+  b:[{x:"The TVA won't rewrite his past",how:"witnessed e108.8",rev:"b37"}],m:[{x:"Wade believes Wolverine now knows the TVA won't change his past",how:"heard together"}],r:[]},
+ {id:113,t:7130,tc:"1:58:50",anc:1,place:"Wade's apartment",ev:[["","Wade's apartment. The question is asked here."]],b:[],m:[],r:[3]}]},
+{tab:"A false belief never revised",ty:"Q6 Second-order belief",film:"Oppenheimer",y:2023,rt:10404,rtc:"2:53:24",center:"Strauss's Senate aide",anchor:"scene 261, the Senate office",
+ bt:"What Strauss believes",mt:"What the aide thinks Strauss believes",
+ note:"From the paper's appendix. A belief about a false belief: Strauss forms his view at 0:11:50 and never revises it, even after the film shows what Oppenheimer and Einstein actually said, 2 h 41 min later. The aide's question is asked at scene 261; the last two scenes come after the anchor and show what the question deliberately leaves out. The film has 276 screenplay scenes.",
+ q:"In the Senate office with Strauss, what does the aide take him to believe about Oppenheimer's influence on Einstein?",
+ a:"The Senate aide understands Strauss to believe that Oppenheimer turned Einstein and the wider scientific community against Strauss. Strauss directly states this accusation to the aide rather than leaving the aide to infer it. The accusation includes Strauss's mistaken belief that Oppenheimer caused Einstein's coldness toward him. Thus, the aide recognizes Strauss's view as a claim that Oppenheimer influenced both Einstein and other scientists against Strauss.",
+ rub:[["S261 · 2:41:48","The Senate aide understands that Strauss believes Oppenheimer turned Einstein and the wider scientific community against Strauss.",1],["S261 · 2:41:48","Strauss directly tells the Senate aide his mistaken belief that Oppenheimer caused Einstein's coldness toward Strauss.",0]],
+ S:[{id:16,t:710,tc:"0:11:50",img:"o16",ev:[["e16.1","Strauss watches Oppenheimer talk with Einstein."],["e16.2","Einstein walks past Strauss."]],
+  b:[{x:"Einstein disapproves of him",how:"inferred from e16.2"}],m:[],r:[]},
+ {id:261,t:9708,tc:"2:41:48",img:"o261",anc:1,place:"Senate office",ev:[["e261.4","Strauss tells his aide Oppenheimer turned the scientists against him."]],
+  b:[{k:"o2",x:"Oppenheimer turned Einstein against him",f:1,how:"inferred from e261.4"}],m:[{x:"The aide believes Strauss thinks Oppenheimer poisoned the scientists against him",how:"read from his outburst"}],r:[0,1]},
+ {id:273,t:10220,tc:"2:50:20",img:"o273",post:1,ev:[["e273.1","Strauss loses the Cabinet post and blames Oppenheimer."]],
+  b:[{x:"Maybe they discussed something more important",how:"told by the aide",rej:1}],m:[{x:"The aide believes Strauss thinks Oppenheimer and Einstein discussed him",how:"Strauss told him"}],r:[]},
+ {id:276,t:10382,tc:"2:53:02",img:"o276",post:1,ev:[["e276.2","Oppenheimer tells Einstein their work set off a chain reaction."],["e276.3","Einstein passes Strauss."]],
+  b:[{x:"Oppenheimer turned Einstein against him: still believed at the end of the film",f:1,how:"never revised"}],m:[],r:[]}]},
+{tab:"77 minutes of evidence",ty:"N2 Trust evolution",film:"Deadpool & Wolverine",y:2024,rt:7658,rtc:"2:07:38",center:"Wade (Deadpool)",anchor:"scene 113, Wade's apartment",
+ bt:"What Wade believes about Logan",mt:"What Logan thinks Wade believes",
+ note:"From the paper's appendix: the mirror of the first example, seen from Wade's side. Wade's view of Logan changes through what he sees rather than what he is told, and the rubric cites five scenes from 0:32:32 to 1:49:27, a 77-minute span; the question is asked another nine minutes later.",
+ q:"At Wade's apartment with Vanessa after the battle, how has Wade's view of Logan changed since their first meeting?",
+ a:"Wade initially regards Logan chiefly as a replacement Anchor Being needed to save Wade's world, rather than as a friend. After learning of Logan's disgrace, Wade accepts Logan as a necessary partner in escaping the Void. Wade and Logan's hostility erupts into open fighting. After Logan joins Wade in the apparent sacrifice, Wade comes to regard Logan as a genuine friend.",
+ rub:[["S28 · 0:32:32","Wade initially regards Logan chiefly as a replacement Anchor Being needed to save Wade's world, rather than as a friend.",1],["S42 · 0:53:10","After learning of Logan's disgrace, Wade accepts Logan as a necessary partner in escaping the Void.",0],["S52 · 1:04:59","Wade and Logan's hostility erupts into open fighting.",0],["S106 · 1:49:27","After Logan joins Wade in the apparent sacrifice, Wade comes to regard Logan as a genuine friend.",1]],
+ S:[{id:28,t:1952,tc:"0:32:32",img:"w28",ev:[["e28.1","Wade drags in the unconscious Logan."],["e28.2","Paradox laughs him off."]],
+  b:[{k:"w1",x:"This is the worst Wolverine; he failed his world",f:1,how:"told by Paradox (e28.2)"}],m:[{x:"Logan believes Wade thinks Logan is the right replacement",how:"overheard, eyes open"}],r:[0]},
+ {id:42,t:3190,tc:"0:53:10",img:"w42",place:"Logan's disgrace",ev:[["","Wade learns of Logan's disgrace (cited by rubric claim R2)."]],b:[],m:[],r:[1]},
+ {id:52,t:3899,tc:"1:04:59",img:"w52",ev:[["e52.1","Logan drives his claws into Wade."],["e52.7","He skewers Wade's head."]],
+  b:[{x:"He fights to kill",how:"inferred from e52.7"}],m:[{x:"Logan believes Wade knows Logan can't kill him",how:"both there"}],r:[2]},
+ {id:106,t:6567,tc:"1:49:27",img:"w106",ev:[["e106.2","Logan breaks in and grabs Wade's arm."],["e106.3","His claws close the circuit."]],
+  b:[{x:"He can act as a great hero and protector",how:"revised in S105",rev:"w1"},{x:"He chose to die beside me",how:"inferred from e106.2–3"}],m:[{x:"Logan believes Wade sees him joining the sacrifice",how:"read from Wade"}],r:[3]},
+ {id:109,t:7005,tc:"1:56:45",img:"w109",ev:[["e109.2","Logan says goodbye."],["e109.3","He walks off, turns, half-smiles."]],
+  b:[{x:"Our partnership is ending",how:"inferred from e109.2–3"}],m:[{x:"Logan believes Wade sees him as a valued friend",how:"read from Wade"}],r:[]},
+ {id:113,t:7130,tc:"1:58:50",anc:1,place:"Wade's apartment",ev:[["","Wade's apartment, with Vanessa, after the battle. The question is asked here."]],b:[],m:[],r:[]}]}];
+let E=X[0];
+const scr=document.getElementById('scrub'),play=document.getElementById('play'),picon=document.getElementById('picon'),tr=document.getElementById('track'),chips=document.getElementById('chips');
+const tcf=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`};
+const xt=document.getElementById('xtabs');
+xt.innerHTML=X.map((x,i)=>`<button type="button" role="tab" aria-selected="${i==0}" data-i="${i}">${esc(x.tab)} <span style="font-weight:400;color:var(--muted)">· ${esc(x.film)}</span></button>`).join('');
+const load=i=>{
+  stop();E=X[i];
+  xt.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j==i));
+  document.getElementById('xph').innerHTML=`<b>${esc(E.film)} (${E.y})</b><span>${esc(E.ty)}</span><span>center character: <b>${esc(E.center)}</b></span><span>anchor: ${esc(E.anchor)}</span>`;
+  document.getElementById('bt').textContent=E.bt;document.getElementById('mt').textContent=E.mt;
+  document.getElementById('xnote').textContent=E.note+' Stills are shown for illustration only and are not part of the release.';
+  scr.max=E.rt;scr.value=0;
+  tr.querySelectorAll('.km').forEach(k=>k.remove());
+  E.S.forEach(s=>tr.insertAdjacentHTML('beforeend',`<div class="km${s.anc?' anc':''}" style="left:${s.t/E.rt*100}%"></div>`));
+  chips.innerHTML=E.S.map((s,i)=>`<button type="button" class="${s.anc?'anc':''}" data-i="${i}" aria-label="Jump to scene ${s.id}">${s.img?`<span class="th" style="background-image:url(shots/${s.img}.jpg)"></span>`:`<span class="th anc">${esc(s.place||'')}</span>`}<small>${s.anc?'Anchor · ':s.post?'After · ':''}S${s.id} · ${s.tc}</small></button>`).join('');
+  render(0);
+};
+const render=v=>{
+  const cur=E.S.filter(s=>s.t<=v),c=cur[cur.length-1],ci=cur.length-1,A=E.S.find(s=>s.anc);
+  document.getElementById('done').style.width=v/E.rt*100+'%';document.getElementById('head').style.left=v/E.rt*100+'%';
+  tr.querySelectorAll('.km').forEach((k,i)=>k.classList.toggle('on',E.S[i].t<=v));
+  chips.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('past',i<ci);b.classList.toggle('cur',i==ci)});
+  const near=c&&v-c.t<500;
+  document.getElementById('scr').innerHTML=`<span class="tc">${tcf(v)} / ${E.rtc}</span>`+(c?(c.img?`<img src="shots/${c.img}.jpg" alt="Still from scene ${c.id}">`:'')+`<div class="ov"><div class="slug">SCENE ${c.id}${c.anc?' · ANCHOR':c.post?' · AFTER THE ANCHOR':''} <span style="color:#c9c9c2;font-weight:400">· starts ${c.tc}${near?'':' · later scenes not used by this question'}</span></div>`+c.ev.map(e=>`<span class="ev">${e[0]?`<i>${e[0]}</i> `:''}${esc(e[1])}</span>`).join('')+'</div>':`<div class="blank">Press play. The first scene this example needs starts at ${E.S[0].tc}.</div>`);
+  document.getElementById('c1').innerHTML=c?`<p style="margin:0;font-size:.86rem">Scene ${c.id} is aligned to the subtitles at <b>${c.tc}</b> and split into atomic events with participants and witnesses.</p>`:`<p class="empty">Each screenplay scene gets a start time by matching its dialogue to the subtitles.</p>`;
+  const B=[],revd={};cur.forEach(s=>s.b.forEach(b=>{if(b.rev)revd[b.rev]=s.id;B.push({...b,at:s.id})}));
+  document.getElementById('c2').innerHTML=B.length?B.map(b=>`<li class="${b.f?'fal':''}${b.k&&revd[b.k]?' rev':''}${c&&b.at==c.id?' new':''}">${b.f?'<span class="flag">false</span>':''}${b.rev?'<span class="flag r">revision</span>':''}${b.rej?'<span class="flag" style="background:var(--sec)">rejected</span>':''}<span>${esc(b.x)}</span><small>${esc(b.how)}, scene ${b.at}${b.k&&revd[b.k]?` · revised in scene ${revd[b.k]}`:''}</small></li>`).join(''):'<li class="empty" style="border:0;background:none;padding:0">Nothing recorded yet.</li>';
+  const M=[];cur.forEach(s=>s.m.forEach(m=>M.push({...m,at:s.id})));
+  document.getElementById('c3').innerHTML=M.length?M.map(m=>`<li class="meta${c&&m.at==c.id?' new':''}"><span>${esc(m.x)}</span><small>${esc(m.how)}, scene ${m.at}</small></li>`).join(''):'<li class="empty" style="border:0;background:none;padding:0">Nothing recorded yet.</li>';
+  const ron=new Set();cur.forEach(s=>s.r.forEach(r=>ron.add(r)));
+  const c4=document.getElementById('c4');c4.style.gridTemplateColumns=innerWidth>760?`repeat(${E.rub.length},minmax(0,1fr))`:'';
+  c4.innerHTML=E.rub.map((r,i)=>`<li class="${ron.has(i)?'on':''}"><b>R${i+1} · ${r[2]?'core':'context'} · ${r[0]}</b>${ron.has(i)?esc(r[1]):'Supported by a later scene'}</li>`).join('');
+  const at=v>=A.t,qb=document.getElementById('qb');qb.classList.toggle('on',at);
+  qb.innerHTML=at?`<div class="st" style="color:var(--orange)">Question at the anchor</div><div class="qq">${esc(E.q)}</div>Gold answer: ${esc(E.a)}`:`The question is asked at the anchor, scene ${A.id} (${A.tc}).`;
+};
+let raf=0,last=0;
+function stop(){cancelAnimationFrame(raf);raf=0;picon.innerHTML='<path d="M7 4v16l13-8z"/>';play.setAttribute('aria-label','Play')}
+const step=ts=>{const dt=last?ts-last:0;last=ts;let v=+scr.value+dt*E.rt/12000;if(v>=E.rt){v=E.rt;scr.value=v;render(v);stop();return}scr.value=v;render(v);raf=requestAnimationFrame(step)};
+play.addEventListener('click',()=>{if(raf){stop();return}if(+scr.value>=E.rt)scr.value=0;last=0;picon.innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';play.setAttribute('aria-label','Pause');raf=requestAnimationFrame(step)});
+scr.addEventListener('input',()=>{stop();render(+scr.value)});
+chips.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;stop();scr.value=E.S[+b.dataset.i].t+1;render(+scr.value)});
+xt.addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)load(+b.dataset.i)});
+load(0);
+const toS=s=>s.split(':').reduce((a,b)=>a*60+ +b,0);
+const tabs=document.getElementById('tabs'),ex=document.getElementById('ex');
+tabs.innerHTML=D.ex.map((e,i)=>`<button type="button" role="tab" class="${e.t[0]=='N'?'arc':''}" aria-selected="${i==0}" data-i="${i}" title="${esc(e.n)}">${e.t}</button>`).join('');
+const show=i=>{
+  const e=D.ex[i],rt=toS(e.rt),core=e.cl.filter(c=>c[0]).length;
+  tabs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j==i));
+  ex.innerHTML=`<div class="hd"><div class="meta"><span><span class="tag${e.t[0]=='N'?' arc':''}">${e.t}</span> <b>${esc(e.n)}</b></span><span><i>${esc(e.f)}</i> (${e.y})</span><span>center character: <b>${esc(e.c)}</b></span><span>${core} core / ${e.cl.length} claims · ${e.ev.length} scene${e.ev.length==1?'':'s'}</span></div><p class="q">${esc(e.q)}</p></div>
+<div class="bd"><div class="tl" aria-hidden="true"><div class="ax"></div>${e.ev.map(v=>`<div class="ev${v[0]?'':' cx'}" style="left:${(toS(v[1])/rt*100).toFixed(2)}%"></div>`).join('')}<div class="an" style="left:${(e.an*100).toFixed(2)}%"></div></div>
+<div class="ends"><span>start of film</span><span><span style="color:var(--orange)">▲</span> anchor scene</span><span>end, ${esc(e.rt)}</span></div>
+<div class="lbl">Evidence scenes, in film order</div><div class="evs">${e.ev.map(v=>`<figure class="evf${v[0]?'':' cx'}">${v[4]?`<div class="im"><img src="shots/${v[4]}.jpg" alt="Still from ${esc(v[2])}" loading="lazy"></div>`:`<div class="im ph"><span>${esc(v[2])}</span></div>`}<figcaption><b>${v[5]?'S'+v[5]+' · ':''}${esc(v[1])}</b>${v[4]?esc(v[2])+'<br>':''}<span>${esc(v[3])}${v[0]?'':' · context only'}</span></figcaption></figure>`).join('')}</div><p class="evnote">${e.ev.some(v=>v[4])?'Stills are frames from the film, shown for illustration only; they are not part of the release.':'No stills are shown for this film, so each tile gives the scene\'s location from the screenplay.'}</p>
+<div class="two"><div><div class="lbl">Reference answer</div><p class="ans">${esc(e.a)}</p></div>
+<div><div class="lbl">Rubric</div><ul class="claims">${e.cl.map(c=>`<li><span class="ck${c[0]?'':' cx'}">${c[0]?'core':'context'}</span><span>${esc(c[1])}</span></li>`).join('')}</ul></div></div></div>`;
+};
+tabs.addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)show(+b.dataset.i)});
+const TK={Q1:["Who knows what?","Several characters share a moment but not the same knowledge: some saw what happened, some hold a wrong idea. Who knows what, and what does the odd one out believe instead?","For every character at the scene: the events they witnessed and the false beliefs they hold. Kept only if at least three characters are in at least two knowledge states.","the scene itself"],
+Q2:["The penny-drop moment","A character realizes they were wrong. When does it happen, and what tips them off?","The character's revisions at the scene, each with the belief before, the belief after, and the events that triggered it.","the scene itself"],
+Q3:["The wrong idea","Right now the character believes something that is not true, and is about to act on it. What do they take to be the case?","The false beliefs the character holds at the scene.","the scene itself"],
+Q4:["Told, or worked it out?","How does the character come to know something: were they told, did they see it, did they work it out, or did they miss it because they were not there?","The character's meta-beliefs formed at the scene that carry a source (told, observed behaviour, shared witnessing, absence), joined to the other character's actual state.","the scene itself"],
+Q5:["What do you think they think?","X's picture of what Y believes. Two minds and one fact, held at once.","X's meta-beliefs about Y formed at the scene, joined to Y's own beliefs there, so a gap between X's model and Y's real state is visible.","the scene itself"],
+Q6:["What do you think they think about them?","X believes that Y believes something about Z. Three minds deep.","X's third-party meta-beliefs formed at the scene, joined to Y's own beliefs there.","the scene itself"],
+Q7:["Did they buy it?","Someone is told something. Does the character accept it or reject it, and on what grounds?","The propositions the character was told at the scene, with whether each was believed. Context-sets are chosen so both acceptance and rejection occur.","the scene itself"],
+Q8:["Put it in order","Everything a character learned across the film. In what order did the pieces reach them?","Every scene at which the character witnessed, was told, inferred or revised something, in order: at least 3 scenes, thinned to 24 keeping the first and last.","the last aligned scene of the arc"],
+N1:["The whole journey","The story of what one character figures out across the film, in order, and how each piece reached them.","The same timeline as Q8: every scene where the character witnessed, was told, inferred or revised something.","the last aligned scene of the arc"],
+N2:["How the opinion changed","At the start X sees Y one way; by the end, another. Trace how X's picture of Y changed and what changed it.","Every meta-belief of X about Y, in order, each joined to Y's actual state at that scene: at least 3 scenes, thinned to 24.","the last aligned scene of the arc"],
+N3:["The chain of dominoes","Not just when a character realized something, but the whole run of events that led them to the belief.","The character's inferences with their basis events, and revisions with their trigger events, at the scene.","the scene itself"]};
+const DG={"Q1": {"svg": "<svg viewBox=\"0 0 880 210\" role=\"img\"><defs><marker id=\"mkQ1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><rect x=\"320\" y=\"8\" width=\"240\" height=\"52\" rx=\"8\" class=\"real\"/><text x=\"440\" y=\"26\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10\">WHAT REALLY HAPPENED</text><text x=\"440\" y=\"44\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10.5\">Hart is seriously ill and</text><text x=\"440\" y=\"57\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10.5\">needs to go back to hospital</text><g><circle cx=\"90\" cy=\"110\" r=\"13\" class=\"head\"/>\n    <path d=\"M 71 146 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"90\" y=\"162\" class=\"nm\" text-anchor=\"middle\">ELIZABETH</text><circle cx=\"106\" cy=\"98\" r=\"8\" class=\"ok\"/><path d=\"M 102 98 l 3 3.5 l 5.5 -7\" fill=\"none\" stroke=\"var(--bg)\" stroke-width=\"2\" stroke-linecap=\"round\"/></g><g><circle cx=\"230\" cy=\"110\" r=\"13\" class=\"head\"/>\n    <path d=\"M 211 146 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"230\" y=\"162\" class=\"nm\" text-anchor=\"middle\">RENEE</text><circle cx=\"246\" cy=\"98\" r=\"8\" class=\"ok\"/><path d=\"M 242 98 l 3 3.5 l 5.5 -7\" fill=\"none\" stroke=\"var(--bg)\" stroke-width=\"2\" stroke-linecap=\"round\"/></g><g><circle cx=\"370\" cy=\"110\" r=\"13\" class=\"head\"/>\n    <path d=\"M 351 146 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"370\" y=\"162\" class=\"nm\" text-anchor=\"middle\">RODGERS</text><circle cx=\"386\" cy=\"98\" r=\"8\" class=\"ok\"/><path d=\"M 382 98 l 3 3.5 l 5.5 -7\" fill=\"none\" stroke=\"var(--bg)\" stroke-width=\"2\" stroke-linecap=\"round\"/></g><g><circle cx=\"600\" cy=\"110\" r=\"13\" class=\"head\"/>\n    <path d=\"M 581 146 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"600\" y=\"162\" class=\"nm\" text-anchor=\"middle\">HART</text><circle cx=\"616\" cy=\"98\" r=\"8\" class=\"no\"/><path d=\"M 612.5 94.5 l 7 7 M 619.5 94.5 l -7 7\" fill=\"none\" stroke=\"var(--bg)\" stroke-width=\"2\" stroke-linecap=\"round\"/></g><rect x=\"520\" y=\"150\" width=\"300\" height=\"44\" rx=\"9\" class=\"bad\"/><text x=\"670\" y=\"176\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;I wrote the lyrics. I don't need the hospital.&quot;</text><circle cx=\"560\" cy=\"159\" r=\"4.5\" class=\"bad\"/>\n            <circle cx=\"573.3333333333334\" cy=\"153\" r=\"3\" class=\"bad\"/><path d=\"M 440 110 L 470 110\" class=\"arw-d\"/>\n     <text x=\"230\" y=\"182\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">these three have it right</text>\n     <text x=\"670\" y=\"112\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"11\">the holdout</text>\n     <path d=\"M 320 40 L 250 78\" class=\"arw-d\"/><path d=\"M 560 40 L 600 78\" class=\"arw-d\"/></svg>", "cap": "One scene, four people, two knowledge states. The question asks for the split \u2014 and for what the odd one out believes instead."}, "Q2": {"svg": "<svg viewBox=\"0 0 880 180\" role=\"img\"><defs><marker id=\"mkQ2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><rect x=\"24\" y=\"40\" width=\"220\" height=\"56\" rx=\"9\" class=\"bub\"/><text x=\"134\" y=\"65\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">BEFORE:</text><text x=\"134\" y=\"79\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;Dickie is somewhere inside&quot;</text><circle cx=\"440\" cy=\"68\" r=\"34\" class=\"bad\"/><use href=\"#i-bolt\" x=\"426\" y=\"54\" width=\"28\" height=\"28\"/>\n     <text x=\"440\" y=\"124\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"11\">the trigger event</text>\n     <text x=\"440\" y=\"140\" class=\"lbl-s\" text-anchor=\"middle\">trigger_event_ids \u2192 \"Dickie appears on the terrace\"</text>\n     <path d=\"M 250 68 L 400 68\" class=\"arw\" marker-end=\"url(#mkQ2)\"/>\n     <path d=\"M 480 68 L 630 68\" class=\"arw\" marker-end=\"url(#mkQ2)\"/><rect x=\"636\" y=\"40\" width=\"220\" height=\"56\" rx=\"9\" class=\"bub\"/><text x=\"746\" y=\"65\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">AFTER:</text><text x=\"746\" y=\"79\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;Dickie is here, joining us&quot;</text><text x=\"137\" y=\"24\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">prior_belief</text>\n     <text x=\"746\" y=\"24\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">revised_to</text></svg>", "cap": "A revision is a before, an after, and a cause. That triple is the whole question."}, "Q3": {"svg": "<svg viewBox=\"0 0 880 190\" role=\"img\"><defs><marker id=\"mkQ3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><g><circle cx=\"130\" cy=\"76\" r=\"13\" class=\"head\"/>\n    <path d=\"M 111 112 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"130\" y=\"128\" class=\"nm\" text-anchor=\"middle\">ART</text></g><rect x=\"200\" y=\"30\" width=\"250\" height=\"52\" rx=\"9\" class=\"bad\"/><text x=\"325\" y=\"53\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;Tashi already has</text><text x=\"325\" y=\"67\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"10.5\">a scar on her knee&quot;</text><circle cx=\"176\" cy=\"85\" r=\"4.5\" class=\"bad\"/>\n            <circle cx=\"168\" cy=\"91.66666666666667\" r=\"3\" class=\"bad\"/><text x=\"318\" y=\"104\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"11\">what he believes</text><use href=\"#i-x\" x=\"392\" y=\"94\" width=\"13\" height=\"13\"/><rect x=\"560\" y=\"30\" width=\"280\" height=\"52\" rx=\"8\" class=\"real\"/><text x=\"700\" y=\"48\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10\">WHAT IS ACTUALLY TRUE</text><text x=\"700\" y=\"66\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10.5\">She is still playing normally.</text><text x=\"700\" y=\"79\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10.5\">No knee scar yet \u2014 it is 2007.</text><path d=\"M 460 56 L 550 56\" class=\"arw-d\" marker-end=\"url(#mkQ3)\"/>\n     <text x=\"505\" y=\"48\" class=\"lbl-s\" text-anchor=\"middle\">clash</text>\n     <text x=\"440\" y=\"160\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">The question asks for both halves: the wrong belief, and the truth it collides with.</text></svg>", "cap": "A false belief is only interesting next to the truth it contradicts. The question always asks for both."}, "Q7": {"svg": "<svg viewBox=\"0 0 880 200\" role=\"img\"><defs><marker id=\"mkQ7\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><g><circle cx=\"120\" cy=\"90\" r=\"13\" class=\"head\"/>\n    <path d=\"M 101 126 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"120\" y=\"142\" class=\"nm\" text-anchor=\"middle\">MILTON</text></g><rect x=\"190\" y=\"26\" width=\"250\" height=\"48\" rx=\"9\" class=\"say\"/>\n          <path d=\"M 208 74 l 0 14 l 16 -14 z\" class=\"say\"/><text x=\"315\" y=\"47\" class=\"say-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;I'm fine \u2014 I have to go</text><text x=\"315\" y=\"61\" class=\"say-t\" text-anchor=\"middle\" font-size=\"10.5\">watch Anderson Cooper.&quot;</text><path d=\"M 470 62 L 540 62\" class=\"arw\" marker-end=\"url(#mkQ7)\"/>\n     <text x=\"505\" y=\"54\" class=\"lbl-s\" text-anchor=\"middle\">told</text><g><circle cx=\"620\" cy=\"90\" r=\"13\" class=\"head\"/>\n    <path d=\"M 601 126 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"620\" y=\"142\" class=\"nm\" text-anchor=\"middle\">THE DOCTOR</text></g><rect x=\"560\" y=\"118\" width=\"300\" height=\"44\" rx=\"9\" class=\"bad\"/><text x=\"710\" y=\"144\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;That's denial. I don't buy it.&quot;</text><circle cx=\"600\" cy=\"132\" r=\"4.5\" class=\"bad\"/>\n            <circle cx=\"613.3333333333334\" cy=\"127.66666666666667\" r=\"3\" class=\"bad\"/><text x=\"720\" y=\"52\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"12\">believed_by_c = false</text>\n     <text x=\"720\" y=\"70\" class=\"lbl-s\" text-anchor=\"middle\">\u2190 this flag is the entire question</text></svg>", "cap": "The listener is told something and either accepts or rejects it. The question asks which, and on what grounds."}, "N3": {"svg": "<svg viewBox=\"0 0 880 190\" role=\"img\"><defs><marker id=\"mkN3\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><rect x=\"20\" y=\"46\" width=\"150\" height=\"48\" rx=\"8\" class=\"real\"/><text x=\"95\" y=\"68\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10\">event</text><text x=\"95\" y=\"83\" class=\"real-t\" text-anchor=\"middle\" font-size=\"9.5\">she sends Will away</text>\n     <path d=\"M 174 70 L 202 70\" class=\"arw\" marker-end=\"url(#mkN3)\"/>\n     <rect x=\"206\" y=\"46\" width=\"150\" height=\"48\" rx=\"8\" class=\"real\"/><text x=\"281\" y=\"68\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10\">event</text><text x=\"281\" y=\"83\" class=\"real-t\" text-anchor=\"middle\" font-size=\"9.5\">she asks for help</text>\n     <path d=\"M 360 70 L 388 70\" class=\"arw\" marker-end=\"url(#mkN3)\"/>\n     <rect x=\"392\" y=\"46\" width=\"150\" height=\"48\" rx=\"8\" class=\"real\"/><text x=\"467\" y=\"68\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10\">event</text><text x=\"467\" y=\"83\" class=\"real-t\" text-anchor=\"middle\" font-size=\"9.5\">Will touches her belly</text>\n     <path d=\"M 546 70 L 574 70\" class=\"arw\" marker-end=\"url(#mkN3)\"/><rect x=\"578\" y=\"40\" width=\"280\" height=\"60\" rx=\"9\" class=\"bub\"/><text x=\"718\" y=\"60\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">AGNES now believes:</text><text x=\"718\" y=\"74\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">what she can know about</text><text x=\"718\" y=\"88\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">the child has changed</text><text x=\"440\" y=\"140\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">Each arrow is a real <tspan class=\"ttl\">trigger_event_id</tspan> or <tspan class=\"ttl\">inference basis</tspan> \u2014 not a guess about what caused what.</text>\n     <text x=\"440\" y=\"162\" class=\"lbl-s\" text-anchor=\"middle\">That is why the chain can be graded: every link points at a canonical event.</text></svg>", "cap": "The links are recorded, not inferred by the question writer. That is what makes a causal chain gradeable."}, "Q8": {"svg": "<svg viewBox=\"0 0 880 200\" role=\"img\"><defs><marker id=\"mkQ8\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><text x=\"150\" y=\"24\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">jumbled</text>\n     <rect x=\"30\" y=\"34\" width=\"240\" height=\"26\" rx=\"5\" class=\"bub\"/><text x=\"150\" y=\"51\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10\">police are closing in</text>\n     <rect x=\"30\" y=\"66\" width=\"240\" height=\"26\" rx=\"5\" class=\"bub\"/><text x=\"150\" y=\"83\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10\">the truck carries a radioactive unit</text>\n     <rect x=\"30\" y=\"98\" width=\"240\" height=\"26\" rx=\"5\" class=\"bub\"/><text x=\"150\" y=\"115\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10\">intruders are in the chop shop</text>\n     <rect x=\"30\" y=\"130\" width=\"240\" height=\"26\" rx=\"5\" class=\"bub\"/><text x=\"150\" y=\"147\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10\">the theft worked</text>\n     <path d=\"M 290 95 L 350 95\" class=\"arw\" marker-end=\"url(#mkQ8)\"/>\n     <text x=\"320\" y=\"86\" class=\"lbl-s\" text-anchor=\"middle\">order it</text>\n     <line x1=\"390\" y1=\"40\" x2=\"390\" y2=\"160\" class=\"arw\"/>\n     <circle cx=\"390\" cy=\"46\" r=\"5\" class=\"real\"/><text x=\"406\" y=\"50\" class=\"real-t\" font-size=\"10\">1 \u00b7 the truck carries a radioactive unit</text>\n     <circle cx=\"390\" cy=\"84\" r=\"5\" class=\"real\"/><text x=\"406\" y=\"88\" class=\"real-t\" font-size=\"10\">2 \u00b7 the theft worked</text>\n     <circle cx=\"390\" cy=\"122\" r=\"5\" class=\"real\"/><text x=\"406\" y=\"126\" class=\"real-t\" font-size=\"10\">3 \u00b7 police are closing in</text>\n     <circle cx=\"390\" cy=\"158\" r=\"5\" class=\"real\"/><text x=\"406\" y=\"162\" class=\"real-t\" font-size=\"10\">4 \u00b7 intruders are in the chop shop</text>\n     <text x=\"398\" y=\"30\" class=\"lbl\" font-size=\"11\">time \u2192</text></svg>", "cap": "Every fact a character learned, reordered into the order it reached them."}, "N1": {"svg": "<svg viewBox=\"0 0 880 180\" role=\"img\"><defs><marker id=\"mkN1\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><line x1=\"40\" y1=\"90\" x2=\"840\" y2=\"90\" class=\"arw\"/>\n     <text x=\"840\" y=\"76\" class=\"lbl\" text-anchor=\"end\" font-size=\"11\">time \u2192</text>\n     <circle cx=\"110\" cy=\"90\" r=\"7\" class=\"say\"/><text x=\"110\" y=\"60\" class=\"say-t\" text-anchor=\"middle\" font-size=\"9.5\">TOLD</text><text x=\"110\" y=\"118\" class=\"lbl-s\" text-anchor=\"middle\">\"an old NY friend\"</text>\n     <circle cx=\"290\" cy=\"90\" r=\"7\" class=\"real\"/><text x=\"290\" y=\"60\" class=\"real-t\" text-anchor=\"middle\" font-size=\"9.5\">SAW</text><text x=\"290\" y=\"118\" class=\"lbl-s\" text-anchor=\"middle\">oddly dressed at the beach</text>\n     <circle cx=\"470\" cy=\"90\" r=\"7\" class=\"real\"/><text x=\"470\" y=\"60\" class=\"real-t\" text-anchor=\"middle\" font-size=\"9.5\">SAW</text><text x=\"470\" y=\"118\" class=\"lbl-s\" text-anchor=\"middle\">uncomfortable in deep water</text>\n     <circle cx=\"650\" cy=\"90\" r=\"7\" class=\"bub\"/><text x=\"650\" y=\"60\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"9.5\">WORKED OUT</text><text x=\"650\" y=\"118\" class=\"lbl-s\" text-anchor=\"middle\">Tom is hiding distress</text>\n     <circle cx=\"800\" cy=\"90\" r=\"7\" class=\"bub\"/><text x=\"800\" y=\"60\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"9.5\">WORKED OUT</text><text x=\"800\" y=\"118\" class=\"lbl-s\" text-anchor=\"middle\">\u2026and pretending</text>\n     <text x=\"440\" y=\"158\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">DICKIE's arc. The colours are the point: each piece arrived by a different <tspan class=\"ttl\">channel</tspan>, and N1 asks you to name it.</text></svg>", "cap": "N1 = the order plus the channel. Blue = told, green = saw it, purple = worked it out."}, "Q4": {"svg": "<svg viewBox=\"0 0 880 210\" role=\"img\"><defs><marker id=\"mkQ4\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><g><circle cx=\"120\" cy=\"100\" r=\"13\" class=\"head\"/>\n    <path d=\"M 101 136 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"120\" y=\"152\" class=\"nm\" text-anchor=\"middle\">ALLISON</text></g><rect x=\"210\" y=\"26\" width=\"300\" height=\"62\" rx=\"9\" class=\"bub\"/><text x=\"360\" y=\"47\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">ALLISON believes:</text><text x=\"360\" y=\"61\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;Daniel came back</text><text x=\"360\" y=\"75\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">because of me&quot;</text><circle cx=\"181\" cy=\"100\" r=\"4.5\" class=\"bub\"/>\n            <circle cx=\"171.33333333333334\" cy=\"109.66666666666667\" r=\"3\" class=\"bub\"/><text x=\"360\" y=\"104\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">she has the belief. but HOW?</text>\n     <path d=\"M 530 56 L 590 56\" class=\"arw\" marker-end=\"url(#mkQ4)\"/>\n     <rect x=\"596\" y=\"12\" width=\"260\" height=\"30\" rx=\"6\" class=\"say\"/>\n     <use href=\"#i-speech\" x=\"606\" y=\"19\" width=\"15\" height=\"15\"/>\n     <text x=\"630\" y=\"32\" class=\"say-t\" font-size=\"10\">he told her outright</text>\n     <circle cx=\"838\" cy=\"27\" r=\"8\" class=\"ok\"/><path d=\"M 834 27 l 3 3.5 l 5.5 -7\" fill=\"none\" stroke=\"var(--bg)\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n     <rect x=\"596\" y=\"48\" width=\"260\" height=\"30\" rx=\"6\" class=\"bad\" opacity=\".5\"/>\n     <use href=\"#i-watch\" x=\"606\" y=\"55\" width=\"15\" height=\"15\"/>\n     <text x=\"630\" y=\"68\" class=\"bad-t\" font-size=\"10\">she guessed from his behaviour</text>\n     <circle cx=\"838\" cy=\"63\" r=\"8\" class=\"no\"/><path d=\"M 834.5 59.5 l 7 7 M 841.5 59.5 l -7 7\" fill=\"none\" stroke=\"var(--bg)\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n     <rect x=\"596\" y=\"84\" width=\"260\" height=\"30\" rx=\"6\" class=\"bad\" opacity=\".5\"/>\n     <use href=\"#i-people\" x=\"606\" y=\"91\" width=\"15\" height=\"15\"/>\n     <text x=\"630\" y=\"104\" class=\"bad-t\" font-size=\"10\">they both just saw it happen</text>\n     <circle cx=\"838\" cy=\"99\" r=\"8\" class=\"no\"/><path d=\"M 834.5 95.5 l 7 7 M 841.5 95.5 l -7 7\" fill=\"none\" stroke=\"var(--bg)\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n     <text x=\"440\" y=\"152\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">Same belief, three different routes into her head. Only one is what the film shows.</text>\n     <text x=\"440\" y=\"176\" class=\"lbl-s\" text-anchor=\"middle\">The wrong routes are not random \u2014 they are the exact traps the marking scheme is built to punish.</text></svg>", "cap": "Getting the belief right is not enough. Q4 asks for the channel: told, saw it, or worked it out."}, "Q5": {"svg": "<svg viewBox=\"0 0 880 200\" role=\"img\"><defs><marker id=\"mkQ5\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><g><circle cx=\"110\" cy=\"108\" r=\"13\" class=\"head\"/>\n    <path d=\"M 91 144 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"110\" y=\"160\" class=\"nm\" text-anchor=\"middle\">DON</text></g><rect x=\"190\" y=\"22\" width=\"340\" height=\"108\" rx=\"9\" class=\"bub\"/><circle cx=\"166\" cy=\"125\" r=\"4.5\" class=\"bub\"/>\n            <circle cx=\"158\" cy=\"129\" r=\"3\" class=\"bub\"/><text x=\"208\" y=\"44\" class=\"bub-t\" font-size=\"11\">DON believes\u2026</text><rect x=\"208\" y=\"54\" width=\"304\" height=\"62\" rx=\"9\" class=\"bub\"/><text x=\"360\" y=\"75\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">TEDDY believes:</text><text x=\"360\" y=\"89\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;an outside force is in control</text><text x=\"360\" y=\"103\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">and we must step in&quot;</text><text x=\"360\" y=\"150\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">2 minds deep</text>\n     <path d=\"M 550 76 L 610 76\" class=\"arw-d\" marker-end=\"url(#mkQ5)\"/><rect x=\"616\" y=\"46\" width=\"244\" height=\"60\" rx=\"8\" class=\"real\"/><text x=\"738\" y=\"64\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10\">AND THE EVIDENCE?</text><text x=\"738\" y=\"82\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10.5\">Teddy said it out loud, while</text><text x=\"738\" y=\"95\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10.5\">Michelle stretched on the mat</text><text x=\"440\" y=\"180\" class=\"lbl-s\" text-anchor=\"middle\">The question always asks for the evidence too \u2014 a belief with no route into the head is not gradeable.</text></svg>", "cap": "A bubble inside a bubble. Q5's inner claim is about the world."}, "Q6": {"svg": "<svg viewBox=\"0 0 880 220\" role=\"img\"><defs><marker id=\"mkQ6\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><g><circle cx=\"96\" cy=\"120\" r=\"13\" class=\"head\"/>\n    <path d=\"M 77 156 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"96\" y=\"172\" class=\"nm\" text-anchor=\"middle\">CHAD</text></g><rect x=\"170\" y=\"16\" width=\"420\" height=\"132\" rx=\"9\" class=\"bub\"/><circle cx=\"149\" cy=\"140\" r=\"4.5\" class=\"bub\"/>\n            <circle cx=\"142\" cy=\"143\" r=\"3\" class=\"bub\"/><text x=\"188\" y=\"38\" class=\"bub-t\" font-size=\"11\">CHAD believes\u2026</text><rect x=\"188\" y=\"48\" width=\"384\" height=\"88\" rx=\"9\" class=\"bub\"/><text x=\"206\" y=\"70\" class=\"bub-t\" font-size=\"10.5\">\u2026that ETHAN has picked up\u2026</text><rect x=\"206\" y=\"80\" width=\"348\" height=\"46\" rx=\"9\" class=\"bad\"/><text x=\"380\" y=\"107\" class=\"bad-t\" text-anchor=\"middle\" font-size=\"10.5\">&quot;that woman thinks SAM is a murderer&quot;</text><text x=\"380\" y=\"168\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">CHAD \u2192 ETHAN \u2192 the woman \u2192 SAM.  <tspan class=\"bad-t\">Three minds and a target.</tspan></text>\n     <path d=\"M 610 82 L 660 82\" class=\"arw-d\" marker-end=\"url(#mkQ6)\"/><rect x=\"666\" y=\"52\" width=\"200\" height=\"60\" rx=\"8\" class=\"real\"/><text x=\"766\" y=\"70\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10\">WHY CHAD KNOWS</text><text x=\"766\" y=\"88\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10.5\">Ethan was standing right</text><text x=\"766\" y=\"101\" class=\"real-t\" text-anchor=\"middle\" font-size=\"10.5\">there when she yelled it</text><text x=\"440\" y=\"200\" class=\"lbl-s\" text-anchor=\"middle\">Note the belief is nested but the evidence is simple: they were both present. That is the <tspan class=\"ttl\">source</tspan> field again.</text></svg>", "cap": "The deepest nesting in the dataset: one character's belief about what a second believes about a third."}, "N2": {"svg": "<svg viewBox=\"0 0 880 200\" role=\"img\"><defs><marker id=\"mkN2\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"var(--faint)\"/></marker></defs><text x=\"200\" y=\"24\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">EARLY that evening</text>\n     <text x=\"680\" y=\"24\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">LATER, paying her</text><g><circle cx=\"70\" cy=\"78\" r=\"13\" class=\"head\"/>\n    <path d=\"M 51 114 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"70\" y=\"130\" class=\"nm\" text-anchor=\"middle\">ALMA</text></g><rect x=\"126\" y=\"40\" width=\"250\" height=\"52\" rx=\"9\" class=\"bub\"/><text x=\"251\" y=\"63\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">FAVIOLA is</text><text x=\"251\" y=\"77\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">household staff</text><circle cx=\"113\" cy=\"91\" r=\"4.5\" class=\"bub\"/>\n            <circle cx=\"108.66666666666667\" cy=\"96.33333333333333\" r=\"3\" class=\"bub\"/><path d=\"M 396 76 L 476 76\" class=\"arw\" marker-end=\"url(#mkN2)\"/>\n     <text x=\"436\" y=\"66\" class=\"lbl-s\" text-anchor=\"middle\">3+ moments</text>\n     <text x=\"436\" y=\"96\" class=\"lbl-s\" text-anchor=\"middle\">shift</text><g><circle cx=\"548\" cy=\"78\" r=\"13\" class=\"head\"/>\n    <path d=\"M 529 114 a 19 21 0 0 1 38 0\" class=\"body\"/>\n    <text x=\"548\" y=\"130\" class=\"nm\" text-anchor=\"middle\">ALMA</text></g><rect x=\"604\" y=\"40\" width=\"254\" height=\"52\" rx=\"9\" class=\"bub\"/><text x=\"731\" y=\"63\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">FAVIOLA saw the whole</text><text x=\"731\" y=\"77\" class=\"bub-t\" text-anchor=\"middle\" font-size=\"10.5\">uncomfortable evening</text><circle cx=\"591\" cy=\"91\" r=\"4.5\" class=\"bub\"/>\n            <circle cx=\"586.6666666666666\" cy=\"96.33333333333333\" r=\"3\" class=\"bub\"/><text x=\"440\" y=\"152\" class=\"lbl\" text-anchor=\"middle\" font-size=\"11\">Same two people, two moments, a moved picture. N2 asks for the <tspan class=\"ttl\">movement</tspan>, not either snapshot.</text>\n     <text x=\"440\" y=\"174\" class=\"lbl-s\" text-anchor=\"middle\">One arc per (holder, target) pair \u2014 ALMA\u2192FAVIOLA is a different arc from ALMA\u2192HANK.</text></svg>", "cap": "A relationship arc: the same pair, sampled at two points, with the shift as the answer."}};
+document.getElementById('tcards').innerHTML=T.map(t=>{const g=DG[t[0]],k=TK[t[0]],ei=D.ex.findIndex(e=>e.t==t[0]),e=D.ex[ei];return `<details class="tcard${t[0][0]=='N'?' arc':''}"><summary class="tgrid"><span class="tnm"><span class="id">${t[0]}</span> <span class="nm">${k[0]}</span><small>${t[1]}</small></span><span class="ask">${t[2]}</span><span class="r">${t[3].toLocaleString('en-US')}</span><span class="r" data-k="core">${t[4].toFixed(1)}</span><span class="r" data-k="context">${t[5].toFixed(1)}</span><span class="r" data-k="scenes">${t[6].toFixed(1)}</span><span class="r" data-k="min">${t[7]}</span><span class="pm"></span></summary><div class="body">${g?`<figure class="diag">${g.svg}<figcaption>${g.cap}</figcaption></figure>`:''}<div><p class="kid">${k[1]}</p><dl><dt>Built from</dt><dd>${k[2]}</dd><dt>Anchor</dt><dd>${k[3]}</dd></dl></div>${e?`<div class="exq"><span class="lbl" style="margin:0">Example · <i>${esc(e.f)}</i> (${e.y}) · ${esc(e.c)}</span><q>${esc(e.q)}</q><button type="button" data-ex="${ei}">See its answer and rubric ↓</button></div>`:''}</div></details>`}).join('');
+document.getElementById('tcards').addEventListener('click',ev=>{const b=ev.target.closest('button[data-ex]');if(!b)return;show(+b.dataset.ex);document.getElementById('examples').scrollIntoView({behavior:'smooth'})});
+
+tabs.addEventListener('keydown',ev=>{const n=D.ex.length,c=[...tabs.children].findIndex(b=>b.getAttribute('aria-selected')=='true');const k=ev.key=='ArrowRight'?(c+1)%n:ev.key=='ArrowLeft'?(c+n-1)%n:-1;if(k>=0){show(k);tabs.children[k].focus()}});
+show(0);
+
+const L=[["Screenplay (oracle)","Qwen3.8 27B",.509,.703,.544,.103,1],["Agent with screenplay (oracle)","Qwen3.6 35B/A3B",.302,.484,.332,.093,1],["Video + subtitles","Qwen3.6 35B/A3B",.279,.452,.304,.167],["Video captions + subtitles","Qwen3.6 35B/A3B",.222,.368,.244,.169],["Agent, fast","Qwen3.6 35B/A3B",.208,.352,.229,.113],["Agent, regular","Qwen3.6 35B/A3B",.181,.312,.201,.115],["Subtitles","Qwen3.8 27B",.157,.275,.175,.163],["Video without audio","Qwen3.6 35B/A3B",.086,.172,.099,.099],["Video captions","Keye-VL-1.5 8B",.062,.130,.071,.097]];
+const f3=x=>x.toFixed(3).slice(1);
+document.querySelector('#lb tbody').innerHTML=L.map(r=>`<tr class="${r[6]?'or':''}" style="${r[6]?'color:var(--sec)':''}"><td class="l"><span class="sw"></span>${r[0]}</td><td class="l">${r[1]}</td><td>${f3(r[2])}</td><td>${f3(r[3])}</td><td class="f1"><div class="barcell"><i style="width:${(r[4]*110).toFixed(0)}px;${r[6]?'background:var(--muted)':''}"></i>${f3(r[4])}</div></td><td>${f3(r[5])}</td></tr>`).join('');
+
+
+
+const cp=document.getElementById('copy');
+cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('bibtex').textContent);cp.textContent='Copied'}catch(_){cp.textContent='Select and copy'}setTimeout(()=>cp.textContent='Copy',1800)});
+}
+</script>
+</body>
+</html>
