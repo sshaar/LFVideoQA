@@ -1,6 +1,6 @@
 """Shared, backend-pluggable pass runners — the pipeline's control flow.
 
-This is where the cross-scene dependency the user asked for lives:
+This is where the cross-scene dependency lives:
 
   * Pass 1 (canonical) — scenes are independent, so they fan out concurrently.
   * Pass 2a / 2b — **sequential between scenes, parallel across characters within
@@ -37,7 +37,7 @@ log = get_logger("passes")
 
 # Pass 2a v5 belief-consolidation ("GC") thresholds — belief-count triggers, so the
 # schedule is deterministic and a resumed run fires GC at the same scenes (its calls
-# are cached). At the seam we consolidate the inherited v4 bloat aggressively; in
+# are cached). At the seam we consolidate the inherited v4 state aggressively; in
 # steady state we let the leaner v5 state regrow to a higher bar before re-running.
 _GC_SEAM_THRESHOLD = int(os.environ.get("BELIEF_GC_SEAM_THRESHOLD", "40"))
 _GC_STEADY_THRESHOLD = int(os.environ.get("BELIEF_GC_STEADY_THRESHOLD", "60"))
@@ -99,7 +99,7 @@ def canonical_one_scene(*, title: str, roster: list[str], scenes: list[dict],
     Guarded: a failed scene degrades to an empty canonical (no events) so a single
     bad scene never aborts the whole movie. Pass 1 otherwise has no per-call guard,
     so an unhandled error here (e.g. a context-length 400) would propagate up and
-    kill the entire film — which is exactly how whole movies were lost before.
+    kill the entire film.
     """
     scene = scenes[i]
     n = scene.get("scene_number", i + 1)
@@ -143,8 +143,8 @@ def _resolve_v5_seam(backend, title: str, roster: list[str],
                      scenes: list[Scene], seam_path: Path | None) -> int | None:
     """Locate the v4→v5 prompt seam: the scene index from which Pass 2a switches to
     the v5 prompt set. Scenes before it replay from the v4 cache; scenes at/after it
-    run v5 (see PASS2A_V5_PLAN.md §3). This is what preserves the ~50%-cached v4
-    corpus while letting new/uncached work use the improved v5 prompts.
+    run v5. This lets already-cached v4 scenes replay while new/uncached work uses
+    the v5 prompts.
 
     Returns an int index in ``[0, len(scenes)]`` (== len ⇒ whole movie is v4-cached,
     no v5 scenes), or ``None`` when the backend has no version concept (e.g. openai)

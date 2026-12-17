@@ -35,7 +35,7 @@ Sentence-level on purpose: an answer that scatters a claim's words across five
 unrelated sentences has not asserted it, and whole-answer matching is exactly how
 a padded answer buys recall.
 
-**None of this can see correctness.** A measured v2 agent answer named both
+**None of this can see correctness.** A measured agent answer named both
 characters, quoted the right subtitles, and asserted the opposite belief: every
 measure here scores it a near miss. They are reported BESIDE the judge, never
 instead of it.
@@ -56,7 +56,7 @@ _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 #: Fraction of a claim's content words that must appear in ONE answer sentence
 #: for that claim to count as covered. Two thresholds because they answer
 #: different questions: .5 is "did the answer go near this claim", .7 is "did it
-#: actually state it", and on the v2 arms the two differ by an order of magnitude.
+#: actually state it", and on agent arms the two differ by an order of magnitude.
 THRESHOLDS = (0.5, 0.7)
 
 

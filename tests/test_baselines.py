@@ -211,12 +211,11 @@ class TestCacheKeys:
         assert prompts.synthesize_key("f|Q1|0|abc", 3, tag) != base
 
     def test_question_id_is_unique_per_question_not_per_bucket(self):
-        """This test previously asserted ``sinners-2025|Q4|2`` — the collision that
-        cost every baseline number on disk. (film, q_type, draft_index) is a
-        BUCKET holding up to eleven distinct questions, and because the id is the
-        answer cache key, 70% of the corpus replayed a neighbour's answer and was
-        then graded against its own rubric. Scored 0, raised nothing, and read as
-        a weak baseline.
+        """(film, q_type, draft_index) is a BUCKET holding up to eleven distinct
+        questions, and because the id is the answer cache key, an id built from
+        it would make questions replay a neighbour's answer and then be graded
+        against their own rubric. Scored 0, raised nothing, and read as a weak
+        baseline.
 
         The readable prefix is kept so a key stays greppable; the digest is what
         makes it an id."""

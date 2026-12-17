@@ -42,10 +42,10 @@ def test_every_axis_changes_the_arm_id():
 
 
 def test_browse_reaches_the_tool_model_at_every_tier():
-    # Since 2026-09-10 browse_timeline is a model summary of the tier's
-    # substrate everywhere (script / captions / frames), so the tool model is
-    # an axis of every arm; drop browse and fast is precomputed end to end
-    # again, and the tool model stops splitting its directory.
+    # browse_timeline is a model summary of the tier's substrate everywhere
+    # (script / captions / frames), so the tool model is an axis of every arm;
+    # drop browse and fast is precomputed end to end, and the tool model stops
+    # splitting its directory.
     assert Arm(gran="fast").model_backed_tools() == ("browse_timeline", "vqa")
     assert Arm(gran="fast").id != Arm(gran="fast", tool_model="Qwen/Qwen3.6-27B").id
     lean = Arm(gran="fast", dropped=("browse_timeline", "vqa"))

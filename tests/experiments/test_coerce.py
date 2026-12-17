@@ -1,9 +1,8 @@
 """Transport repair: what gets fixed, and what must keep failing.
 
 The line these guard is the one that decides whether a zero-shot number measures
-the policy or the serialization stack. 79% of the first sweep's failed calls were
-the XML tool parser handing back a JSON string; none of them were the policy
-misusing a tool.
+the agent or the serialization stack: the XML tool parser handing back a JSON
+string is transport damage, not the agent misusing a tool.
 """
 import pytest
 
@@ -81,8 +80,7 @@ def test_unparseable_string_is_left_for_the_validator_to_reject():
 ])
 def test_span_caps_still_fail(tool, args):
     # These are the agent misusing a tool it was told the limits of. Repairing them
-    # would train a policy that never learns them and reward calls a deployed
-    # system would reject.
+    # would credit calls a deployed system would reject.
     with pytest.raises(ValueError):
         build_tools(_FakeHost(), enabled=[tool.value])[tool].validate_args(args)
 

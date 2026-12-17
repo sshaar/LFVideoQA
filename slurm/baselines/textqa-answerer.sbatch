@@ -26,7 +26,7 @@
 #   vlm:faces       the captions with the face-spine identities
 #   vlm+srt:faces   those captions with the subtitle lines interleaved verbatim
 #
-# Three of the 15 (captioner == answerer) are already in data/runs/textqa-self.
+# Arms where captioner == answerer may already exist in data/runs/textqa-self.
 # They are re-run here anyway and cost nothing: Arm.cache_tag() is
 # `<answerer>:<transcript_id>`, identical for both runs, so they replay from
 # cache into this run's directory and make it self-contained.
@@ -35,32 +35,30 @@
 # It is the only checkpoint in the slate that serves at 262,144 and therefore
 # reads nearly every transcript in ONE call. That matters more than its quality
 # here: the captioners disagree about transcript LENGTH by a factor of four
-# (measured, 2026-09-10 — median tiktoken tokens for vlm:faces: qwen3.6-35b-a3b
-# 36k, gemma4-26b 47k, qwen3.8-27b 64k, internvl3.5-8b 74k, keye-vl-1.5-8b
-# 170k), so a shorter-window reader would map-reduce the verbose captioners and
-# answer the terse ones whole. The chunking would then track the captioner, and
-# "which description is better" would be unanswerable all over again. At 240k
-# only 13 of the 825 film x arm transcripts chunk, all of them Keye's, and each
-# one says so in its answer record's `context_strategy`.
+# (median vlm:faces transcripts run from ~36k to ~170k tokens), so a
+# shorter-window reader would map-reduce the verbose captioners and answer the
+# terse ones whole. The chunking would then track the captioner, and "which
+# description is better" would be unanswerable all over again. At 240k only a
+# handful of the longest transcripts chunk, and each one says so in its answer
+# record's `context_strategy`.
 #
 # ── the two numbers that are not guesses ─────────────────────────────────────
 # MAX_CONTEXT=240000. The planner counts with tiktoken; the server bills with
 # Qwen's tokenizer, and on these timecode-dense transcripts the two disagree by
-# 1.04x-1.14x (measured across all five captioners, 2026-09-10 — the ratio is
-# worst on the SHORT transcripts, where timecodes are a larger share). The
+# 1.04x-1.14x (worst on the SHORT transcripts, where timecodes are a larger
+# share). The
 # chunker fills chunk 1 to the budget rather than splitting evenly, so the whole
 # error lands in the first chunk. 240,000 x 1.05 (the ratio in the size class
 # that actually approaches the budget) leaves ~10k of headroom under 262,144.
 # Getting this wrong is not a slow run, it is a 400 on every question of the
-# film — a hole indistinguishable on disk from an interrupted lane.
+# film — a hole indistinguishable on disk from an interrupted job.
 #
 # --enable-prefix-caching. vLLM 0.17 turns prefix caching OFF by default for
 # hybrid (linear-attention) models, and every Qwen3.5-arch checkpoint here is
 # one. The answer prompt is `FILM DESCRIPTION:\n<transcript>\n\nQUESTION:\n<q>`
 # — transcript first, question last — so all ~72 questions of a film share a
 # 36k-190k token prefix. With the flag the film is prefilled once; without it
-# every question re-pays it, which is the difference between 198 completions per
-# 4 minutes and 4 per 3 (2026-09-09).
+# every question re-pays it, which is roughly a 50x difference in throughput.
 #
 # Preemption-safe: every call is content-cached under the arm's cache_tag, so a
 # requeued job replays what it already answered and pays only for calls that

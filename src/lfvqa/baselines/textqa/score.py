@@ -1,4 +1,7 @@
-"""Stage B6 — grade the baseline's answers against the dataset rubrics.
+"""Legacy: earlier rubric format, kept for import compatibility; not used for the released data.
+
+Grades the baseline's answers against the dataset's weighted rubrics. The
+released numbers are graded with ``lfvqa qa.claims --grade`` instead.
 
     lfvqa textqa.score --all-arms --judge Qwen/Qwen3.5-27B
     lfvqa textqa.score --source srt --answer-model qwen3.6-27b
@@ -17,9 +20,9 @@ What the columns mean, and why there are four of them
 ``positives_hit/positive_weight - pitfalls_hit/positive_weight``, so:
 
 * A question whose rubric has **no scoped positive item** can only score 0 or
-  negative — there is nothing to earn. 39% of the corpus is in that state (270 of
-  699), either because the self-test found no positive item the gold answer itself
-  asserts, or because the rubric was never calibrated at all. Those questions
+  negative — there is nothing to earn. This happens either because the self-test
+  found no positive item the gold answer itself asserts, or because the rubric was
+  never calibrated at all. Those questions
   cannot distinguish a good arm from a bad one; averaging them in drags every mean
   toward zero and makes a real improvement invisible.
 * ``net`` mixes two failures that call for opposite fixes: asserting too little
@@ -134,14 +137,10 @@ def is_scorable(rubric: dict) -> bool:
 def discover_arms() -> List[Path]:
     """Every *current-scheme* arm directory that has answers, in a stable order.
 
-    A directory whose name does not begin with a known transcript source was
-    written before the source axis existed — which means it was also written before
-    ``prompts.question_id`` was fixed, when 70% of answers were the cached reply to a
-    different question in the same bucket. Those files look exactly like results.
-    They rank in the same table, they have `grades.jsonl` beside them, and nothing
-    in them says the answers do not match their questions.
-
-    So they are skipped by name rather than trusted, and the skip is announced. To
+    A directory whose name does not begin with a known transcript source uses a
+    legacy naming scheme whose answers cannot be trusted to match their
+    questions, although they look exactly like results. So they are skipped by
+    name rather than trusted, and the skip is announced. To
     score one deliberately, pass ``--answers <path>``.
     """
     root = paths.run_dir(RUN_NAME)
@@ -207,7 +206,7 @@ def score_arm(answers_path: Path, judge: str, *, concurrency: int = 8,
                           desc=f"grade {answers_path.parent.name}")
     rows = [g for g in graded if g]
     if misses:
-        # A silent miss is the failure mode this join already had once: an
+        # A silent miss is the failure mode to guard against here: an
         # unmatched answer simply vanishes from the mean, so a broken key reads
         # as a smaller n rather than as an error.
         log.warning("%s: %d/%d answer(s) matched no rubric, e.g. %r",

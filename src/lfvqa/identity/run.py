@@ -7,19 +7,10 @@
     detect  ->  track  ->  cluster  ->  name  ->  project
     (video)     (shot)     (film)       (bank)    (segments)
 
-This replaced five stages that each answered "who is on screen" differently and
-disagreed with each other: ``identify`` (a VLM shown the whole shot), ``identifyf``
-(a VLM shown a cropped face), ``exemplars`` + ``identify --round 2`` (the same VLM
-shown stills harvested from an earlier run), and ``cluster`` (face embeddings over
-pre-extracted stills). Four of the five asked a captioning model to do face
-recognition and measured 0.46-0.52 precision doing it; the fifth did not, and was
-the only one the agent environment actually consumed.
-
-So the ladder is gone and its one working rung is what the whole repo now uses,
-rebuilt on a stronger recogniser, reading video instead of stills, and pooling
-tracks instead of loose faces. The old tiers' output files are left on disk —
-several graded baseline arms were run against them and their numbers must stay
-traceable — but nothing generates more of them.
+One face-recognition pipeline answers "who is on screen" for the whole repo —
+the captioner's ``faces``/``drawn`` tiers and the agent's film index alike. It
+reads video rather than stills and pools tracks rather than loose faces; asking
+a captioning VLM to do face recognition instead measured 0.46-0.52 precision.
 
 Only ``detect`` is expensive: a film is one linear decode plus a detection per
 sampled frame, roughly three quarters of an hour on eight CPUs, cached per

@@ -17,8 +17,7 @@ Why it exists as its own stage
 ``identity.bank`` already downloaded these, as a side effect of embedding them,
 into node-local scratch. Two problems with that, and only the second is obvious.
 
-The visible one: scratch is not backed up and this project has already lost a
-cache to a node move.
+The visible one: scratch is not backed up.
 
 The one that matters: TMDB's gallery for an actor **changes over time**. It is
 ordered by vote, and votes move. A corpus rebuilt a year from now would embed a
@@ -120,8 +119,8 @@ def fetch_film(film: str, *, gallery: int = GALLERY,
 
         files: List[Dict[str, str]] = []
         for i, (url, kind) in enumerate(urls):
-            # Same naming the bank uses, so a bank built before this stage
-            # existed finds its own files rather than re-downloading them.
+            # Same naming the bank uses, so the bank finds these files rather
+            # than re-downloading them.
             name = f"{safe}.jpg" if kind == "headshot" else f"{safe}.{i}.jpg"
             path = bank_mod.download(url, dest / name)
             if path is None:

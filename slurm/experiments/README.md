@@ -32,7 +32,13 @@ Both agent scripts serve with `--enable-auto-tool-choice --tool-call-parser
 qwen3_xml` and without `--reasoning-parser`; see
 [MANUAL.md](../../MANUAL.md#troubleshooting) for why. They resume by default: a
 requeued job does not re-roll questions the arm already answered. Grade an arm
-with `lfvqa zeroshot.score` or `lfvqa qa.claims --grade <arm>/answers.jsonl`.
+with `lfvqa zeroshot.score --judge gpt-5.6-luna` (the judge behind the paper's
+agent numbers) or `lfvqa qa.claims --grade <arm>/answers.jsonl`.
+
+`zeroshot-policy.sbatch` passes `--identity-tier cluster`, which reads
+`data/identity/<film>/identity.uniform.video.cluster.jsonl`. No stage in this
+release writes that file (`lfvqa identity` writes the `faces` tier), so
+`character_presence` has no names unless you supply it.
 
 To serve the policy without running a sweep (for example, to replay a turn by
 hand), use [`slurm/serve/policy-vllm.sbatch`](../serve/policy-vllm.sbatch).

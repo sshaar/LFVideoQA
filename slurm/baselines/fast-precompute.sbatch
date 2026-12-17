@@ -6,7 +6,8 @@
 #SBATCH --time=48:00:00
 #SBATCH --output=logs/fast-precompute.%j.out
 #
-# Caption the films the FAST granularity cannot serve yet. Stage 2 of the chain:
+# Caption films for the agent's FAST granularity (captions with --identity none
+# from Qwen3.6-35B-A3B). Stage 2 of the chain:
 #
 #   sbatch slurm/baselines/segments.sbatch --film <each>        # stage 1 (CPU)
 #   sbatch --dependency=afterok:<A> slurm/baselines/fast-precompute.sbatch
@@ -14,15 +15,12 @@
 #          slurm/baselines/identity.sbatch --films <each>       # stage 3, parallel
 #
 # ── why TWO GPUs and not one ─────────────────────────────────────────────────
-# The captioner is pinned to Qwen3.6-35B-A3B because the ten films fast already
-# serves were captioned with it, and the environment resolves captions by exact
-# model slug (`captions.uniform.video.qwen3.6-35b-a3b.jsonl`). Captioning these
-# with a 1-GPU model would not extend the existing arm — it would create a
-# second, disjoint one: 19 films at qwen3.6-27b instead of 24 at 35B-A3B, since
-# five of the current ten have no 27b captions at all. And 35B in bf16 is ~70GB,
+# The captioner is pinned to Qwen3.6-35B-A3B because the agent's environment
+# resolves captions by exact model slug
+# (`captions.uniform.video.qwen3.6-35b-a3b.jsonl`); captioning some films with a
+# different model would create a second, disjoint arm. 35B in bf16 is ~70GB,
 # which leaves an 80GB card no room for a KV cache. So: two GPUs, one captioner,
-# one arm. This costs nothing against the alternative — the fast sweep needs
-# four GPUs and waits on the gold sweep either way.
+# one arm.
 #
 # Identity is a separate job on purpose: it reads the SOURCE video rather than
 # the captioner's clips, so it does not wait for this, and its onnxruntime would
@@ -68,8 +66,8 @@ echo "server ready at $(date +%H:%M:%S)"
 export VLLM_BASE_URL="$BASE"
 
 # One film at a time, and a failure does not take the batch down: each film's
-# captions are an independent artifact, and losing thirteen because the
-# fourteenth has a bad container is not a trade worth making.
+# captions are an independent artifact, and one film with a bad container
+# should not cost the others.
 rc=0
 for film in $FILMS; do
   echo; echo "=== captioning $film  ($(date +%H:%M:%S)) ==="

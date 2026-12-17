@@ -43,7 +43,7 @@ MAX_LEN="${MAX_LEN:-$CTX}"
 PORT="${LFVQA_PORT:?set LFVQA_PORT (distinct per job: 8800+JOB_ID%150 can collide)}"
 # Exactly the per-model serve flags of the published textqa-self run: Gemma 4 gets
 # the multimodal limits textqa-self.sbatch gives it; prefix caching was passed only
-# for qwen3.6/3.8 (slurm/generated/textqa-self-2026-09-09/submit.sh).
+# for qwen3.6/3.8.
 MM_FLAGS=(); PREFIX=()
 case "$MODEL_KEY" in
   gemma4*) MM_FLAGS=(--limit-mm-per-prompt '{"image": 24, "video": 1, "audio": 0}'

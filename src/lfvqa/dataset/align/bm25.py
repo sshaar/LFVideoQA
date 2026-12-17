@@ -1,6 +1,6 @@
 """Okapi BM25 over subtitle cues — pure Python, no new dependencies.
 
-Tier-0 retrieval is lexical only. The box is CPU-only and the package's base deps
+Retrieval over the alignment index is lexical only. The box is CPU-only and the package's base deps
 are pydantic+pyyaml by design, so pulling sentence-transformers in for an
 embedding index would be a real cost; BM25 answers the "find the line about X"
 query that ``subtitle_search`` and ``find_clips`` actually get, and the fidelity

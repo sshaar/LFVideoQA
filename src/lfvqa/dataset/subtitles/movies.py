@@ -2,16 +2,16 @@
 
 Source of truth: ``scripts_catalog_enriched.json`` in the Data repo.
 
-Two catalog defects shape this module, both of which silently produced wrong
-subtitle downloads (see ``verify.py``):
+Two catalog defects shape this module, both of which silently produce wrong
+subtitle downloads if ignored (see ``verify.py``):
 
 1. **``clean_title`` drops the separator before a subtitle**, so it is unusable as
    a query. For episodes it welds the series and episode titles together —
    ``"SeveranceCold Harbor"``, ``"Baby ReindeerEpisode 4"``, ``"The Last of
-   UsLong, Long Time"`` — which matched Pearl *Harbor*, *Baby* Puss and "Love You
+   UsLong, Long Time"`` — which match Pearl *Harbor*, *Baby* Puss and "Love You
    *Long Time*". It does the same to any *film* with a colon:
    ``"Spider-ManAcross the Spider-Verse"`` (note the welded ``ManAcross``), which
-   matched the fan film *Spider-Man Lotus*. This module therefore never queries
+   matches the fan film *Spider-Man Lotus*. This module therefore never queries
    with ``clean_title``: it prefers ``imdb_title`` and otherwise derives the title
    from the slug, which is well-formed in exactly the cases where the catalog is not.
 2. **Only ~637 of 2248 entries carry an ``imdb_id``**, so most lookups cannot be
@@ -46,7 +46,7 @@ _SLUG_EPISODE_RE = re.compile(r"^(?P<series>.+?)-(?P<season>\d)(?P<episode>\d{2}
 
 
 def catalog_path(root: Path = CATALOG_ROOT) -> Path:
-    """The catalog moved between two layouts; accept either."""
+    """The catalog exists in two layouts; accept either."""
     for candidate in (root / "scripts_catalog_enriched.json",
                       root / "downloaded_scripts" / "scripts_catalog_enriched.json"):
         if candidate.exists():
@@ -69,7 +69,7 @@ def _year_from(text: Optional[str], pattern: re.Pattern) -> Optional[int]:
 #: Catalog slugs that misspell the title. The slug itself must keep the typo —
 #: the data/scripts, data/beliefs and index directories are all keyed on
 #: it — but a *search query* built from it finds nothing ("nobody wants thiss"
-#: returned no OpenSubtitles results while the correctly-spelled series has
+#: returns no OpenSubtitles results while the correctly-spelled series has
 #: plenty), so the derived title is corrected here and only here.
 _TITLE_FIXES = {"nobody wants thiss": "nobody wants this"}
 

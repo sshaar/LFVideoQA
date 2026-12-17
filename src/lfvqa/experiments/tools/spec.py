@@ -1,13 +1,10 @@
 """What a tool *is*: one object owning its contract, evidence class, and caps.
 
-A tool's identity used to be smeared across four files in three packages —
-``schemas.py`` (arg/obs models), ``tools/registry.py`` (description, validators),
-``tools/caps.py`` (list/byte caps), and one ``handle()`` branch per backend. Nothing
-checked that the four agreed, which is not a style complaint: it is the direct cause
-of every divergence the 2026-08-31 audit found (``GOLD_TOOLS.md`` §6) — two backends
-returning different segment counts for the same call, a backend keying on an argument
-the schema had deprecated, a field one realization cannot produce defaulting to a
-number the agent reads as evidence.
+Spreading a tool's identity across files — arg/obs models, description,
+validators, list/byte caps, one branch per backend — invites divergence nobody
+checks: two backends returning different segment counts for the same call, a
+backend keying on a deprecated argument, a field one realization cannot produce
+defaulting to a number the agent reads as evidence.
 
 A :class:`ToolSpec` colocates all of it. One file per tool, one place to change, and
 a conformance test that iterates the specs rather than hard-coding what to compare.
@@ -33,14 +30,13 @@ class Granularity(str, Enum):
     so an ablation can hold five tools fixed and move one.
 
     - ``gold``: answered from the time-stamped screenplay (scene summaries, scene
-      text, scene rosters, script dialogue). The S4 privileged teacher runs on an
-      all-gold map; observations are stamped so eval and RL can refuse them as
-      measurements (usable for SFT, never as a number).
+      text, scene rosters, script dialogue). This is the oracle tier; its
+      observations are stamped so they are never mistaken for watching the film.
     - ``regular``: answered by a live model over the film itself at call time — a
       VLM on a freshly cut clip, at a frame rate the tool chooses.
     - ``fast``: answered from artifacts precomputed once per film on the uniform
       10s grid (clip captions, the SRT index, the face table). No model in the
-      loop at call time, which is what makes an 8,000-rollout sweep affordable.
+      loop at call time, which keeps large sweeps affordable.
       A tool with no cheaper honest realization maps ``fast`` to the ``regular``
       function; the observation is still stamped with the granularity *asked for*,
       so an arm id never lies about its map.
@@ -86,14 +82,13 @@ def parse_granularity(default: str, overrides: Optional[List[str]] = None,
 
 
 class Evidence(str, Enum):
-    """What a realization is permitted to know (``GOLD_TOOLS.md`` §2).
+    """What a realization is permitted to know.
 
-    The gate: every observation must derive from ``heard | seen``. ``read`` is the
-    supervision target — gold answers, rubrics, belief records, the privileged
-    appendix — and reaching it from the tool channel teaches the policy to expect a
-    tool that cannot exist at inference. A spec that declares ``read`` must also
-    carry a ``waiver`` saying who decided and why, so the override is visible in the
-    code rather than discovered in the traces.
+    Every observation must derive from ``heard | seen``. ``read`` covers the
+    annotation itself — gold answers, rubrics, belief records — and exposing it
+    through a tool would give the agent information no viewer has. A spec that
+    declares ``read`` must also carry a ``waiver`` explaining why, so the exception
+    is visible in the code.
     """
 
     #: in the film's audio — subtitle cues. Exact timestamps.

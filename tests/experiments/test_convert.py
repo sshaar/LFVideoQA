@@ -1,9 +1,9 @@
-"""SFT record construction: train/inference parity + grounding + budget/compaction.
+"""Trail-to-chat record construction: stored/inference parity + grounding +
+budget/compaction.
 
-These guard the properties the Qwen chat template and assistant-only masking
-depend on (verified end-to-end in the SFT smoke run), plus the D5/D6/II.3
-rendering policies, without needing a GPU or a model download. The dataset is the
-v2-inventory fixture (the shipped sinners data is regenerated in Phase 3)."""
+These guard the properties the Qwen chat template depends on, plus the budget,
+thought-cap and compaction rendering rules, without needing a GPU or a model
+download. The dataset is the ``v2_examples`` fixture."""
 from lfvqa.experiments.agent.messages import (THOUGHT_CHAR_CAP, render_system_prompt,
                                  trail_to_messages)
 from lfvqa.experiments.data.convert import build_sft_records
@@ -15,8 +15,7 @@ def test_records_have_messages_and_tools(v2_examples):
     recs = build_sft_records(v2_examples)
     assert recs
     # The rendered tool inventory is exactly what the agent would be served at
-    # inference (Invariant 2). Mid-reimplementation that is the implemented
-    # subset; it grows back to the full six as each tool lands.
+    # inference: the implemented subset of tools.
     served = {t.value for t in make_router().tools}
     for r in recs:
         assert set(r) >= {"messages", "tools", "id"}
@@ -39,7 +38,7 @@ def test_training_system_prompt_matches_inference(v2_examples):
     assert recs[0]["messages"][0]["content"] == infer_system
 
 
-# --- budget line (D5): re-rendered from the charged prefix -------------------
+# --- budget line: re-rendered from the charged prefix ------------------------
 
 def test_budget_line_counts_down_by_position():
     steps = [Step(step=0, tool=ToolName.find_clips, args={"query": "q"}, observation={"results": []}),
@@ -65,7 +64,7 @@ def test_budget_line_counts_failed_calls_too():
     assert tool_msgs[1]["content"].endswith("14 more tool calls.")   # failed call charges
 
 
-# --- observation compaction (II.3): only the last K stay full ----------------
+# --- observation compaction: only the last K stay full -----------------------
 
 def test_old_observations_are_compacted():
     steps = [Step(step=i, tool=ToolName.find_clips, args={"query": f"q{i}"},
@@ -78,7 +77,7 @@ def test_old_observations_are_compacted():
     assert '"results"' in tool_msgs[5]["content"]      # step 5 (within last K) full
 
 
-# --- thought cap (D6) --------------------------------------------------------
+# --- thought cap -------------------------------------------------------------
 
 def test_thought_is_capped_on_render():
     step = Step(step=0, tool=ToolName.find_clips, thought="x" * 1000,

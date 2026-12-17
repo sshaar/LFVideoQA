@@ -2,10 +2,9 @@
 
 One place, because the baseline's whole job is to be run many ways over the same
 films and compared, and every stage has to agree on what "the same way" means.
-Before this module the axes were loose keyword arguments threaded through five
-call sites, and they had already drifted: the Batch-API path built its cache keys
-without the identity tier, so a hosted answerer could only ever answer the
-``none`` arm — every other tier silently replayed ``none``'s answers.
+If the axes were threaded through each call site separately they could drift —
+for example a cache key built without the identity tier would make every tier
+replay the ``none`` tier's answers.
 
 The axes
 --------
@@ -28,12 +27,19 @@ The axes
     propositional content the rubrics test ("promises violent retaliation" became
     "mentions telling others to call her"), so the lines are carried through
     word for word rather than through the captioner.
+``script`` / ``script-summary``
+    The screenplay itself, in full or as one summary paragraph per scene.
+    Upper bounds and diagnostics of the questions, not fair arms.
+
+The closed-book sources (``title``, ``title-summary``, ``question``) are
+described at ``CLOSED_BOOK_SOURCES`` below.
 
 **identity** (``vlm`` sources only) — what the captioner is told about *who* is on
 screen. See ``captions.identity``: ``none``, ``free``, ``roster``, ``faces``,
-``dialogue``, ``speakers``.
+``drawn``, ``coref``, ``dialogue``, ``speakers``.
 
-**strategy**, **mode**, **captioner**, **answerer** — as before.
+**strategy** (segmentation), **mode** (video or keyframes), **captioner** and
+**answerer** — the remaining axes.
 
 A source that carries no VLM has no captioner, mode or identity, and its arm id
 says so by omitting them rather than by spelling a placeholder.
@@ -75,8 +81,8 @@ SCRIPT_SOURCES = ("srt-speaker", "script", "script-summary", "vlm+srt-speaker")
 #: Closed-book sources: the answerer is given the film's TITLE and year and
 #: nothing from the film itself. They sit below the floor, and they are kept out
 #: of ``SOURCES`` on purpose so that the matrix slices, the sweep's discovery
-#: loop and the compare viewer — all of which iterate ``SOURCES`` — behave
-#: exactly as they did before these arms existed.
+#: loop and the compare viewer — all of which iterate ``SOURCES`` — do not pick
+#: them up.
 #:
 #: ``title``
 #:     Title + year + question. Measures what the reader's pretraining alone
@@ -185,20 +191,17 @@ class Arm:
 
         Every axis, so two arms answering the same question never share an
         entry — otherwise the second replays the first and the "comparison" is
-        between a run and itself. This is the string the old code assembled by
-        concatenating ``+identity`` and ``+verbatim`` onto the captioner name,
-        which is why the batch path (which did not do the concatenation) built
-        different keys from the sync path for every tier above ``none``.
+        between a run and itself. Built in one place so the sync and batch
+        paths address identical keys.
 
         The answerer is canonicalised through ``artifact_slug`` — the *checkpoint*
         — and not through ``slug``, which slugs whatever string it was handed.
-        The two agree for Qwen and disagree for InternVL and Keye, so
+        The two agree for Qwen and disagree for InternVL and Keye, so without it
         ``--answer-model internvl3.5-8b`` and
-        ``--answer-model OpenGVLab/InternVL3_5-8B`` used to produce ONE arm
-        directory and TWO cache namespaces: the second spelling silently
-        recomputed every answer and overwrote the first's file. Same fix, same
-        reason, as ``_slug`` on the captioner side — an alias is our shorthand,
-        the checkpoint is what actually answered.
+        ``--answer-model OpenGVLab/InternVL3_5-8B`` would produce ONE arm
+        directory and TWO cache namespaces. Same rule as ``_slug`` on the
+        captioner side — an alias is our shorthand, the checkpoint is what
+        actually answered.
         """
         return f"{_slug(self.answerer)}:{self.transcript_id}"
 

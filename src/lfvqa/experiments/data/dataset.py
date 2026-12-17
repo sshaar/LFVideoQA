@@ -2,8 +2,8 @@
 
 Reads the JSON files produced by the Code repo's QA generator
 (``data/qa/*_qa_examples.json``) into ``QAExample``
-objects. Provides train/val/test splits by film (no film appears in two splits —
-the unit of generalization is the unseen movie).
+objects. Provides film-disjoint splits (no film appears in two splits — the unit
+of generalization is the unseen movie).
 """
 
 from __future__ import annotations
@@ -45,7 +45,8 @@ def split_by_film(
     val_films: Optional[List[str]] = None,
     test_films: Optional[List[str]] = None,
 ) -> Dict[str, List[QAExample]]:
-    """Film-disjoint splits. Films not named go to train."""
+    """Film-disjoint splits. Films not named in ``val_films`` / ``test_films``
+    go to the remaining split."""
     val_films = set(val_films or [])
     test_films = set(test_films or [])
     splits: Dict[str, List[QAExample]] = {"train": [], "val": [], "test": []}

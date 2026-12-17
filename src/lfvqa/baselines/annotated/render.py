@@ -19,10 +19,9 @@ import numpy as np
 #: white label survives quantisation. It goes in the caption cache key for every
 #: annotated tier,
 #: because a caption written from a clip whose labels were too small to read is
-#: not a cheaper path to the same answer, it is a different artifact. v1 drew a
-#: fixed 14px label that arrived at the encoder as 12px, under four tenths of a
-#: visual token; v2 sizes the label from the frame so it clears one; v3 encodes
-#: at veryfast/crf26 instead of libx264's archival defaults.
+#: not a cheaper path to the same answer, it is a different artifact. The current
+#: version sizes the label from the frame (see TEXT_FRACTION) and encodes at
+#: veryfast/crf26.
 VERSION = "v3-scaled-vf26"
 
 #: BGR, because this draws through OpenCV. Eight hues that stay distinguishable
@@ -69,10 +68,10 @@ def colour_for(name: str) -> Tuple[int, int, int]:
 #: encoder then reads 16px patches merged 2x2, so one visual token covers 32x32
 #: pixels of that scaled frame.
 #:
-#: Measured against that: the original fixed ``font_scale=0.5`` drew text 14px
-#: tall, which arrives at the encoder as **12.4px — under four tenths of a single
-#: token**. A name the model cannot resolve is a name it cannot use, and the whole
-#: arm would have measured the anonymous floor with boxes on it.
+#: Measured against that: a fixed ``font_scale=0.5`` draws text 14px tall, which
+#: arrives at the encoder as **12.4px — under four tenths of a single token**. A
+#: name the model cannot resolve is a name it cannot use, and the arm would
+#: measure the anonymous floor with boxes on it.
 #:
 #: 4.4% of frame height puts the text at roughly one full token after scaling
 #: (36px native -> 32px processed on a 816px frame). Larger would read more

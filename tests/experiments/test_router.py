@@ -48,12 +48,12 @@ def test_disabled_tool_rejected():
 
 
 def test_removed_tools_are_not_tool_names():
-    # note_belief and identify_speaker left the inventory (2026-08-31).
+    # note_belief and identify_speaker are not part of the inventory.
     assert "note_belief" not in ToolName._value2member_map_
     assert "identify_speaker" not in ToolName._value2member_map_
 
 
-# --- uniform span caps (D2) --------------------------------------------------
+# --- uniform span caps -------------------------------------------------------
 
 def test_vqa_clip_cap():
     router = _router()
@@ -99,7 +99,7 @@ def test_browse_timeline_is_capped_but_high_enough_to_descend():
         router.dispatch(session, "browse_timeline", {})
 
 
-# --- session isolation of concurrent rollouts (D8) ---------------------------
+# --- session isolation of concurrent episodes --------------------------------
 
 def test_sessions_do_not_share_counters():
     router = _router({ToolName.vqa: {"text": "a chair"}})
@@ -126,8 +126,7 @@ def test_obs_truncation_flag_and_granularity():
 
 def test_step_records_repaired_and_validated_args():
     # The qwen3_xml parser hands every parameter over as text. The tool runs on
-    # the repaired dict; the trail must hold that dict (33% of steps in the
-    # first gold sweep held the raw strings instead).
+    # the repaired dict; the trail must hold that dict, not the raw strings.
     router = _router({ToolName.subtitle_search: {"hits": []}})
     step = router.dispatch(_session(), "subtitle_search",
                            {"query": "match", "in_range": '[{"t_start": "10", "t_end": "20"}]'})
@@ -146,7 +145,7 @@ def test_a_failed_call_keeps_the_args_as_sent():
     assert env.trail[-1].error and env.trail[-1].args["t_end"] == "500"
 
 
-# --- cache key includes granularity + source (D7) ----------------------------
+# --- cache key includes granularity + source ---------------------------------
 
 def test_cache_key_changes_on_granularity_swap():
     args = FindClipsArgs(query="haint")

@@ -3,25 +3,22 @@
     python -m lfvqa.dataset.qa.ids            # dry-run: report what would change
     python -m lfvqa.dataset.qa.ids --apply    # rewrite drafts/answers/rubrics in place
 
-Why this exists (question-set audit, 2026-07-28): the id of a record was derived
-on the fly — ``film_qtype_holder_scene_draftindex`` — in four modules, and that
-tuple is not unique. ``draft_index`` numbers the drafts of one S1 call, so a
-later run that re-drafts the same (film, q_type, holder, scene) slot starts at 0
-again; when the model phrases the new question differently, the question dedup
-lets it through and a second record lands on the same derived id. 23 slots
-collided this way (20 in the five production films). Everything that keyed a
-dict by the derived id — selftest, the s3b batch collector, gate G1 — silently
-kept one member per pair, and ``selftest --apply`` stamped BOTH members of a
-pair with the one judged member's verdicts.
+Why this exists: a record's id can be derived on the fly —
+``film_qtype_holder_scene_draftindex`` — but that tuple is not unique.
+``draft_index`` numbers the drafts of one S1 call, so a later run that re-drafts
+the same (film, q_type, holder, scene) slot starts at 0 again; when the model
+phrases the new question differently, the question dedup lets it through and a
+second record lands on the same derived id. Anything that keys a dict by the
+derived id would then silently keep one member per pair.
 
-Two-part fix:
+So:
 
-- every record now carries an explicit ``example_id`` field, stamped at
-  generation time (the ``to_record`` builders) and retrofitted onto the existing
+- every record carries an explicit ``example_id`` field, stamped at
+  generation time (the ``to_record`` builders) and retrofitted onto existing
   files by ``--apply`` here;
-- :func:`example_id` is the one way to read an id — stored field first, legacy
-  derivation as fallback. The derivation must never change: pilot A/B sidecars
-  and response-cache keys were written under it.
+- :func:`example_id` is the one way to read an id — stored field first, the
+  derivation as fallback. The derivation must never change: sidecars and
+  response-cache keys were written under it.
 
 The retrofit renumbers the second member of each colliding pair to the next free
 index for its slot (first occurrence in file order keeps its number, so ids that
@@ -47,8 +44,8 @@ from lfvqa import paths
 
 DRAFTS_PATH = paths.DRAFTS_DIR / "drafts.jsonl"
 ANSWERS_PATH = paths.ANSWERS_DIR / "answers.jsonl"
-#: Retired stages. The rubric corpus was archived on 2026-08-20; these two are
-#: kept so an id backfill can still be replayed over it, and read nothing live.
+#: Legacy rubric-format stages, kept so an id backfill can still be replayed over
+#: their files; nothing in the released pipeline reads them.
 RUBRICS_PATH = paths.V1_RUBRICS_DIR / "rubrics.jsonl"
 SELFTEST_PATH = paths.V1_RUBRICS_DIR / "selftest.jsonl"
 
@@ -111,8 +108,7 @@ def _write(path: Path, records: List[dict]) -> None:
     Same contract as ``selftest.apply_to_rubrics``: these files are the output of
     the whole generation pipeline, and this rewrite is the only thing that ever
     replaces them. A process-unique temp name keeps two concurrent runs from
-    handing each other a half-written file (a shared ``.jsonl.tmp`` is how
-    rubrics.jsonl went missing once), and the count check means a short write
+    handing each other a half-written file, and the count check means a short write
     fails loudly instead of silently truncating the corpus.
     """
     if not records:

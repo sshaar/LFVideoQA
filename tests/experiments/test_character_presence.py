@@ -132,8 +132,8 @@ def test_ranges_coarsen_by_merging_closest_gaps_never_truncating():
 
 
 def test_an_ambiguous_name_says_so_and_names_the_candidates():
-    # Fast smoke 2026-09-10: "Mary" -> "nobody named 'Mary' is known here; known
-    # characters include: ... Mary Lamb ..." — a lie the agent could not act on.
+    # "Mary" -> "nobody named 'Mary' is known here; known characters include:
+    # ... Mary Lamb ..." would be a lie the agent could not act on.
     known = ["Paul Hunham", "Mary Lamb", "Mary's Sister Peggy"]
     assert cp.resolve_name("Mary", known) is None
     msg = str(cp.unknown_name_error("Mary", known))

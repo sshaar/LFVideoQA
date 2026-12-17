@@ -1,10 +1,8 @@
 """``browse_timeline``: the contract, both realizations, and that they agree.
 
-The tests worth having here are the ones the old layout could not express. When a
-tool's bucketing lived in each backend, "do the two realizations return the same
-shape?" had no place to be asked, and the answer was no for two years: 3/8 segments
-at Tier-0 against 6/10/16 at the index for the same call. Now both route through one
-assembler, so the question is a test, and it is the one at the bottom of this file.
+The most important test here asks "do the realizations return the same shape?"
+They route through one assembler, so the question is a test, and it is the one at
+the bottom of this file.
 """
 
 from dataclasses import dataclass
@@ -175,9 +173,7 @@ def test_descriptions_never_shrink_below_the_readable_floor():
 # --- realization: captions (fast) --------------------------------------------
 
 def test_fast_is_the_caption_map_with_no_model_in_the_loop():
-    # Restored 2026-09-09: fast was an alias for the VLM realization, which put
-    # the "precomputed" tier on a multimodal server and in the path of the video
-    # transport bug. A caption bucket map needs neither.
+    # A caption bucket map needs no multimodal server and no video transport.
     obs = bt.from_captions(lookup(captions(720)), 7200.0, args())
     assert obs["span"] == {"t_start": 0.0, "t_end": 7200.0}
     assert len(obs["segments"]) == bt.MAX_SEGMENTS
@@ -268,8 +264,7 @@ def test_all_realizations_return_the_same_shape(window):
 
     Not the same *content* -- a screenplay and a VLM genuinely see different
     things, and that difference is the honest one. What must not differ is the
-    envelope: the keys, the segment cap, and monotone bounds. This is the build
-    gate that replaced the paired gold/served trace set (GOLD_TOOLS.md D3).
+    envelope: the keys, the segment cap, and monotone bounds.
     """
     a = args(*window) if window else args()
     gold = bt.from_scenes(lookup(scenes(400)), 12000.0, a)
@@ -290,9 +285,9 @@ def test_all_realizations_return_the_same_shape(window):
 
 
 def test_video_fenced_and_truncated_json_is_salvaged_part_by_part():
-    # The first regular probe (2026-09-10): every reply was the asked JSON in a
-    # ```json fence, cut mid-object by the 512-token cap, and came back as ONE
-    # segment holding the raw text. The complete parts are the observation.
+    # A reply that is the asked JSON in a ```json fence, cut mid-object by the
+    # token cap, must not come back as ONE segment holding the raw text. The
+    # complete parts are the observation.
     reply = ('```json\n{"parts": [\n'
              '{"first_frame": 1, "last_frame": 16, "description": "A snowy quad."},\n'
              '{"first_frame": 17, "last_frame": 32, "description": "Two men \\"argue\\" in an office."},\n'
@@ -307,7 +302,7 @@ def test_video_fenced_and_truncated_json_is_salvaged_part_by_part():
     assert ask.calls[0]["max_tokens"] == bt.VIDEO_MAX_TOKENS
 
 
-# --- text realizations (2026-09-10): the model summarises the substrate -------
+# --- text realizations: the model summarises the substrate -------------------
 
 def fake_ask_text(reply):
     def _ask(system, user, *, max_tokens=None):

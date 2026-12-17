@@ -2,24 +2,23 @@
 
     python -m lfvqa.dataset.qa.gate_g1 --all --base-url http://<node>:8855/v1
 
-QA_DATAGEN_DESIGN §4 S6: a *policy-class* model (Qwen, never GPT — §3.1's
-judge!=policy rule cuts both ways) answers each question with NO tools, no
-transcript, no privileged appendix — just film title + question, 3 samples.
-If its mean rubric score clears the threshold, the question is answerable from
-priors, so a trace for it teaches tool-free answering: **drop the question,
-before paying for S4 traces** (COST_MODEL: "gate before paying for traces").
+Stage S6: an answerer-class model (Qwen, never GPT — the judge and the answerer
+must differ) answers each question with NO tools, no transcript, no privileged
+appendix — just film title + question, 3 samples. If its mean rubric score clears
+the threshold, the question is answerable from priors: **drop the question,
+before paying for S4 traces**.
 
-Model choice: the spec's policy class is the 4B student, but a STRONGER
-no-tools model is the conservative gate — whatever 27B cannot answer from
-priors, 4B cannot either, and what 27B leaks the dataset should not contain.
-Default is therefore the served 27B; pass the 4B to match the spec exactly.
+Model choice: a STRONGER no-tools model is the conservative gate — whatever 27B
+cannot answer from priors, a 4B model cannot either, and what 27B leaks the
+dataset should not contain. Default is therefore the served 27B; a 4B model can
+be passed instead.
 
 Scoring uses the same judge + rubric machinery as everything else
 (``lfvqa.dataset.qa.grading``), on the S3b-calibrated rubrics; the gate metric is
 ``positive_score`` (fraction of gold-entailed positive weight asserted) —
 pitfalls measure trap-avoidance, not leakage, so they do not gate here.
 
-Policy answers and judge verdicts are both cached; re-runs are free.
+No-tools answers and judge verdicts are both cached; re-runs are free.
 """
 
 from __future__ import annotations
@@ -101,7 +100,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     _ensure_client()                                    # judge side
     from lfvqa.experiments.agent.model import GenerationParams, MainModel
     from lfvqa.common.cache import set_active_model
-    set_active_model(args.judge)   # judge namespace; policy keys carry the model
+    set_active_model(args.judge)   # judge namespace; answerer keys carry the model
 
     transport = MainModel(model=args.model, base_url=args.base_url,
                           api_key="EMPTY",

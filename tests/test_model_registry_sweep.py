@@ -5,9 +5,9 @@ queue, downloads tens of GB of weights, and only then dies — so the cheap plac
 to catch a bad entry is here.
 
 What is deliberately NOT asserted: that an hf_id exists on the Hub, or that vLLM
-supports its architecture. Both need the network or a loaded vLLM. Those were
-verified by hand on 2026-07-29 and recorded in each entry's `notes`; re-verify
-with `slurm/baselines/sweep.sh --list` plus a real submission.
+supports its architecture. Both need the network or a loaded vLLM. Those are
+recorded in each entry's `notes`; verify with `slurm/baselines/sweep.sh --list`
+plus a real submission.
 """
 
 from __future__ import annotations

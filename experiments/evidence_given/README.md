@@ -62,7 +62,42 @@ takes `--settings` to score a subset of settings.
 | `video.py` | setting C: `build` cuts the cited-scene clips and subtitles, `answer` runs the model on them |
 | `run.sbatch` | Slurm job: serve `MODEL`, then answer each text setting in `SETTINGS` |
 | `run_video.sbatch` | Slurm job: serve `MODEL` as the whole-film video baseline does, build clips, answer setting C |
-| `judge.sh` | grades answer files with the paper's judge through the OpenAI Batch API (`lfvqa qa.batch`); needs an OpenAI key (set it in the script's `OPENAI_API_KEY` line) |
+| `judge.sh` | grades answer files with the paper's judge through the OpenAI Batch API (`lfvqa qa.batch`); needs an OpenAI key: the script reads it from `~/.openai-keys/$KEYNAME`, so put your key there or change that line to use an `OPENAI_API_KEY` you exported |
 | `score.py` | scores each setting beside its baseline on the same questions, with film-clustered bootstrap CIs; reuses `tools/build_results_bundle.py` and `tools/results_lib.py` |
-| `fstar.py` | F1\*: claim F1 set to 0 for answers whose factuality (share of statements supported by the screenplay, from `lfvqa.dataset.qa.factuality`) is below `--tau` (default 0.5); needs factuality-judge outputs |
-| `fstar_table.py` | F1\* for every arm in the paper's results table (`--tau`); needs the results bundle from `tools/build_results_bundle.py` |
+| `fstar.py` | F1\*: claim F1 set to 0 for answers whose factuality (share of statements supported by the screenplay, from `lfvqa.dataset.qa.factuality`) is below `--tau` (default 0.5); inputs below |
+| `fstar_table.py` | F1\* for every arm in the paper's results table (`--tau`); inputs below |
+
+### F1\* inputs
+
+Both scripts replay cached judge calls and make no new ones. Their only flag is
+`--tau`; every input path is a constant at the top of `fstar.py` (`SAMPLE`,
+`SOURCES`, `MODELS`) or `fstar_table.py` (the results bundle path), so edit those
+constants to point at your own files.
+
+`fstar.py` needs:
+
+- the claims file (`data/qa/claims/claims.jsonl`), from the released dataset;
+- a question-sample file (`SAMPLE`): JSON with a `questions` list of
+  `{"key", "weight"}`, the questions to score and each one's
+  post-stratification weight. No stage in this release writes it; it comes with
+  the released results data, or you write it for your own sample;
+- one or more factuality answer files (`SOURCES`): JSONL rows with `arm`,
+  `film_id`, `question` and `answer`, each listed with the pack size it was
+  judged at. Their verdicts must already be in the response cache
+  (`LFVQA_CACHE_DIR`), from a run of
+  `lfvqa qa.batch create --stage fgradepack --grade <that file>` and its
+  `check` / `download` / `process` steps;
+- the answers of every arm being compared, with their claim verdicts in the
+  response cache from `lfvqa qa.claims --grade` (or `judge.sh`): this
+  experiment's `runs/<setting>/<model>/answers.jsonl`, the Screenplay baseline
+  `data/runs/textqa-self/script.<model>/answers.jsonl`, and the whole-film video
+  arm `data/runs/filmqa/film.0.2fps.288p.evs00.srt.<model>/answers.jsonl`. These
+  come from your own runs (or from released run outputs, if you have them).
+
+It writes `results/fstar.json` and `results/fstar.md`.
+
+`fstar_table.py` needs the same claims, sample and factuality inputs (it reads
+them through `fstar.py`), plus the results bundle written by
+`python tools/build_results_bundle.py`, read from the path hard-coded in the
+script; the arms listed in that bundle must have their answers files and claim
+verdicts available as above. It writes `results/fstar_table.md`.

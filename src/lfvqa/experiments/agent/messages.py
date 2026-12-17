@@ -1,24 +1,23 @@
 """The single source of truth for how a trail becomes a chat conversation.
 
-Both training (``data.convert``) and inference (``agent.client``) build messages
-here, so the prompt the model is fine-tuned on is byte-identical to the prompt it
-sees at rollout time (Invariant 2). Three rendering policies live here so they
-apply identically on both sides:
+Both the trail converter (``data.convert``) and inference (``agent.client``)
+build messages here, so a stored trail renders byte-identically to the prompt
+the agent sees when it runs. Three rendering rules live here so they apply
+identically on both sides:
 
-* **Budget** (CRITIQUE D5): the point the model reads before each decision ends
+* **Budget**: the point the model reads before each decision ends
   with ``BUDGET: you may make N more tool calls.`` — a pure function of the trail
   prefix (``budget_cap`` minus the steps so far; every executed or failed call
-  charges, mirroring ``RolloutSession``), so training and inference agree at
-  every turn.
-* **Thought cap** (CRITIQUE D6): each step's replayed ``thought`` is a short
-  summary (native reasoning tokens are sampled at rollout but never replayed);
-  capped here so the cap is shared.
-* **Observation compaction** (REFACTOR_PLAN II.3): observations older than the
+  charges, mirroring ``RolloutSession``), so both sides agree at every turn.
+* **Thought cap**: each step's replayed ``thought`` is a short summary (native
+  reasoning tokens are sampled but never replayed); capped here so the cap is
+  shared.
+* **Observation compaction**: observations older than the
   last ``compact_after`` steps are rendered as a one-line digest. Off by
   default (see :data:`COMPACT_AFTER_STEPS`); available for budgets whose full
   trail would not fit the context window.
 
-The only difference between train and inference rendering is the encoding of
+The only difference between the two renderings is the encoding of
 tool-call ``arguments`` (``args_as_dict``): the OpenAI API wants a JSON string, the
 Qwen chat template wants a dict; the rendered text is identical either way.
 """
@@ -34,11 +33,10 @@ from lfvqa.experiments.schemas import Step, ToolName
 _PROMPTS = Path(__file__).parent / "prompts"
 
 #: Replay only the last N observations in full; older ones become one-line
-#: digests. ``None`` disables compaction, which is the default since
-#: 2026-09-09: at 4, the answer turn of a 16-call rollout could still read a
-#: median 20% of its observation bytes, and 66% of the dialogue it had fetched
-#: was already a one-line digest ("14 lines 600-700s") — the answers were
-#: evidence reports because the evidence was gone. Sixteen full observations
+#: digests. ``None`` disables compaction, which is the default: at 4, the
+#: answer turn of a 16-call episode could read only a median 20% of its
+#: observation bytes, and most of the dialogue it had fetched was already a
+#: one-line digest ("14 lines 600-700s"). Sixteen full observations
 #: are ~20k tokens, well inside the 131k window, and a stable prefix is what
 #: the server's prefix cache wants; compaction re-rendered old turns every
 #: step and defeated it. Set a number for budgets that outgrow the window.
@@ -57,10 +55,9 @@ def render_limits(tools: Dict[ToolName, Any]) -> str:
     """One line per enabled tool naming every hard limit, read from the tool
     modules' own constants so the prompt can never drift from the validator.
 
-    Added 2026-09-10: the limits were scattered through prose and the tool
-    descriptions, and on the first fast smoke 14 of 107 transcribe calls and 3
-    browse calls were still refused for exceeding a cap the prompt had stated
-    once, in passing. A refused call costs a budget unit and returns nothing.
+    Stating every limit in one place keeps the agent from exceeding a cap
+    mentioned only once, in passing; a refused call costs a budget unit and
+    returns nothing.
     """
     from lfvqa.experiments.agent.session import MAX_BROWSE_CALLS
     from lfvqa.experiments.tools import (browse_timeline, character_presence,
@@ -156,8 +153,7 @@ def charges_budget(step: Step) -> bool:
     """Whether this step consumed a unit of the tool-call budget when it ran.
 
     Must mirror ``RolloutSession.record_call``/``record_error`` exactly: every
-    executed or failed call charges. (The old ``note_belief`` exemption left
-    with the tool.) If this drifts from the session, the BUDGET line the model
+    executed or failed call charges. If this drifts from the session, the BUDGET line the model
     reads disagrees with the refusals the env enforces.
     """
     return True
@@ -195,8 +191,8 @@ def trail_to_messages(
     """system + user(FILM/QUESTION) + (assistant tool_call, tool observation)* [+ final answer].
 
     ``budget_cap``/``compact_after`` opt into the budget line and observation
-    compaction; the loop and the SFT converter pass the same values so the two
-    renderings stay byte-identical (Invariant 2)."""
+    compaction; the loop and the trail converter pass the same values so the
+    two renderings stay byte-identical."""
     n = len(steps)
     messages: List[Dict[str, Any]] = [
         {"role": "system", "content": system},
@@ -209,11 +205,10 @@ def trail_to_messages(
         messages.append(_assistant_turn(st.thought, st.tool.value, st.args, call_id, args_as_dict))
         compact = compact_after is not None and i < n - compact_after
         content = digest_observation(st) if compact else json.dumps(st.observation)
-        # A truncated observation must SAY so (issue 5: 65% of transcribe calls
-        # were silently cut and the flag lived only in ObsMeta, which the model
-        # never sees — so the policy read half a window and concluded the rest
-        # was silence). Rendered on both the train and inference side by
-        # construction, since both build messages here (Invariant 2).
+        # A truncated observation must SAY so: the flag in ObsMeta is never
+        # shown to the model, which would otherwise read half a window and
+        # conclude the rest was silence. Rendered on both sides by
+        # construction, since both build messages here.
         if not compact and st.meta is not None and st.meta.truncated:
             content += TRUNCATION_NOTE
         if charges_budget(st):

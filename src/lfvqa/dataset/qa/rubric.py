@@ -1,13 +1,12 @@
-"""S3 — rubric compilation (QA_DATAGEN_DESIGN §3.2/§3.3, prompts P5 and P6).
+"""Legacy: earlier rubric format, kept for import compatibility; not used for the released data.
 
-**RETIRED 2026-08-20. Do not build a new corpus with this.** The weighted rubric
-was the v1 metric and it does not work: the v1 gold answer scored **0.474 against
-its own rubric**, so the metric cannot separate a good answer from a bad one — it
-mostly measures the rubric. The live metric is the verified claim set,
-``lfvqa qa.claims``, gated so the gold passes at 1.00 by construction.
+S3 — rubric compilation (prompts P5 and P6). Do not build a new corpus with this:
+a gold answer scores well below 1.0 against its own weighted rubric, so the metric
+cannot separate a good answer from a bad one — it mostly measures the rubric. The
+released metric is the verified claim set, ``lfvqa qa.claims``, gated so the gold
+passes at 1.00 by construction.
 
-The module is kept runnable, and reads/writes ``data/qa/_archive/v1/rubrics/``,
-so the published v1 numbers stay auditable. Nothing live calls it.
+The module is kept runnable and reads/writes ``data/qa/_archive/v1/rubrics/``.
 
     python -m lfvqa.dataset.qa.rubric --sample 10           # compile 10 rubrics
     python -m lfvqa.dataset.qa.rubric --all                 # compile one per gold answer
@@ -15,7 +14,7 @@ so the published v1 numbers stay auditable. Nothing live calls it.
 Reads ``output/answers/answers.jsonl`` (S2), writes ``output/rubrics/rubrics.jsonl``,
 appending and flushing per record.
 
-**Deterministic skeleton + LLM polish, never freeform** (§3.3). Two choices here are
+**Deterministic skeleton + LLM polish, never freeform**. Two choices here are
 load-bearing:
 
 *The skeleton is compiled from the typed record, not from S1's answer_outline.* The
@@ -23,8 +22,7 @@ outline is LLM prose; a rubric built from it would inherit a drafting hallucinat
 a grading criterion, and the grader would then reward the model for repeating it. Going
 back to ``enumerate_basis`` — the same typed facts S0 packed — means an S1 error surfaces
 as an item the gold answer *misses*, which is visible, rather than as an item that
-silently ratifies the error. Since the selftest audit (2026-07-28) the skeleton is
-*scoped*: only the basis entries the outline's ``source_path`` provenance cites are
+silently ratifies the error. The skeleton is *scoped*: only the basis entries the outline's ``source_path`` provenance cites are
 compiled (``targets_of``). The outline still contributes no prose — just indices —
 so the record stays the authority on targeted content, while the rest of the
 character-scene record stops minting essentials the question never asked about
@@ -34,9 +32,9 @@ whole-record: the cohort partition IS the question.
 *The LLM never invents a positive item unsupervised.* P5 only rewrites a fact that is
 already in the record into a judgeable sentence. P5b may propose ≤3 nuance items, but a
 separate P6 call must find each entailed by the record before admission. Freeform rubric
-expansion without that gate is a reward-hacking generator (§3.3.4).
+expansion without that gate would let the model invent its own grading criteria.
 
-Scoring these rubrics (§3.2, HealthBench normalization):
+Scoring these rubrics (HealthBench normalization):
 
     R = Σ(met ∧ grounded, positive w) / Σ(positive w) − Σ(pitfall hits |w|) / Σ(positive w)
 """
@@ -65,10 +63,10 @@ DEFAULT_MODEL = "gpt-5.5"
 DEFAULT_MAX_CALLS = 400
 RUBRIC_DIR = paths.V1_RUBRICS_DIR
 
-#: §3.2 weights. Positive items earn; a pitfall subtracts when the answer commits it.
+#: Item weights. Positive items earn; a pitfall subtracts when the answer commits it.
 WEIGHTS = {"essential": 3, "important": 2, "nuance": 1, "abstention": 2, "pitfall": -3}
 
-#: §3.2 asks for 6–14 items per question, and the caps below multiply out to exactly
+#: The target is 6–14 items per question, and the caps below multiply out to exactly
 #: that ceiling (8 + 4 + 2). Positives are capped so a 20-member cohort or a 24-moment
 #: arc cannot bury the grader; pitfalls so the negative mass cannot swamp the positive
 #: (R can already go negative by design). A cap that bites drops real facts, so the
@@ -79,7 +77,7 @@ MAX_PROPOSED = 2
 
 
 # --------------------------------------------------------------------------- #
-# Skeleton — code only, no LLM (§3.3.1)
+# Skeleton — code only, no LLM
 # --------------------------------------------------------------------------- #
 
 def _thin(seq: List, cap: int) -> List:
@@ -99,11 +97,10 @@ def _join(names: List[str]) -> str:
 
 
 #: pass2b's ``source`` is schema shorthand — C is the believer, D the character
-#: the belief is about. Rendered by replacing underscores it became prose a judge
+#: the belief is about. Rendered by replacing underscores it becomes prose a judge
 #: cannot act on: "formed that read from observed d behavior" (31,873 entries
 #: carry that value). Q4 asks precisely *how* the read was formed, so a garbled
-#: source clause makes its criteria unmatchable — the likeliest single cause of
-#: Q4's 79% unsatisfied rate. ``{d}`` is filled with the target's name(s).
+#: source clause makes its criteria unmatchable. ``{d}`` is filled with the target's name(s).
 _SOURCE_PROSE = {
     "shared_witnessing": "both of them seeing it happen",
     "observed_d_behavior": "watching how {d} behaved",
@@ -255,16 +252,16 @@ def targets_of(ans: dict) -> Optional[Targets]:
 def skeleton_for(film, q_type: str, holder: str, scene_id: str,
                  basis: List[dict],
                  targets: Optional[Targets] = None) -> List[dict]:
-    """The per-Q-type mapping table of §3.3.1: typed facts -> draft items.
+    """The per-Q-type mapping table: typed facts -> draft items.
 
     Each item's ``claim_raw`` is a rendered fact, not finished prose — P5 makes it
     judgeable. What matters here is that every item is a fact the record actually
     carries, with the provenance to prove it.
 
     ``targets`` restricts compilation to the basis entries the question cites
-    (selftest audit, 2026-07-28: compiling the full character-scene record made
-    50–79% of positives unsatisfiable for the slice-shaped types — the gold was
-    never asked about the rest of the record). The record stays the authority
+    (compiling the full character-scene record makes most positives unsatisfiable
+    for the slice-shaped types — the gold was never asked about the rest of the
+    record). The record stays the authority
     for every entry that IS targeted, so a drafting error on asked-about content
     still surfaces as a failed item. Q1 ignores targets: the cohort split is the
     payload, and its whole-partition rubrics already grade cleanly.
@@ -333,9 +330,9 @@ def skeleton_for(film, q_type: str, holder: str, scene_id: str,
     elif q_type in ("Q4", "Q5", "Q6"):
         # One meta-belief is often logged once per character it concerns, with an
         # identical claim: "Splinter has found ancient Ninjutsu secrets" appears
-        # four times, about each turtle. Emitted separately those became four
+        # four times, about each turtle. Emitted separately those would become four
         # weight-3 essentials distinguished only by a name no gold answer
-        # individuates (67 items across Q4/Q5/Q6, audit 2026-07-29). Group by
+        # individuates. Group by
         # claim and name the targets together — one proposition, one criterion.
         for claim_text, members in _by_claim(basis, on_target).items():
             i = members[0][0]
@@ -346,8 +343,8 @@ def skeleton_for(film, q_type: str, holder: str, scene_id: str,
             src = f"2b/{holder}/{scene_id}/new_or_changed[{idx_list}]"
             # Q4 asks *how* the read was formed, so a group whose members
             # disagree on `source` cannot be turned into one truthful item —
-            # and emitting both readings makes the rubric unsatisfiable (10
-            # rubrics demanded "hears" and "infers" as joint essentials). Drop
+            # and emitting both readings makes the rubric unsatisfiable (it would
+            # demand "hears" and "infers" as joint essentials). Drop
             # the source clause; compile_rubric flags the record instead.
             sources = {str(m.get("source")) for _, m in members if m.get("source")}
             if len(sources) > 1:
@@ -370,7 +367,7 @@ def skeleton_for(film, q_type: str, holder: str, scene_id: str,
                     "essential", f"{src}.claim", [scene_id]))
             if mb.get("confidence") == "low":
                 # The record itself is unsure: an answer that hedges here is right, and
-                # one that asserts flatly is wrong. Credit the hedge (§3.2 abstention).
+                # one that asserts flatly is wrong. Credit the hedge (abstention).
                 items.append(_item(
                     f"Presents {holder}'s read on {mb.get('about')} as tentative rather "
                     f"than settled.", "abstention", f"{src}.confidence", [scene_id],
@@ -385,10 +382,10 @@ def skeleton_for(film, q_type: str, holder: str, scene_id: str,
                 f"{told.get('source_character')} tells {holder}: {told.get('proposition')}",
                 "important", f"{src}.proposition", [scene_id]))
             # Q7's payload is the ACCEPTANCE VERDICT, and it goes both ways: 88% of
-            # told entries carry believed_by_c=true. This item hardcoded "does not
-            # accept" and never read the field (adjudication, 2026-07-29), so every
-            # accepted claim graded a correct gold answer as wrong — and, worse, would
-            # have taught a teacher to call sincere exchanges deceptions. A missing
+            # told entries carry believed_by_c=true, so the item must read the field:
+            # hardcoding "does not accept" would grade a correct gold answer as wrong
+            # on every accepted claim and reward calling sincere exchanges
+            # deceptions. A missing
             # verdict yields no item: silence in the record is not a rejection.
             accepted = told.get("believed_by_c")
             if accepted is None:
@@ -456,7 +453,7 @@ def skeleton_for(film, q_type: str, holder: str, scene_id: str,
 
 def pitfalls_for(film, q_type: str, holder: str, scene_id: str,
                  basis: List[dict]) -> List[dict]:
-    """§3.3.3 — pitfalls generated from the record's own structure, not invented.
+    """Pitfalls generated from the record's own structure, not invented.
 
     Each is a trap the record proves is available: the world-fact the answer could
     substitute for the belief, the real neighbour scene it could confuse this one with,
@@ -484,8 +481,8 @@ def pitfalls_for(film, q_type: str, holder: str, scene_id: str,
                          if t.get("believed_by_c") is False]
     if rejected:
         # Phrased as an exclusive error: an answer that merely REPORTS the claim
-        # was made (or notes it went unaccepted) must not trip this — selftest
-        # audit found complete gold answers asserting the loose phrasing.
+        # was made (or notes it went unaccepted) must not trip this — complete
+        # gold answers assert the loose phrasing.
         out.append(_item(
             f"Treats {rejected[0].get('source_character')}'s claim that "
             f"{rejected[0].get('proposition')} as true or accepted, rather than as "
@@ -499,7 +496,7 @@ def pitfalls_for(film, q_type: str, holder: str, scene_id: str,
     if others:
         # "X, not {holder}, holds it" — an answer that correctly covers BOTH
         # characters' beliefs does not assert this; "attributes to X rather than
-        # {holder}" tripped on any mention of X's belief.
+        # {holder}" would trip on any mention of X's belief.
         out.append(_item(
             f"Presents {others[0]}, not {holder}, as the one who holds this belief.",
             "pitfall", f"1/{scene_id}/characters_present", [scene_id], grounding=False))
@@ -569,7 +566,7 @@ class _VerifyOut(BaseModel):
     verdicts: List[_Verdict]
 
 
-# P5 is batched per question rather than per item. The §3.3.2 item-level checks are
+# P5 is batched per question rather than per item. The item-level checks are
 # preserved in the rules below, and seeing the set is what lets the model keep items
 # non-overlapping and self-contained — "no item that requires reading another item" is
 # a property of the SET, so it cannot be enforced one item at a time.
@@ -637,7 +634,7 @@ def _call(system: str, user: str, schema, key: str, model: str,
     from lfvqa.common.openai.llm import run_pass
     set_active_model(model)
     # The user prompt's digest is part of the cache key on purpose. The skeleton is
-    # code-generated, so editing the §3.3.1 mapping table changes the facts P5 sees
+    # code-generated, so editing the mapping table changes the facts P5 sees
     # while film/q_type/holder/scene and the prompt fingerprint all stay identical —
     # without this, a mapping fix silently replays the previous run's criteria.
     digest = hashlib.sha1(user.encode()).hexdigest()[:8]
@@ -704,7 +701,7 @@ def compile_rubric(ans: dict, basis: List[dict], film, model: str = DEFAULT_MODE
             entry["asserts"] = it["asserts"]
         items.append(entry)
 
-    # --- propose-then-verify (§3.3.4) ---
+    # --- propose-then-verify ---
     digest = _record_digest(basis)
     existing = "\n".join(f"- {it['claim']}" for it in items)
     proposed = []
@@ -739,14 +736,14 @@ def compile_rubric(ans: dict, basis: List[dict], film, model: str = DEFAULT_MODE
 
     pos_weight = sum(i["weight"] for i in items if i["weight"] > 0)
     n_positive = sum(1 for i in items if i["weight"] > 0)
-    # §3.2 wants 6–14 items. Falling short is not something S3 can fix by writing more
+    # The target is 6–14 items. Falling short is not something S3 can fix by writing more
     # criteria: the skeleton is everything the record typed for this character-scene,
     # and P6 rejects any nuance the record does not entail. So a thin rubric is a
     # verdict on the *question* — one typed fact means R collapses to all-or-nothing on
     # a single claim while the pitfalls can still drive it negative. Flag it and let S6
     # decide; padding to reach six would just invent criteria nothing supports.
-    # §3.3 self-check: a claim must agree with the typed field it cites. A record
-    # violation is a compiler bug (the Q7 inversion shipped 107 of them), so it
+    # Self-check: a claim must agree with the typed field it cites. A record
+    # violation is a compiler bug, so it
     # refuses the rubric rather than writing a criterion that grades a correct
     # answer wrong. A polarity violation means P5 flipped the claim while
     # rewriting; that check is heuristic, so it flags for review, never blocks.

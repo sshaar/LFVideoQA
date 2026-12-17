@@ -11,7 +11,7 @@ Three parts, each a subpackage:
     subtitles, captions) or from the whole film as video.
 
 ``lfvqa.experiments``
-    The agent: a policy that calls perception tools to answer the same
+    The agent: a model that calls perception tools to answer the same
     questions, at three tool granularities (regular, fast, oracle).
 
 ``lfvqa.metric``

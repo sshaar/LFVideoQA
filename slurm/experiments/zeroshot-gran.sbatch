@@ -14,23 +14,18 @@
 #   GRAN=fast    sbatch -J zs-fast slurm/experiments/zeroshot-gran.sbatch
 #   GRAN=regular sbatch -J zs-reg  slurm/experiments/zeroshot-gran.sbatch
 #
-# <partition> is PriorityTier=20 against gpu's 15 and default_partition's 10, and the
-# cluster runs preempt/partition_prio with PreemptMode=REQUEUE — so this job
-# preempts lower-tier work on the shared node and that work requeues rather than
-# dying. That is the sanctioned route to the GPUs; nothing here cancels a job.
-#
 # ── what each granularity costs, and why the flags differ ────────────────────
 #
 #   gold     Every film with an alignment index. Four tools are index lookups
 #            over the time-stamped screenplay and cost nothing; `vqa` reads
-#            scene text through the tool model and, since 2026-09-10,
-#            `browse_timeline` has the tool model summarise the window's script
+#            scene text through the tool model and `browse_timeline` has the
+#            tool model summarise the window's script
 #            text. Both are TEXT calls, so the server stays text-only
 #            (--language-model-only), which skips the vision tower and leaves
 #            the whole KV pool to the policy.
 #
 #   fast     Every film with captions + face spine. Precomputed lookups behind
-#            every tool except `browse_timeline`, which since 2026-09-10 has the
+#            every tool except `browse_timeline`, which has the
 #            tool model summarise the window's 10 s captions (a text call) —
 #            so the server is text-only here too, but the tool endpoint IS
 #            called.
@@ -40,14 +35,13 @@
 #            server must be MULTIMODAL and must accept clips by path:
 #            --allowed-local-media-path over the clip cache, because the
 #            in-memory decode of a base64 clip segfaults cv2 5.0 after ~80
-#            opens (1,173 of 1,228 rollouts died that way on 2026-09-01).
-#            `transcribe` and `subtitle_search` read the SRT here as well — the
-#            subtitle track stands in for ASR (user decision 2026-09-09).
+#            opens. `transcribe` and `subtitle_search` read the SRT here as
+#            well — the subtitle track stands in for ASR.
 #
 # ── one server, both roles, deliberately ─────────────────────────────────────
 # The policy and the tool endpoint are the same model here, so serving a second
 # copy would burn two GPUs to run identical weights. One server at TP=2 is the
-# default (2026-09-10): the 35B-A3B weights are ~70 GB in BF16, which leaves
+# default: the 35B-A3B weights are ~70 GB in BF16, which leaves
 # ~75 GB of KV across the pair — enough for 16 rollouts at 131k. For a full
 # sweep, ask for the node's throughput explicitly:
 #   TP=4 sbatch --gres=gpu:nvidia_a100-sxm4-80gb:4 --mem=512G --cpus-per-task=32 ...
@@ -56,7 +50,7 @@
 # model later changes the arm rather than silently reusing this one's directory.
 #
 # ── the Qwen rule ────────────────────────────────────────────────────────────
-# Experiments run on the local Qwen stack; only S4 trace generation is hosted.
+# Experiments run on the local Qwen stack.
 # LFVQA_TOOL_BASE_URL is pinned to this job's own server below, and `lfvqa zeroshot`
 # refuses outright if a tool endpoint resolves to api.openai.com.
 set -uo pipefail
@@ -76,9 +70,8 @@ GRAN="${GRAN:?set GRAN=gold, fast or regular}"
 POLICY="${POLICY:-Qwen/Qwen3.6-35B-A3B}"
 TOOL_MODEL="${TOOL_MODEL:-$POLICY}"
 BUDGET="${BUDGET:-16}"
-# Thinking ON by default (2026-09-09): off, a turn is the bare tool call and the
-# trail records no reasoning — the first sweeps' traces were empty on 24% of
-# steps for exactly that reason. THINKING=0 for the ablation; the arm id
+# Thinking ON by default: off, a turn is the bare tool call and the trail
+# records no reasoning. THINKING=0 for the ablation; the arm id
 # carries +think so the two never share a directory. The per-turn cap rises
 # with it: a think block that hits the cap is never closed, and that turn then
 # holds no tool call at all.
@@ -92,8 +85,7 @@ IDENTITY="${IDENTITY:-faces}"
 # Anything else for `lfvqa zeroshot`, verbatim — a smoke run is
 #   EXTRA_ARGS="--film past-lives-2023 --limit 13 --out data/runs/agent-smoke/g-gold"
 EXTRA_ARGS="${EXTRA_ARGS:-}"
-# The claims dataset, not the retired v1 corpus: it is what every baseline is
-# graded on, so it is the only file an agent number can be compared against.
+# The claims dataset: it is what every baseline is graded on, so it is the only file an agent number can be compared against.
 QUESTIONS="${QUESTIONS:-$(python -c 'from lfvqa import paths; print(paths.CLAIMS_DIR / "dataset.jsonl")')}"
 MEDIA="$(python -c 'from lfvqa import paths; print(paths.MEDIA_DIR)')"
 
@@ -180,7 +172,7 @@ STATUS=${PIPESTATUS[0]}
 echo
 echo "ZEROSHOT ($GRAN) exited $STATUS"
 # _lib.sh sets -e, and `find` over a directory that does not exist yet returns
-# 1 — which ended job 768804 as FAILED after a clean sweep (2026-09-10).
+# 1, which would mark a clean sweep as FAILED.
 for d in data/runs/agent-zeroshot data/runs/agent-smoke; do
   [[ -d "$d" ]] && find "$d" -name answers.jsonl \
        -exec sh -c 'echo "$(wc -l < "$1") $1"' _ {} \; 2>/dev/null

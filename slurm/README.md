@@ -13,7 +13,7 @@ slurm/
   dataset/               subtitles, characters, align
   baselines/             segments, identity, annotate, caption, textqa, filmqa
   experiments/           agent zero-shot runs, eval, clip embeddings
-  serve/                 vLLM launchers: agent, captioner, judge, ASR
+  serve/                 vLLM launchers: agent policy, captioner, judge, ASR
   generated/             sbatch written by the corpus launchers (regenerable)
 ```
 
@@ -23,7 +23,8 @@ environment names and the GPU requests to match yours.
 
 ## `_lib.sh`
 
-Every hand-written script starts by locating and sourcing it. It guarantees:
+Every hand-written script starts by locating and sourcing it. Once sourced, it
+guarantees:
 
 * `$REPO` points at the repo root and the job runs from there — whether you
   submitted from the root, from a subdirectory, or ran the script directly;
@@ -35,9 +36,12 @@ Every hand-written script starts by locating and sourcing it. It guarantees:
 * `lfvqa_activate <env>` sources `conda.sh` first, because a batch shell is
   non-interactive and has no `conda` function until it does.
 
-The location logic uses `$SLURM_SUBMIT_DIR`, not `$BASH_SOURCE`: Slurm copies the
-batch script to a node-local spool directory, so `$BASH_SOURCE` is not the file
-you submitted.
+Finding `_lib.sh` happens in each script: it walks up from `$SLURM_SUBMIT_DIR`
+(falling back to the script's own directory when run outside Slurm) until it
+finds `slurm/_lib.sh`. The script's own `$BASH_SOURCE` cannot be used for this,
+because Slurm runs a copy of the batch script from a node-local spool directory.
+`_lib.sh` itself is sourced in place, so it sets `$REPO` from its own
+`$BASH_SOURCE` (the directory above `slurm/`) and `cd`s there.
 
 ## Generated vs hand-written
 
@@ -60,7 +64,7 @@ runs exactly the command you would type by hand.
 
 | Script | Port | What |
 |---|---|---|
-| `serve/agent-vllm.sbatch` | 8000 | the policy, tool-calling enabled |
+| `serve/policy-vllm.sbatch` | job-derived (printed in the log) | the agent policy, tool-calling enabled |
 | `serve/judge-vllm.sbatch` | 8856 | a local judge for agent eval |
 | `serve/caption-vlm.sbatch` | 8857 | the captioner, also the regular-tier tool VLM |
 

@@ -43,15 +43,14 @@ DEFAULT_MAX_FPS = 2.0
 CLIP_LONG_EDGE = 512
 
 #: Never cut a clip shorter than this: below it there are a frame or two, which
-#: cannot show an action. Widened around the midpoint, mirroring the old LiveVQA.
+#: cannot show an action. Widened around the midpoint.
 MIN_SPAN_S = 4.0
 
 #: Above this many seconds between sampled frames the window is cut by SEEKING
 #: to each sample instead of decoding the span through an fps filter. The fps
 #: filter reads every frame of the span to keep one in N: a whole-film
-#: browse_timeline (64 frames over 7,883 s) decoded the entire 16 GB source —
-#: 11 minutes at seven cores on 2026-09-10 and still running when it was killed.
-#: Sixty-four input seeks land in seconds. Dense windows (vqa at 2 fps) keep the
+#: browse_timeline (64 frames over ~2 h) would decode the entire multi-GB source,
+#: taking many minutes. Sixty-four input seeks land in seconds. Dense windows (vqa at 2 fps) keep the
 #: single decode, which is exact and cheap at that length.
 SPARSE_INTERVAL_S = 2.0
 
@@ -76,13 +75,13 @@ def _cut_lock(out) -> threading.Lock:
 def _tmp_token() -> str:
     """A scratch-name token unique to THIS call, not merely to this process.
 
-    `lfvqa zeroshot --concurrency N` runs its rollouts as threads in one process,
+    `lfvqa zeroshot --concurrency N` runs its episodes as threads in one process,
     so `os.getpid()` is the same string in all of them: every worker wanting the
-    same clip built the same temp path and they overwrote each other mid-write
-    (ffmpeg "Unable to re-open output file for shifting data", then a half-cut
-    file read back as "moov atom not found"). That took every regular-tier
-    rollout on 2026-09-11, because each one opens with a no-args
-    `browse_timeline` and they collide on the identical whole-film clip. The pid
+    same clip would build the same temp path and they would overwrite each other
+    mid-write (ffmpeg "Unable to re-open output file for shifting data", then a
+    half-cut file read back as "moov atom not found"). Regular-tier episodes
+    commonly collide this way, because each one opens with a no-args
+    `browse_timeline` on the identical whole-film clip. The pid
     stays for tracing an orphan back to its job; the uuid is what makes it safe.
     """
     return f"{os.getpid()}.{uuid.uuid4().hex[:8]}"
@@ -147,8 +146,7 @@ def _cut_sparse(video: Path, t_start: float, t_end: float, n: int, fps: float,
 
 
 #: A cached clip smaller than this is a partial write from a cut that died, not
-#: a clip: the 2026-09-10 probe handed vLLM a 336-byte header and got "Could not
-#: open video stream".
+#: a clip: handing vLLM a header-only file yields "Could not open video stream".
 MIN_CLIP_BYTES = 1024
 
 
@@ -156,10 +154,9 @@ def _decodable(clip: Path) -> bool:
     """Whether the first frame of a cached clip decodes.
 
     A clip left by an earlier cutter can be complete in size and still be
-    garbage: the challengers-2024 whole-film clip cached on 2026-09-01 opened,
-    reported 64 frames, and decoded none ("Invalid NAL unit size" on every
-    access unit), and vLLM 400'd every rollout on the film with an empty frame
-    array. One frame read is milliseconds; without cv2 the check is skipped.
+    garbage: it can open, report 64 frames, and decode none ("Invalid NAL unit
+    size" on every access unit), and vLLM then rejects every request on the
+    film with an empty frame array. One frame read is milliseconds; without cv2 the check is skipped.
     """
     try:
         import cv2
@@ -269,10 +266,9 @@ def tool_base_url() -> Optional[str]:
 #: How a clip reaches the tool VLM: ``file`` hands vLLM the clip's path, ``data``
 #: inlines it as a base64 data URL. File is the default and the only one that
 #: survives a sweep: vLLM decodes a data URL with cv2's in-memory reader, and the
-#: cv2 5.0 this env carries segfaults that reader after ~80 opens in one process
-#: — 1,173 of 1,228 rollouts in the first fast sweep died with "Could not open
-#: video stream" (2026-09-01). Path decode of the same clips ran 80/80 at 16
-#: threads, and ``filmqa.run`` had been sending file:// all along. The server
+#: cv2 5.0 build can segfault that reader after ~80 opens in one process
+#: ("Could not open video stream"), while path decode of the same clips is
+#: reliable; ``filmqa.run`` sends file:// as well. The server
 #: must be started with ``--allowed-local-media-path`` covering
 #: :data:`lfvqa.paths.MEDIA_DIR`; ``data`` is for a tool server on another host
 #: that cannot see scratch.
@@ -348,8 +344,8 @@ class VideoReader:
             if cached():
                 return out
             # Cut to a scratch name unique to this call and rename: a second
-            # rollout must never find the half-written clip (it did, 2026-09-10),
-            # nor share the scratch name and corrupt it (it did, 2026-09-11).
+            # episode must never find the half-written clip, nor share the
+            # scratch name and corrupt it.
             out.parent.mkdir(parents=True, exist_ok=True)
             part = out.with_name(f"{out.stem}.{_tmp_token()}.part.mp4")
             try:
@@ -404,9 +400,8 @@ class VideoReader:
         Routed through :class:`~lfvqa.experiments.agent.model.MainModel` with the
         profile the endpoint will actually accept, because this is the one tool
         call that legitimately points at TWO different providers: a self-hosted
-        Qwen during experiments, and api.openai.com during S4 trace generation
-        (user convention 2026-09-01 — the teacher is OpenAI, so an all-gold S4
-        run should need no GPU at all). The vLLM sampling knobs would 400 on
+        Qwen during experiments, and api.openai.com during hosted trace
+        generation (an all-gold hosted run should need no GPU at all). The vLLM sampling knobs would 400 on
         OpenAI; ``for_endpoint`` drops them there.
         """
         if self._text_model is None:

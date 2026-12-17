@@ -1,6 +1,6 @@
-"""Tier-0 index tests (REFACTOR_PLAN Phase 2).
+"""Subtitle<->script alignment index tests.
 
-Synthetic fixtures throughout: the real assets are gitignored and cluster-local, so
+Synthetic fixtures throughout: the real assets are not shipped, so
 CI must not depend on them. The numbers quoted in comments come from the real
 sinners-2025 build and are recorded here as the behaviours these tests pin.
 """

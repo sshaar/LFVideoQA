@@ -1,19 +1,17 @@
-"""S3 rubric self-test — grade each GOLD answer against its own rubric.
+"""Legacy: earlier rubric format, kept for import compatibility; not used for the released data.
 
-**RETIRED 2026-08-20**, with the rubric it calibrates — see ``qa.rubric``. The
-calibration this stage produces was never applied to the published v1 scores,
-which is part of why that corpus was archived. ``lfvqa qa.claims`` gates the gold
-directly instead, so there is no separate calibration step to forget.
+S3 rubric self-test — grade each GOLD answer against its own rubric. Superseded,
+with the rubric it calibrates (see ``qa.rubric``), by ``lfvqa qa.claims``, which
+gates the gold directly, so there is no separate calibration step.
 
     python -m lfvqa.dataset.qa.selftest --all            # judge; writes the sidecar
     python -m lfvqa.dataset.qa.selftest --all --apply    # also stamp verdicts into rubrics.jsonl
 
-Why this exists (E8 audit, 2026-07-20): the rubric skeleton compiles the full
-typed record for a character-scene, so it can demand claims the question never
-asks and the gold answer never makes ("told by the judge...", "told by Nour...").
-Graded against such a rubric, every teacher — and the gold answer itself —
-fails those items. 17 of 34 essential items in the E1 sample were unsatisfiable
-this way. The self-test makes the gold answer the calibration standard:
+Why this exists: the rubric skeleton compiles the full typed record for a
+character-scene, so it can demand claims the question never asks and the gold
+answer never makes ("told by the judge...", "told by Nour..."). Graded against
+such a rubric, every teacher — and the gold answer itself — fails those items.
+The self-test makes the gold answer the calibration standard:
 
 - a POSITIVE item (essential/important/nuance) the gold answer does not assert
   is mis-scoped -> ``gold_entailed: false`` -> scoring must exclude it;
@@ -126,8 +124,7 @@ def apply_to_rubrics(selftests: dict, rubric_path: Path) -> int:
     # pipeline — and this rewrite is the only thing that ever replaces it. Refuse
     # to swap in a file that lost records, and give the temp file a
     # process-unique name so two applies running at once cannot hand each other
-    # a half-written one. (A concurrent pair on a shared temp path is how this
-    # file went missing once.)
+    # a half-written one.
     if not records:
         raise SystemExit(f"refusing to overwrite {rubric_path} with 0 records")
     tmp = rubric_path.with_suffix(f".jsonl.{os.getpid()}.tmp")
@@ -176,8 +173,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     # A row already on disk for this exact content AND judge IS the verdict —
     # re-judging it would replace it with a nondeterministic replay whenever the
     # response cache has moved on, and --apply would then stamp verdicts the
-    # sidecar never saw (that drift was real: 22 pilot rubrics, audit of
-    # 2026-07-28). The judge belongs in the key: the sidecar holds rows from
+    # sidecar never saw. The judge belongs in the key: the sidecar holds rows from
     # more than one, and reusing another judge's verdicts would both mis-stamp
     # and make a two-judge agreement run impossible.
     results: dict = {}

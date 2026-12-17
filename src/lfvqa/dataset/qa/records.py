@@ -138,7 +138,7 @@ def candidate_films(model: Optional[str] = "qwen3.5-27b",
                     require_meta: bool = True) -> List[str]:
     """The QA-generation candidate set: subtitles + pass2a + pass2b.
 
-    ``require_meta`` (default on, maintainer's call 2026-07-15) restricts generation
+    ``require_meta`` (default on) restricts generation
     to films that have ``meta_beliefs.json``. Without pass2b a film can only support
     the first-order Q-types — Q4, Q5/Q6 and N2 all read ``MetaBelief`` — and belief
     *order* is the difficulty axis the dataset exists to test, so generating from

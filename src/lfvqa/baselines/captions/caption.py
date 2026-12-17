@@ -6,7 +6,7 @@
     lfvqa caption --film sinners-2025 --with-dialogue        # show it the subtitles
     lfvqa caption --list-models
 
-Writes ``data/captions/<film>/captions.<strategy>.<mode>.<model>.jsonl``.
+Writes ``data/captions/<film>/captions.<strategy>.<mode>.<model>[.<tier>].jsonl``.
 
 Every axis of the arm is in the filename and in each record, because the whole
 point of this stage is to be run several ways over the same film and compared.
@@ -38,10 +38,7 @@ log = get_logger(__name__)
 
 #: Bumped when the prompt below changes. It is part of every cache key, because
 #: the cache is keyed by content and would otherwise happily replay captions
-#: written under the old wording — see docs/adding-a-component.md.
-#: v2 (2026-07-29): the dialogue tiers get SYSTEM_PROMPT_AV, which asks for the
-#: conversation as well as the picture. v1 captions written with dialogue in the
-#: prompt discarded it, so they must not replay under the new contract.
+#: written under different wording.
 PROMPT_VERSION = "v2"
 
 #: Deliberately plain. The baseline's job is to describe what is on screen, not
@@ -64,11 +61,10 @@ SYSTEM_PROMPT = (
 #: VLM at it. No roster, no identification pass, no anti-naming clause — the model
 #: names whoever it recognises, out of its own pretraining.
 #:
-#: This tier exists because leaving it out was a real methodological error. Every
-#: other rung either FORBIDS naming (``none``) or SUPPLIES identity from outside
-#: (``roster`` upward), so without this one the whole ladder was measured against a
-#: floor the experiment itself had depressed — and these are well-known films whose
-#: casts a strong VLM has plausibly seen. An identity apparatus that beats a
+#: Every other rung either FORBIDS naming (``none``) or SUPPLIES identity from
+#: outside (``roster`` upward), so without this one the whole ladder would be
+#: measured against a floor the experiment itself had depressed — and these are
+#: well-known films whose casts a strong VLM has plausibly seen. An identity apparatus that beats a
 #: gagged captioner has demonstrated very little; beating an ungagged one is the
 #: claim worth making.
 #:
@@ -89,7 +85,7 @@ SYSTEM_PROMPT_FREE = (
 #:
 #: The plain prompt forbids two things that are only right when identity and
 #: speech are unknown: naming people, and reporting anything but what is on
-#: screen. Left in place for the dialogue tiers it silently discarded the
+#: screen. Left in place for the dialogue tiers it silently discards the
 #: evidence — measured on blink-twice, captions written WITH the aligned
 #: dialogue in the prompt still said "two women in matching vests are talking to
 #: each other", naming nobody and reporting nothing that was said.
@@ -115,8 +111,7 @@ SYSTEM_PROMPT_AV = (
 #:
 #: Two clauses here are load-bearing and neither is optional. **"Do not describe
 #: the boxes or labels"** — the plain prompt asks for "any text on screen", and a
-#: captioner shown burned-in labels obeys it: the first draft of this tier
-#: produced "a green box labelled Tashi Donaldson appears over a woman's face",
+#: captioner shown burned-in labels obeys it and produces "a green box labelled Tashi Donaldson appears over a woman's face",
 #: which is a caption about the annotation and answers nothing. **"They are not
 #: part of the film"** — without it the model reports the labels as diegetic
 #: on-screen text, which is worse, because a downstream reader cannot tell that
@@ -201,13 +196,8 @@ def names_digest(present: Optional[List[str]]) -> str:
     from the *old* names — the fix lands, the captions do not change, and the run
     reads as evidence that better identification does not help.
 
-    That is not theoretical. Round 2's reference set was corrected today (it was
-    under-covering the cast relative to round 1, so the delta mixed reference kind
-    with reference coverage). Re-running round 2 alone would have produced a new
-    identity file that no caption ever read.
-
-    ``None`` — the non-identify tiers — contributes nothing, so every caption
-    already on disk for those tiers keeps its key and replays for free.
+    ``None`` — the non-identify tiers — contributes nothing, so those tiers'
+    keys do not depend on any identity file.
     """
     if present is None:
         return ""
@@ -227,23 +217,21 @@ def cache_key(film: str, segment: Segment, mode: str, with_dialogue: bool,
     a **different artifact**, not a cheaper path to the same one.
     """
     dlg = "dlg" if with_dialogue else "nodlg"
-    # `tier` is appended rather than folded in, so every caption produced before
-    # the identity axis existed keeps its key and replays for free.
+    # `tier` is appended rather than folded in, so the `none` tier's key has no
+    # identity suffix at all.
     suffix = "" if tier == "none" else f":[id={tier}]"
     nd = names_digest(present)
     suffix += f":[names={nd}]" if nd else ""
     if tier in identity.ANNOTATED_TIERS:
         # The annotated tiers read PIXELS this repo drew, and the drawing is a
-        # version of this codebase, not a constant. v1 drew a label that arrived
-        # at the vision encoder 12px tall — under four tenths of a visual token —
-        # and a caption written from that clip is not a cheaper path to the
-        # answer a legible clip gives. Without this the re-render would replay
-        # every caption written from the unreadable one.
+        # version of this codebase, not a constant. A caption written from a
+        # clip whose labels were too small to read is not a cheaper path to the
+        # answer a legible clip gives, so a re-render must not replay it.
         from ..annotated import render as render_mod
         suffix += f":[draw={render_mod.VERSION}]"
         # The names digest above says WHICH names; this says what the prompt TOLD
-        # the model about them. v2 lists them, v1 gave only a count, and the two
-        # are different artifacts from identical pixels.
+        # the model about them. Two prompt wordings over identical pixels are
+        # different artifacts.
         suffix += f":[dtxt={identity.DRAWN_PROMPT_VERSION}]"
     return (f"[caption-{PROMPT_VERSION}]:[{models.slug(model)}]:[{mode}]:[{dlg}]:"
             f"[{film}]:[{segment.strategy}]:[{segment.segment_id}]{suffix}")
@@ -305,9 +293,9 @@ def build_content(film: str, segment: Segment, mode: str,
     elif tier == "coref":
         text = USER_PROMPT + identity.coref_suffix(present or [])
     elif tier in identity.ANNOTATED_TIERS:
-        # The names are in the picture AND in the text (user decision 2026-09-08):
-        # the suffix lists them and says they are labelled beside the people they
-        # belong to. See drawn_suffix for what that costs the faces/drawn split.
+        # The names are in the picture AND in the text: the suffix lists them and
+        # says they are labelled beside the people they belong to. See
+        # drawn_suffix for what that costs the faces/drawn split.
         text = USER_PROMPT + identity.drawn_suffix(present or [])
     elif tier in identity.IDENTIFY_TIERS and present is not None:
         text = USER_PROMPT + identity.present_suffix(present)
@@ -400,10 +388,9 @@ def run_film(film: str, strategy: str, client: VLLMClient, model: str, *,
     elif tier in identity.IDENTIFY_TIERS:
         from lfvqa.identity import project as identity_stage
 
-        # No inline fallback, and that is deliberate. The fallback this replaced
-        # was a VLM call, and the whole claim of this tier is that no VLM
-        # recognises anything — falling back to one for the segments the face
-        # spine missed would silently make it a hybrid and confound the
+        # No inline fallback, and that is deliberate. The whole claim of this
+        # tier is that no VLM recognises anything — falling back to a VLM call
+        # for the segments the face spine missed would silently make it a hybrid and confound the
         # comparison it exists to make. A segment with no face has nobody in it
         # as far as this tier is concerned.
         identified = identity_stage.load(film, strategy, mode)
@@ -430,14 +417,14 @@ def run_film(film: str, strategy: str, client: VLLMClient, model: str, *,
                  "resolved speaker (%d/%d)", film, tier, cov["pct_dialogue"],
                  cov["pct_speaker"], cov["with_speaker"], cov["segments"])
     failures = 0
-    nonlocal_named = [0]   # segments where pass 1 identified at least one character
+    nonlocal_named = [0]   # segments where at least one character was identified
 
     def one(segment: Segment) -> Optional[Caption]:
         nonlocal failures
         # Resolve WHO this segment was said to contain before addressing the cache:
         # the names are part of the key (see `names_digest`), so they have to be
-        # known first. Reading them from the identity file is free; the inline
-        # fallback is its own cached call, so this costs nothing on a re-run.
+        # known first. Reading them from the identity file or the annotate
+        # manifest is free, so this costs nothing on a re-run.
         present: Optional[List[str]] = None
         if tier in identity.ANNOTATED_TIERS:
             # Absence means the clip was never drawn — a hole in the run, not an

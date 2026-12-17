@@ -82,7 +82,7 @@ PIXEL_FORMAT = "yuv420p"
 #: and throws them away, so paying for a dense encode buys nothing.
 #:
 #:     preset      crf   time    size
-#:     medium      23    9.66s   9.24 MB   (the default this replaces)
+#:     medium      23    9.66s   9.24 MB   (libx264 default)
 #:     veryfast    26    2.76s   3.67 MB   <- chosen
 #:     ultrafast   28    1.24s  11.55 MB
 #:
@@ -97,7 +97,7 @@ PIXEL_FORMAT = "yuv420p"
 #: receives, and reading the label back.
 #: **Changing either of these changes the pixels the captioner reads**, so bump
 #: ``render.VERSION`` with them — it is what carries the clip into the caption
-#: cache key, and without a bump the captions written from the old encode replay.
+#: cache key, and without a bump captions written from a different encode replay.
 VIDEO_PRESET = "veryfast"
 VIDEO_CRF = "26"
 
@@ -235,7 +235,7 @@ def _pass_one(container, stream, info: video_mod.VideoInfo, segment: Segment,
     # `pool.map`, on a pool that lives for the WHOLE FILM — not a fresh pool per
     # segment. `identity.engine` caches its two onnxruntime sessions in a
     # threading.local, so every new thread rebuilds them, serialised behind the
-    # engine's construction lock. A pool created per segment therefore paid
+    # engine's construction lock. A pool created per segment would pay
     # sixteen CUDA session builds per ten seconds of film: measured at 84s per
     # clip ON AN A100, slower than the same code on eight CPU cores, which is
     # exactly the shape of bug that reads as "the GPU did not help".

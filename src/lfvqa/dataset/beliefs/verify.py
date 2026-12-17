@@ -3,7 +3,7 @@
 The parse-time grounding gate (`qwen_parsers.is_grounded`) drops meta-beliefs whose
 basis doesn't RESOLVE to real event ids. Pass V is the semantic complement: it asks
 the model whether the cited (real) events actually SUPPORT each meta-belief, and
-drops the ones they don't — keeping fabricated-but-grounded claims out of training
+drops the ones they don't — keeping fabricated-but-grounded claims out of the
 data. Verification has no cross-scene dependency, so it runs fully parallel over
 (character, scene). Optional (`--verify`); writes a verified copy + a rejects log and
 leaves the original `meta_beliefs.json` intact.

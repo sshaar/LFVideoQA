@@ -41,7 +41,7 @@ SCENE_SUMMARY_SYSTEM = _render("scene_summary_system")
 DESCRIBE_SYSTEM = _render("describe_system")
 COREF_SYSTEM = _render("coref_system")
 
-# Per-stage sampling. The single global preset was wrong for the two extraction
+# Per-stage sampling. A single global preset is wrong for the two extraction
 # stages: a presence penalty fights the repeated structural tokens / names their
 # formats require, and 0.7 temperature adds needless format drift.
 #
@@ -49,7 +49,7 @@ COREF_SYSTEM = _render("coref_system")
 _PAGE_PARAMS = GenerationParams.instruct(
     max_tokens=8192, temperature=0.1, top_p=0.8, presence_penalty=0.0,
 )
-# Pilot: QWEN_PARSE_THINKING=1 flips the page parse to reasoning mode — slower
+# Optional: QWEN_PARSE_THINKING=1 flips the page parse to reasoning mode — slower
 # and more tokens, but stronger on dense / messy scans. Needs a bigger budget so
 # the answer survives after the <think> trace.
 if os.environ.get("QWEN_PARSE_THINKING", "") not in ("", "0", "false", "False"):

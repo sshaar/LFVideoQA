@@ -1,5 +1,5 @@
-"""Agent client/loop: thought convention (D6), budget enforcement (D5), and
-error-step labeling (D5)."""
+"""Agent client/loop: thought convention, budget enforcement, and
+error-step labeling."""
 from lfvqa.experiments.agent.client import COMPACT_SYSTEM, FINAL_TURN, AgentTurn, OpenAIToolsClient
 from lfvqa.experiments.agent.loop import VideoAgent
 from lfvqa.experiments.agent.model import GenerationParams, ChatResult
@@ -60,7 +60,7 @@ class _ScriptedClient:
 _VQA_BAD = ("vqa", {"t_start": 0.0})
 
 
-# --- thought convention (D6): thought is content, reasoning is not replayed ---
+# --- thought convention: thought is content, reasoning is not replayed -------
 
 def test_content_turn_is_final():
     client = OpenAIToolsClient(transport=_FakeTransport(ChatResult(content="the answer", reasoning="r")))
@@ -79,7 +79,7 @@ def test_reasoning_only_turn_is_not_final():
 
 
 def test_loop_reasoning_only_stops_no_answer():
-    # a reasoning-only loop must NOT surface raw reasoning as the answer (D6).
+    # a reasoning-only loop must NOT surface raw reasoning as the answer.
     client = OpenAIToolsClient(transport=_FakeTransport(ChatResult(content="", reasoning="my reasoning")))
     roll = VideoAgent(client=client, router=_fake_router(),
                       max_steps=2).run("film", "q")
@@ -87,9 +87,8 @@ def test_loop_reasoning_only_stops_no_answer():
 
 
 def test_empty_turn_leaves_a_record_on_the_rollout():
-    # Three of 26 rollouts on the 2026-09-10 gold smoke ended `no_answer` with
-    # nothing on the trail to say what the server returned. The record is what
-    # the transport saw: finish reason, token count, the raw content.
+    # An episode ending `no_answer` must leave something on the trail to say
+    # what the server returned. The record is what the transport saw: finish reason, token count, the raw content.
     res = ChatResult(content="<tool_call>garbage</tool_call>", reasoning="",
                      finish_reason="stop", completion_tokens=17)
     client = OpenAIToolsClient(transport=_FakeTransport(res))
@@ -105,7 +104,7 @@ def test_empty_turn_leaves_a_record_on_the_rollout():
                                           max_steps=2).run("film", "q").stats
 
 
-# --- budget enforced across multi-call turns (D5) ----------------------------
+# --- budget enforced across multi-call turns ---------------------------------
 
 def test_budget_enforced_across_multi_call_turns():
     turn = AgentTurn(thought="t", calls=[_VQA_BAD] * 5)     # 5 charging calls in one turn
@@ -115,13 +114,12 @@ def test_budget_enforced_across_multi_call_turns():
     assert sum(s.tool == ToolName.vqa for s in roll.trail) == 3
     # A spent budget no longer ends the episode: the loop asks once more, with the
     # tools taken away. This client never answers, so the episode is `no_answer` —
-    # a policy that would not answer, rather than one that was never asked.
+    # a model that would not answer, rather than one that was never asked.
     assert roll.stats["forced_answer"] and roll.stats["stop_reason"] == "no_answer"
 
 
 def test_spent_budget_gets_one_toolless_turn_to_answer():
-    # The fix for 0/4 answered on the first real sweep: the evidence is already
-    # gathered, so the answer must be elicited rather than abandoned.
+    # The evidence is already gathered, so the answer must be elicited rather than abandoned.
     turns = [AgentTurn(thought="t", calls=[_VQA_BAD]),
              AgentTurn(final_answer="what I found")]
     roll = VideoAgent(client=_ScriptedClient(turns), router=_fake_router(),
@@ -130,7 +128,7 @@ def test_spent_budget_gets_one_toolless_turn_to_answer():
     assert roll.stats["stop_reason"] == "answer" and roll.stats["forced_answer"]
 
 
-# --- error steps keep the attempted tool name (D5) ---------------------------
+# --- error steps keep the attempted tool name --------------------------------
 
 def test_unknown_tool_becomes_invalid_sentinel():
     turns = [AgentTurn(thought="t", calls=[("frobnicate", {})]),
@@ -156,7 +154,7 @@ def test_known_tool_error_keeps_its_name():
 
 def test_think_block_is_stripped_from_content():
     # vLLM without --reasoning-parser leaves the whole block in content, and
-    # cap_thought would then replay the model's raw reasoning into history (D6).
+    # cap_thought would then replay the model's raw reasoning into history.
     from lfvqa.experiments.agent.client import clean_content
 
     assert clean_content("<think>weighing it up</think>The answer.") == "The answer."
@@ -168,7 +166,7 @@ def test_think_block_is_stripped_from_content():
 def test_unparsed_tool_call_xml_is_stripped_from_content():
     # On the forced final turn no tools are sent, so no tool parser runs and the
     # XML lands in content. Recorded verbatim it becomes an "answer" that is a
-    # half-emitted function call — which is what the first full sweep produced.
+    # half-emitted function call.
     from lfvqa.experiments.agent.client import clean_content
 
     assert clean_content(
@@ -184,13 +182,12 @@ def test_a_turn_that_is_only_markup_is_not_a_final_answer():
     assert not client.step("sys", "film", "q", [], []).is_final
 
 
-# --- native reasoning is CAPTURED but never replayed (D6) ---------------------
+# --- native reasoning is CAPTURED but never replayed --------------------------
 
 def test_reasoning_is_split_out_not_discarded():
     # Qwen3.6 closes a think block it never opened, because the chat template
     # emits the opener. clean_content strips that run correctly for the replayed
-    # history — but it used to throw the reasoning away, so 198 tokens of "why I
-    # am calling this tool" were generated every turn and kept nowhere.
+    # history, and the reasoning must be returned rather than thrown away.
     from lfvqa.experiments.agent.client import split_reasoning
 
     prose, reasoning = split_reasoning(
@@ -219,9 +216,9 @@ def test_reasoning_reaches_the_step_but_not_the_replayed_history():
 
 
 def test_transport_reads_the_reasoning_channel_under_either_name():
-    # vLLM 0.17 returns ``reasoning``; older builds ``reasoning_content``. The
-    # loop used to read only the old name and recorded "" from a server that
-    # runs a reasoning parser.
+    # vLLM 0.17 returns ``reasoning``; older builds ``reasoning_content``.
+    # Reading only the old name would record "" from a server that runs a
+    # reasoning parser.
     from types import SimpleNamespace
     from lfvqa.experiments.agent.model import MainModel
 
@@ -236,7 +233,7 @@ def test_transport_reads_the_reasoning_channel_under_either_name():
     assert m.chat([{"role": "user", "content": "hi"}]).reasoning == "why"
 
 
-# --- the forced final turn: guard and one retry (2026-09-10) ------------------
+# --- the forced final turn: guard and one retry -----------------------------
 
 class _SeqTransport:
     """Returns ChatResults in order and records the params of every call."""
@@ -312,7 +309,7 @@ def test_a_clean_final_turn_is_not_retried():
     assert len(tr.calls) == 3                                   # step, final, compaction
 
 
-# --- the compaction pass (2026-09-10) ----------------------------------------
+# --- the compaction pass -----------------------------------------------------
 
 def test_final_reply_is_compacted_and_the_draft_is_kept():
     draft = ("Based on the transcript (approximately 1544-1721s), Hae Sung learns it "

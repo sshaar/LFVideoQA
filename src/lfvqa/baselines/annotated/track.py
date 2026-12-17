@@ -201,8 +201,7 @@ def identify(embeddings: Sequence[np.ndarray], bank, *,
 
     The mean over a track's frames, not the best of them. A max would name a
     track from its single most flattering frame, which is exactly the frame most
-    likely to be a coincidence — the earlier per-frame recognisers scored
-    0.46-0.52 precision doing that. A mean makes a name the track's consensus and
+    likely to be a coincidence. A mean makes a name the track's consensus and
     demotes the lucky frame to one vote.
 
     Returns the full evidence, not just a name: ``rejected at 0.39 with a 0.02

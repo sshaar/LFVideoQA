@@ -12,7 +12,7 @@
     project  people projected back onto segments, as the table everyone reads
     run      the stage that chains them
 
-Read ``run``'s docstring first: it says what this replaced and why.
+Read ``run``'s docstring first: it gives the stage order and where the cost is.
 """
 
 from .schema import Appearance, Identified          # noqa: F401  (the public shapes)

@@ -101,9 +101,8 @@ class BaselineAnswer(BaseModel):
     caption_model: str
     answer_model: str
     #: What the transcript was made of, and what the captioner was told about who
-    #: was on screen — see lfvqa.baselines.arms. Defaulted so records written before
-    #: these axes existed still parse; a record without them came from the plain
-    #: caption arm, which is what the defaults say.
+    #: was on screen — see lfvqa.baselines.arms. Defaulted so a record without
+    #: them parses as the plain caption arm, which is what the defaults say.
     source: str = "vlm"
     identity: str = "none"
     #: How the transcript was fitted into the answering model's context.
@@ -141,14 +140,13 @@ def write_jsonl(path: Path, records: Iterable[BaseModel]) -> int:
     rewrite captions the segments it happened to see and reports that count as
     though it were the film.
 
-    That is not hypothetical for this pipeline. Two captioner lanes run
-    concurrently against one segments tree, and ``segments.media`` rewrites
-    ``segments.<strategy>.jsonl`` to record what it extracted while both of them
-    are reading it. ``os.replace`` is atomic within a filesystem, so a reader gets
-    the whole old file or the whole new one.
+    This happens in practice: two captioner lanes can run concurrently against
+    one segments tree while ``segments.media`` rewrites
+    ``segments.<strategy>.jsonl`` to record what it extracted. ``os.replace`` is
+    atomic within a filesystem, so a reader gets the whole old file or the whole
+    new one.
 
-    Same contract as ``qa.ids._write`` and ``selftest.apply_to_rubrics``, for the
-    same reason and after the same lesson.
+    Same contract as ``qa.ids._write`` and ``selftest.apply_to_rubrics``.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(f"{path.suffix}.{os.getpid()}.tmp")

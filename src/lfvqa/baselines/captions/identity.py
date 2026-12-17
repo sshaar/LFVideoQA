@@ -1,8 +1,7 @@
 """What the captioner is told about *who* is on screen.
 
-The captions-only baseline scored a floor — of 315 answers, not one asserted a
-single rubric positive — for one reason: the captions are accurate and
-**anonymous**. "A woman in a white tank top and green robe is seen yelling" is a
+A captions-only baseline scores near the floor for one reason: the captions are
+accurate and **anonymous**. "A woman in a white tank top and green robe is seen yelling" is a
 correct description of a shot, and it cannot answer a question about what
 *Camilla* believes.
 
@@ -25,8 +24,8 @@ The tiers, weakest to strongest:
     it recognises from its own pretraining. This is the honest reference point for
     the whole ladder — an identity apparatus that beats a gagged captioner has shown
     very little, and these are well-known films whose casts a strong VLM has
-    plausibly seen. Leaving this tier out measured every rung above it against a
-    floor the experiment had itself depressed.
+    plausibly seen. Without this tier every rung above it would be measured
+    against a floor the experiment had itself depressed.
 ``roster``
     The film's cast list. The model may use a name only when the person is
     unambiguously identifiable; otherwise it still describes by appearance. This
@@ -42,26 +41,14 @@ The tiers, weakest to strongest:
     flickering on and off across the film. Video-only, so a fair arm. Built by
     ``lfvqa identity``; see :mod:`lfvqa.identity`.
 
-    This tier replaced four others. ``identify`` showed a VLM the whole clip and
-    asked who was in it; ``identifyf`` showed it a cropped face; ``identify2``
-    re-ran ``identify`` against stills harvested from the film; ``cluster`` was
-    an earlier, weaker version of ``faces`` that read pre-extracted JPEG stills
-    with OpenCV's SFace. The first three measured 0.46-0.52 precision and, on
-    challengers, collapsed onto the lead (Tashi 397 windows, Art 91, Patrick 36,
-    in a film about three people); the fourth was the only one the agent
-    environment ever consumed, and it produced an all-anonymous table on six of
-    ten films because the stills it needed had never been extracted. Their
-    artifacts remain in ``data/identity/`` because graded baseline arms were run
-    against them, but nothing generates more of them.
-
 ``drawn``
     **The same recognition, delivered in the picture instead of in the prompt.**
     ``faces`` hands the captioner a list of names and leaves it to work out which
     body each belongs to; this tier draws the name next to the face, so the
     binding is read rather than inferred. Everything upstream is shared — the
     same buffalo_l engine, the same reference bank, the same threshold and margin
-    — which is what makes the pair a clean ablation: they differ in *where the
-    name is*, and in nothing else.
+    — which is what makes the pair a close ablation: the prompt carries the same
+    names in both, and ``drawn`` also puts each name *next to its face*.
 
     Built by ``lfvqa annotate``; see :mod:`lfvqa.baselines.annotated`. Video-only, so
     a fair arm. Costs a decode and a detection pass per film on top of ``faces``,
@@ -99,7 +86,7 @@ speaker is what matters, they diverge; if the dialogue alone carries it, they do
 not, and the coreference story is wrong.
 
 Coverage is bounded and worth stating before any run, because it caps what the
-strongest tier can possibly recover (measured 2026-07-29):
+strongest tier can possibly recover (measured on three films):
 
 ======================  ===============  =========================
 film                    cues w/ speaker  10s windows with a name
@@ -128,9 +115,10 @@ log = get_logger(__name__)
 #: video-only model could also run: they ask the film, not the screenplay.
 TIERS = ("none", "free", "roster", "faces", "drawn", "coref", "dialogue", "speakers")
 
-#: Tiers that were run, measured and retired. Kept as a name list so a stale
-#: `--identity identify` on a command line or in a queued job fails with an
-#: explanation instead of an argparse choice error that says only "invalid".
+#: Tier names that are no longer supported (VLM-based identification variants,
+#: superseded by ``faces``). Kept as a name list so such a name on a command
+#: line fails with an explanation instead of an argparse choice error that says
+#: only "invalid".
 RETIRED_TIERS = {
     "identify": "a VLM shown the whole clip; ~0.46-0.52 precision",
     "identifyf": "a VLM shown a cropped face; better precision, worse recall",
@@ -144,11 +132,9 @@ RETIRED_TIERS = {
 #:
 #: ``caption`` gates BOTH the prompt construction and the per-segment name lookup
 #: on this tuple, so a tier listed in TIERS but missing here loads its identities,
-#: logs how many it found, and then never uses one. That is precisely what
-#: happened on the face path's first run — 78-86% of windows carried a name in the
-#: identity file, 1-2% of the captions mentioned anyone, which is the ANONYMOUS
-#: tier's leak rate, and the arm would have entered the table as evidence that
-#: face clustering does not help.
+#: logs how many it found, and then never uses one — and its captions come out
+#: as anonymous as the ``none`` tier's, which reads as evidence that face
+#: clustering does not help.
 IDENTIFY_TIERS = ("faces", "drawn", "coref")
 
 #: Tiers whose clip is not the segment's plain clip. ``drawn`` is shown the same
@@ -159,18 +145,16 @@ IDENTIFY_TIERS = ("faces", "drawn", "coref")
 #: than about the scene.
 ANNOTATED_TIERS = ("drawn", "coref")
 
+#: Version of the ``drawn`` USER text, in the cache key for the annotated tiers
+#: ONLY. The names digest is already keyed, but changing what the prompt SAYS
+#: about those same names does not move the key on its own, so the wording is
+#: versioned separately rather than by bumping PROMPT_VERSION for every tier.
+#: The current text gives the count and the names.
+DRAWN_PROMPT_VERSION = "v2-names"
+
 #: Cast names listed to the model in the ``roster`` tier. A full 43-name cast is
 #: mostly walk-ons, and a long list invites the model to reach for a name it has
 #: no evidence for — the failure this whole module exists to avoid.
-#: Version of the ``drawn`` USER text, in the cache key for the annotated tiers
-#: ONLY. The names digest is already keyed, so changing what the prompt SAYS
-#: about those same names does not move the key on its own — the 10 films that
-#: already hold `drawn` captions would have replayed the old count-only prompt's
-#: answers under the new one. Bumping PROMPT_VERSION would have been the blunt
-#: fix and would have voided all 110 caption files in the corpus.
-#: v1 = count only; v2 = count + the names (user decision 2026-09-08).
-DRAWN_PROMPT_VERSION = "v2-names"
-
 MAX_ROSTER = 20
 
 #: Dialogue lines shown per window. A 10s window rarely holds more.
@@ -225,8 +209,7 @@ def cast(film: str) -> Tuple[CastMember, ...]:
       recognisable person where "TASHI DONALDSON" is only a string.
     * **It carries a face.** ``image`` is a TMDB headshot, which turns
       identification from a memorisation probe — does the model happen to know
-      this film — into visual matching against a reference it is handed. That was
-      the missing piece in the earlier tool design.
+      this film — into visual matching against a reference it is handed.
 
     Ordered as TMDB orders it: billing order, so the leads come first and
     truncation drops walk-ons rather than the protagonist.
@@ -307,11 +290,11 @@ MAX_FACES = 6
 
 
 def faces_dir() -> Path:
-    """Where the retired VLM identity tiers cached their TMDB headshots.
+    """Where ``reference_faces`` caches TMDB headshots.
 
-    The live face spine reads ``paths.ROSTERS_DIR`` instead; this only still
-    exists for ``tools/identity_vs_speakers.py``. Kept under ``data/_archive`` so
-    a re-run cannot scatter a new top-level directory across scratch."""
+    The face spine (``lfvqa.identity``) reads ``paths.ROSTERS_DIR`` instead.
+    Kept under ``data/_archive`` so a run cannot scatter a new top-level
+    directory across scratch."""
     return paths.DATA_ROOT / "_archive" / "vlm-tier-headshots"
 
 
@@ -411,14 +394,11 @@ def coref_suffix(names: List[str]) -> str:
 def drawn_suffix(names: List[str]) -> str:
     """User-prompt text for the ``drawn`` tier, given what was drawn on the clip.
 
-    Lists the names AND says they are labelled in the picture (user decision
-    2026-09-08). Until then this deliberately withheld the list, on the argument
-    that the names being *only* in the pixels is the whole claim the tier tests:
-    a list in the prompt restores the unbound "here are some names, work out who
-    is who" problem, and lets a caption name a character the annotation never
-    drew. That argument still holds and is the cost of this change — ``drawn`` is
-    now ``faces`` plus boxes, so the pair no longer isolates *where the name is*.
-    What it buys is a tier that cannot lose a name to an unreadable label.
+    Lists the names AND says they are labelled in the picture. The cost: a list
+    in the prompt restores some of the unbound "here are some names, work out
+    who is who" problem, so ``drawn`` is ``faces`` plus boxes and the pair does
+    not isolate *where the name is* perfectly. What it buys is a tier that
+    cannot lose a name to an unreadable label.
 
     Carries the count and the zero case either way. An empty annotation is
     information: left unsaid, a model that saw names in the previous window

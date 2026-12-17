@@ -7,8 +7,8 @@
 
 Weights are a network problem, and vLLM solves it on the GPU's clock: `vllm
 serve` downloads the checkpoint itself, inside the allocation, before it can load
-anything. The last corpus sweep spent 85 minutes of two A100s on
-Qwen3.6-35B-A3B's download-and-load and then died having captioned nothing.
+anything. A large checkpoint can spend over an hour of two A100s on its
+download-and-load before captioning anything.
 
 Splitting the download out is the whole point — this job holds no GPU, so several
 can run while the GPUs stay busy on models that are already local. It is also
@@ -32,7 +32,7 @@ from . import models
 log = get_logger(__name__)
 
 #: Only these file patterns. A repo often also carries a `.pth`/`.bin` mirror of
-#: the same tensors and the original training checkpoint; fetching those can
+#: the same tensors and the original framework checkpoint; fetching those can
 #: double the transfer for weights vLLM will never open.
 ALLOW = ["*.safetensors", "*.json", "*.txt", "*.model", "*.py", "*.jinja"]
 DENY = ["original/**", "*.pth", "*.bin", "consolidated*", "*.gguf"]

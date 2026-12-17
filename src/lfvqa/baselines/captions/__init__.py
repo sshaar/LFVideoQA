@@ -1,7 +1,9 @@
-"""Per-shot captioning with a vision-language model.
+"""Per-segment captioning with a vision-language model.
 
-    caption   shots + keyframes -> data/captions/<film>/captions.<model>.jsonl
+    caption   segments + clips/stills
+              -> data/captions/<film>/captions.<strategy>.<mode>.<model>[.<tier>].jsonl
 
-The model id is in the filename so two captioners can coexist for one film and
+Every axis of the arm (segmentation strategy, input mode, model, identity tier)
+is in the filename, so several captioners and tiers can coexist for one film and
 be compared without a re-run.
 """

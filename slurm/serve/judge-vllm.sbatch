@@ -7,19 +7,18 @@
 #SBATCH --output=logs/judge-vllm.%j.out
 #SBATCH --requeue
 #
-# The FROZEN judge for eval and GRPO, on its own endpoint.
+# A local judge for agent eval, on its own endpoint.
 #
-# Its own endpoint is not a convenience — lfvqa.experiments.reward.judge REFUSES to
-# score when the judge URL or model equals the policy's. A policy graded by
-# itself has no independent signal, and the failure is invisible in the loss.
+# Keep the judge on its own endpoint, separate from the policy's: a policy
+# graded by itself has no independent signal.
 #
 #   sbatch slurm/serve/judge-vllm.sbatch
 #   # then, from the login node:
 #   export LFVQA_JUDGE_BASE_URL=http://<node>:8856/v1
 #   export LFVQA_JUDGE_MODEL=Qwen/Qwen3.5-27B
 #
-# Port 8856: deliberately not 8854 (the belief server) or 8855 (the qagen
-# teacher), so this can never collide with either.
+# Port 8856: deliberately not 8854 (the belief server) or 8857 (the captioner),
+# so this can never collide with either.
 # Find slurm/_lib.sh whether this was submitted from the repo root, from a
 # subdirectory, or run directly. Slurm copies the batch script to a node-local
 # spool dir, so $BASH_SOURCE is NOT the file you submitted — $SLURM_SUBMIT_DIR is.

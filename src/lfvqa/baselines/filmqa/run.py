@@ -115,8 +115,8 @@ def _tokenizer(hf_id: str):
 def _text_tokens(text: Optional[str], model: Optional[str] = None) -> int:
     """Token count for the subtitle block, for the context budget.
 
-    Counted with the **model's own** tokenizer. The GPT tokenizer this used to
-    borrow under-counts Qwen by about 30% on subtitle text — measured, on
+    Counted with the **model's own** tokenizer. A GPT tokenizer under-counts
+    Qwen by about 30% on subtitle text — measured, on
     american-fiction-2023: 30,606 estimated against 39,627 actual, a 9,000-token
     hole in a budget whose whole job is to be exact.
     """
@@ -260,13 +260,12 @@ def answer_question(client, reel_file: Path, subs: Optional[str], rec: dict,
 
 #: How far below the computed prompt the server is allowed to land.
 #:
-#: 0.85, not the 0.2 this started at. The budget is EXACT — every term in it is
+#: 0.85, not something loose like 0.2. The budget is EXACT — every term in it is
 #: computed, not estimated — so a real prompt should land within a few percent,
-#: and a loose floor buys nothing but a blind spot. The original 0.2 was chosen
-#: to catch "the film did not arrive at all"; it then waved through a run whose
-#: frames had been squashed from 672x288 to 192x64, because 12% of the intended
-#: pixels still cleared a 20% floor. A tolerance wide enough to miss that is not
-#: a tolerance, it is a decoration.
+#: and a loose floor buys nothing but a blind spot. A 0.2 floor catches "the
+#: film did not arrive at all" but waves through a run whose frames were
+#: squashed from 672x288 to 192x64, because 12% of the intended pixels still
+#: clears a 20% floor.
 MIN_OBSERVED_FRACTION = 0.85
 
 
@@ -345,14 +344,13 @@ def run_film(client, film: str, questions: List[dict], arm: FilmArm, *,
         try:
             _, usage = answer_question(client, reel_file, subs, todo[0], arm)
         except Exception as exc:
-            # The fan-out below already treats one bad question as one bad
-            # question. The warm request had no such guard, and it is the
-            # request most likely to fail: it is the only one that pays the
-            # whole film's prefill, so it is the one that hits the client
-            # timeout. An APITimeoutError here used to propagate out of
-            # run_arm — which catches only SystemExit — and end the job. It
-            # cost the gemma subtitled arm eight hours and every film after
-            # Sinners. One film, not the arm.
+            # The fan-out below treats one bad question as one bad question,
+            # and the warm request needs the same guard: it is the request
+            # most likely to fail, because it is the only one that pays the
+            # whole film's prefill and so the one that hits the client
+            # timeout. Unguarded, an APITimeoutError would propagate out of
+            # run_arm — which catches only SystemExit — and end the job.
+            # One film, not the arm.
             raise SystemExit(
                 f"{film}: the warm request failed ({type(exc).__name__}: {exc}). "
                 f"Skipping this film; the rest of the arm continues.") from exc
@@ -518,13 +516,12 @@ def measure_ceiling(films: List[str], arm: FilmArm
     its theoretical worst case.
 
     **Only over the reels this arm could answer.** A film too long for the
-    window is skipped by ``check_fits`` at run time and produces no answer, but
-    it used to size the server anyway — and the server is where the cost lands.
-    Adding Killers of the Flower Moon (206 min, 2,498 frames) to the corpus
-    raised this from 418,811,904 to 531,798,220, and with it the vision-tower
-    profile from 409k tokens to 519k; the Qwen3.6 whole-film arms then died at
-    startup with a 4.46 GiB CUDA OOM, on a film neither of them would ever have
-    answered.
+    window is skipped by ``check_fits`` at run time and produces no answer, so
+    it must not size the server either — the server is where the cost lands.
+    Killers of the Flower Moon (206 min, 2,498 frames) alone would raise this
+    from 418,811,904 to 531,798,220, and with it the vision-tower profile from
+    409k tokens to 519k; the Qwen3.6 whole-film arms then die at startup with a
+    CUDA OOM, on a film neither of them could answer.
 
     The test here is the reel ALONE, with no subtitle block — deliberately
     weaker than ``check_fits``, which counts the subtitles too. This runs three

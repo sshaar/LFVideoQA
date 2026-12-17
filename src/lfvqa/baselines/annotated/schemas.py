@@ -1,8 +1,7 @@
 """What the annotate stage writes.
 
-Two files, because two different questions are asked of one run and answering
-both from one shape made an earlier version of this project worse at both. The
-manifest answers "can this segment be captioned, and with which names" — the only
+Two files, because two different questions are asked of one run and one shape
+cannot answer both well. The manifest answers "can this segment be captioned, and with which names" — the only
 thing the captioner needs. The track table answers "why that name and not the
 other one", which is what a precision argument is made of and what a threshold
 is re-tuned against.

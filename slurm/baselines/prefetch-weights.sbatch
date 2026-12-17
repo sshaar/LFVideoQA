@@ -11,9 +11,8 @@
 #   sbatch slurm/baselines/prefetch-weights.sbatch qwen3-vl-32b internvl3.5-38b
 #
 # Why this is its own job: the sweep job serves a model on 2 A100s and vLLM
-# downloads the weights itself, on the GPU's clock. The last --all-video attempt
-# spent 85 minutes of A100 time on Qwen3.6-35B-A3B's download-and-load and then
-# died without captioning anything. Weights are a CPU/network problem; paying for
+# downloads the weights itself, on the GPU's clock, which can take over an hour
+# for a large checkpoint. Weights are a CPU/network problem; paying for
 # them with GPU-hours is the most expensive way to solve it.
 #
 # Ordered smallest-first on purpose: a partial run still leaves several complete

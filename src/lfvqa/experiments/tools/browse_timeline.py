@@ -12,19 +12,17 @@ it asks about: the observation always comes back as at most
 :data:`MAX_SEGMENTS` segments, so a whole-film call is a coarse map and a 60s call is
 a detailed one. Zooming in means re-calling on a sub-window.
 
-This replaces a ``granularity: film|act|scene`` enum whose bucket counts each backend
-chose for itself — 3/8/per-scene at Tier-0 against 6/10/16 at the index, the same call
-returning two different maps of the same film (``GOLD_TOOLS.md`` §6.2). With
-granularity gone there is no bucket count left to disagree about; both realizations
-below route through :func:`_assemble`.
+There is no ``granularity: film|act|scene`` enum, so there is no per-backend
+bucket count to disagree about: every realization routes through
+:func:`_assemble` or the same part-merging logic.
 
-**Realizations (2026-08-31 granularity redesign).**
+**Realizations.** At every tier a model reads the window and splits it into
+described parts; what differs is the substrate it reads.
 
-``from_scenes`` (gold) — the time-stamped screenplay's scene summaries, retrieved for
-the window; the film's overall summary when no window is given. Note the evidence
-waiver on :data:`SPEC`: a scene summary narrates intent ("Don continues to fail to
-grasp the meaning behind her words"), which is ``read``-class under
-``GOLD_TOOLS.md`` §2 and is admitted here by explicit decision, not by oversight.
+``from_text`` (gold and fast) — a text model summarises the window's own
+substrate: the time-stamped screenplay's scene text at gold, the precomputed 10s
+captions at fast. A whole film is spread evenly to fit the prompt
+(:data:`MAX_TEXT_ITEMS`).
 
 ``from_video`` (regular) — one live VLM call over the span, sampled at a fixed
 frame budget (:data:`MAX_FRAMES`) regardless of width. Coarseness is therefore
@@ -32,14 +30,11 @@ physical, not prompted: a whole film arrives as one frame per couple of minutes,
 a 60s window at 2fps. The model reports segments by *frame index*; frame->time is
 mapped linearly here, so the model never does clock arithmetic.
 
-``from_captions`` (fast, restored 2026-09-09) — the precomputed 10s captions
-bucketed over the window, through the same :func:`_assemble` gold uses, no model
-in the loop. From 2026-08-31 to 2026-09-09 fast was an alias for ``from_video``
-(a user decision at the time), which made the "precomputed" tier need a
-multimodal server for its two most-called tools and put it in the path of the
-video transport bug that killed 95% of the first fast sweep. A caption-bucket
-map is what the old index backend served, and it is what a model-free rollout
-tier can afford.
+``from_scenes`` and ``from_captions`` are model-free alternatives (the
+screenplay's precomputed scene summaries, and caption buckets) kept as
+functions; no tier serves them. Note the evidence waiver on :data:`SPEC`: a scene
+summary narrates intent ("Don continues to fail to grasp the meaning behind her
+words"), which is ``read``-class evidence and is admitted here deliberately.
 """
 
 from __future__ import annotations
@@ -282,9 +277,8 @@ def cover(parts: Sequence[Tuple[float, float, str]], span: Span
     """The parts stretched to the span's ends.
 
     The model is told the parts must together cover every frame or item and
-    regularly stops short: on the 2026-09-10 regular smoke four whole-film
-    browses ended at 5,478 to 6,897 s of a 7,883 s film, so the agent read a
-    film with no ending. A browse reports what its span holds; the first part
+    regularly stops short (e.g. a whole-film browse ending at 5,478 s of a
+    7,883 s film, so the agent reads a film with no ending). A browse reports what its span holds; the first part
     starts where the span starts and the last ends where it ends.
     """
     if not parts:
@@ -303,10 +297,8 @@ def merge_to(parts: Sequence[Tuple[float, float, str]], k: int
     shortest pair first, descriptions joined.
 
     The model is asked for at most 12 parts and regularly returns 20 or 30 —
-    two frames each on a whole-film browse. Keeping the first 12 (what both
-    model realizations did until 2026-09-10) silently cut the browse to the
-    opening third of the film: the gold and fast whole-film browses stopped at
-    4,500 s of 7,883, and the regular one at frame 24 of 64. Coverage is what a
+    two frames each on a whole-film browse. Keeping the first 12 would silently
+    cut the browse to the opening third of the film. Coverage is what a
     browse is for; detail is what a narrower window buys back.
     """
     out = [tuple(p) for p in parts]
@@ -371,7 +363,7 @@ def from_scenes(lookup: Callable[[float, float], Sequence[dict]], runtime: float
     Scene bounds come from the subtitle<->script alignment, which anchors roughly a
     third to a half of scenes; the rest are interpolated. Nothing here distinguishes
     them — filtering to anchored scenes would blank out most of the film. Which
-    scenes are eligible is the caller's decision (``GOLD_TOOLS.md`` §5 rule 1), so a
+    scenes are eligible is the caller's decision, so a
     stricter policy stays a one-line change in the backend rather than a rewrite.
     """
     span = _resolve_span(args, runtime)
@@ -427,9 +419,8 @@ def from_captions(lookup: Callable[[float, float], Sequence], runtime: float,
 
 
 #: Output budget for the browse reply. Twelve parts of one or two sentences is
-#: ~1,000 tokens; the reader's default 512 cut every reply on the first regular
-#: probe (2026-09-10) at ~1,700 characters, mid-JSON, and the whole fenced,
-#: truncated blob came back as ONE segment — the agent could not zoom at all.
+#: ~1,000 tokens; the reader's default 512 cuts replies mid-JSON, and the whole
+#: fenced, truncated blob would come back as ONE segment.
 VIDEO_MAX_TOKENS = 2048
 
 _PART_RE = re.compile(
@@ -453,15 +444,14 @@ def salvage_parts(reply: str) -> list:
     return out
 
 
-# --- text realizations: a model summarises the tier's substrate (2026-09-10) ----
+# --- text realizations: a model summarises the tier's substrate --------------
 #
-# User decision: browse at gold and fast is the same operation as at regular — a
-# model reads the window and splits it into described parts — over the tier's
-# own substrate instead of frames: the 10 s captions at fast, the screenplay's
-# scene text at gold. Until now fast returned raw caption buckets (leading
-# sentences of eight captions glued together) and gold the precomputed scene
-# summaries; neither was a description of the window, and a rollout could not
-# tell a browse of the film from a browse of somebody's notes about it.
+# Browse at gold and fast is the same operation as at regular — a model reads
+# the window and splits it into described parts — over the tier's own substrate
+# instead of frames: the 10 s captions at fast, the screenplay's scene text at
+# gold. Raw caption buckets or precomputed scene summaries are not a description
+# of the window, and an agent could not tell a browse of the film from a browse
+# of somebody's notes about it.
 
 #: Items handed to the summariser per call. A whole film is ~800 captions or
 #: ~150 scenes; the spread keeps the call at a few thousand tokens and the

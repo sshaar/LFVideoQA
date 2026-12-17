@@ -7,6 +7,11 @@
 #
 # create -> submit -> poll every 5 min -> download -> process (results land in the
 # call cache; score.py replays them). Log: <batch dir>/run.log
+#
+# API key: the script below reads it from ~/.openai-keys/$KEYNAME. Either put your
+# key in such a file, or adapt that line to use an OPENAI_API_KEY you have already
+# exported. A batch belongs to the key that created it, so check/download/process
+# must use the same key.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 NAME="$1"; shift

@@ -1,4 +1,4 @@
-"""S2 — gold answer from a draft's outline (QA_DATAGEN_DESIGN §4, prompt P2).
+"""S2 — gold answer from a draft's outline (prompt P2).
 
     python -m lfvqa.dataset.qa.answer --sample 20            # answer 20 drafts
     python -m lfvqa.dataset.qa.answer --all                  # answer every draft on disk
@@ -166,8 +166,8 @@ def answer_checks(draft: dict, gold: GoldAnswer) -> List[str]:
         out.append("too_few_claims")   # counted over CORE: context is not content
     if any(not (0 <= c.outline_index < n_outline) for c in real):
         out.append("claim_without_provenance")     # P2 invented a claim
-    # Two claims sharing an outline index is deliberately ALLOWED: the pilot
-    # showed S2 splitting one compound outline claim into two atomic ones
+    # Two claims sharing an outline index is deliberately ALLOWED: S2 may
+    # split one compound outline claim into two atomic ones
     # ("the sirens were a medical emergency" + "the police were not pursuing"),
     # which is atomization, not invention — provenance still points at a real
     # outline claim, and atomic claims are what PJ can actually judge.
@@ -177,9 +177,9 @@ def answer_checks(draft: dict, gold: GoldAnswer) -> List[str]:
         out.append("unaccounted_outline_claim")    # neither kept nor dropped
     if gold.dropped and not gold.dropped_why.strip():
         out.append("drop_without_reason")
-    # Style, learned from the pilot: compounds made the judge grade half-claims
-    # (it strictly refused them — correctly), locators made a content match read
-    # as a contradiction, and screenplay capitals leaked from the roster.
+    # Style: compounds make the judge grade half-claims (it strictly refuses
+    # them — correctly), locators make a content match read as a contradiction,
+    # and screenplay capitals leak from the roster.
     import re as _re
     for c in real:
         text = c.claim
@@ -213,7 +213,7 @@ def to_record(draft: dict, gold: GoldAnswer, model: str,
         "question": draft["question"],
         "gold_answer": gold.answer,
         "answer_outline": draft.get("answer_outline", []),
-        # THE claim set (CLAIMS_METRIC_PLAN): finalized wording with provenance.
+        # THE claim set: finalized wording with provenance.
         # S3 verifies these against the belief record; S3b holds the gold to them.
         "claims": claims,
         "dropped": sorted({i for i in gold.dropped if 0 <= i < n_outline}),
@@ -225,7 +225,7 @@ def to_record(draft: dict, gold: GoldAnswer, model: str,
         "forbidden_names": draft.get("forbidden_names", []),
         "word_count": len(gold.answer.split()),
         "model": model, "effort": effort, "p2_fingerprint": P2_FINGERPRINT,
-        # Not yet run: needs the local Qwen pass2 extractor (see cycle_gate).
+        # Not run in this stage: needs the local Qwen pass2 extractor (see cycle_gate).
         "cycle_gate": None,
     }
 

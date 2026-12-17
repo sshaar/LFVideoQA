@@ -76,13 +76,13 @@ SCRIPT_MODEL = "qwen3.5-27b"
 #: backstop, and truncation is always marked in the prompt, never silent.
 SCENE_CHAR_CAP = 14_000
 EVIDENCE_CHAR_CAP = 240_000
-#: How much of the film the STORY CONTEXT block covers. "whole" (default since
-#: the 2026-09-02 hand grade, plan §9): every scene's heading + summary, 8–23k
-#: tokens, placed FIRST so all questions of a film share a cacheable prefix.
-#: "window" is the earlier ±CONTEXT_BEFORE/AFTER span, kept for comparison.
-#: Why whole: four of the five contradictions the gate missed were settled
-#: 19–55 scenes from the anchor (the venom is real; Carl never learns Stagg is
-#: fake) — a window cannot carry that, and the summaries are cheap.
+#: How much of the film the STORY CONTEXT block covers. "whole" (default): every
+#: scene's heading + summary, 8–23k tokens, placed FIRST so all questions of a
+#: film share a cacheable prefix. "window" is the ±CONTEXT_BEFORE/AFTER span,
+#: kept for comparison. Why whole: in a hand grade, four of the five
+#: contradictions the window mode missed were settled 19–55 scenes from the
+#: anchor (the venom is real; Carl never learns Stagg is fake) — a window cannot
+#: carry that, and the summaries are cheap.
 CONTEXT_MODES = ("whole", "window")
 DEFAULT_CONTEXT = "whole"
 #: Scenes shown IN FULL = anchor ±WINDOW plus what the outline cites plus the
@@ -90,7 +90,7 @@ DEFAULT_CONTEXT = "whole"
 WINDOW = 1
 #: Scenes shown as heading + pass-1 summary (STORY CONTEXT): this many before
 #: and after the anchor, and ±CONTEXT_AROUND every cited/origin scene. Measured
-#: 2026-09-02 on the live corpus: only 5 of 169 Q3 false beliefs were first
+#: on the corpus: only 5 of 169 Q3 false beliefs were first
 #: recorded inside the ±1 window and 38 more than 20 scenes earlier; 87 of 503
 #: Q2 priors inside it. The full-text window cannot carry that; ~100 tokens of
 #: summary per scene can.
@@ -209,7 +209,7 @@ def drafts_as_claims(drafts: Iterable[dict]) -> List[dict]:
 #: Retirement policies.
 #:   strict  — any core contradicted, or fewer than MIN_CLAIMS kept, or no core.
 #:   guarded — no core survives, or contradicted cores >= surviving cores.
-#:             Matches the hand grade's outcomes on 21 of 23 (§11). Default.
+#:             Matches a hand grade's outcomes on 21 of 23. Default.
 #:   lenient — no core survives.
 POLICIES = ("strict", "guarded", "lenient")
 DEFAULT_POLICY = "guarded"
@@ -663,9 +663,8 @@ def revision_lints(question: str, core_claims: List[dict], holder: Optional[str]
     # name surviving only in the ANCHOR clause does not count ("At Rhodes's
     # trailer, how does Josie's reaction change?" passed the whole-question test
     # and is about Josie): the body must name the holder or carry a pronoun for
-    # them. Skim of the 30-film run's 139 accepted replacements, 2026-09-08: 4
-    # had moved this way, 4 more named the holder in the anchor and said "she"
-    # or "his" in the body, which is fine.
+    # them. Naming the holder in the anchor and saying "she" or "his" in the
+    # body is fine.
     if holder and _mentions(original_question, holder):
         body = _question_body(question)
         if not _mentions(question, holder) or (
@@ -872,8 +871,8 @@ def salvage_record(gated: dict, gate: dict, allow_retype: bool = False
     for the NEW question (every one provisionally core; the call decides), under
     their original ids so a salvaged claim still points at the claim it was. The
     replacement must clear the same lints and the same type rule as any other
-    revision — the 30-film run's candidates were 146, of which 101 pass the
-    lints and 15 also keep their type, so without ``allow_retype`` this is a
+    revision — on a 30-film run, 146 candidates yield 101 that pass the lints
+    and 15 that also keep their type, so without ``allow_retype`` this is a
     small salvage.
     """
     sg = gated.get("script_gate") or {}
@@ -933,8 +932,7 @@ def apply_salvage(cand: dict, gate2: dict, policy: str = DEFAULT_POLICY,
         # salvage_record read the lints over ALL survivors, before anyone had
         # said which of them are core. The answer-leak lint compares the
         # question with the FIRST CORE claim, so it is read again with the
-        # roles the second call assigned (2 of the first 667 live replacements
-        # leaked their core claim this way).
+        # roles the second call assigned.
         core = [c for c in kept_claims(out) if c.get("role", "core") == "core"]
         problems = revision_lints(out["question"], core, out.get("holder"),
                                   out.get("q_type"), out.get("question_revised_from", ""))
@@ -1071,8 +1069,7 @@ def run(rows: List[dict], drafts: Dict[str, dict], args, out_dir: Optional[Path]
                 new["prose_stale"] = False
             # The gold gate runs on every live record that has no certified
             # gold: the ones this gate changed (apply_gate cleared the old
-            # verdicts) AND the ones no S3b ever reached — the wave-6 claims
-            # came out of S2 with no gold gate at all.
+            # verdicts) AND the ones no S3b ever reached.
             if (not new["retired"] and not new.get("gold_verdicts")
                     and getattr(args, "selftest", False)):
                 new.update(_selftest(new, args))

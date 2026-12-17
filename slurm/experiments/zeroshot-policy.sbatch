@@ -6,8 +6,8 @@
 #SBATCH --output=logs/zeroshot-policy.%j.out
 #
 # The zero-shot agentic arm for ANY registry policy: an untrained model driving
-# the simulation environment's tools over the v2 questions, answering the same
-# set the text arms answer.
+# the simulation environment's tools over the LF-VideoQA questions, answering the
+# same set the text arms answer.
 #
 #   sbatch --gres=gpu:nvidia_a100-sxm4-80gb:2 \
 #          slurm/experiments/zeroshot-policy.sbatch qwen3.6-35b-a3b
@@ -20,27 +20,23 @@
 # in the queue, loads tens of GB of weights, and only then dies. The guard below
 # turns that into an immediate error instead.
 #
-# Every axis except the policy is pinned to the arm already on disk
-# (env.uniform.video.qwen3.6-27b.id-cluster.vqa-index.qwen3.5-4b.b16), so two
+# Every axis except the policy is pinned (arm id
+# env.uniform.video.qwen3.6-27b.id-cluster.vqa-index.<policy>.b16), so two
 # policies differ in the policy and nothing else:
 #
 #   --vqa index          every tool reads the offline perception index; no tool
 #                        reaches a model, so the allocation serves the policy alone.
-#   --caption-model      qwen3.6-27b, identity none — the index the first result
-#                        was measured on.
-#   --identity-tier      cluster: face clustering over the film, no VLM. NOT the
-#                        broken character identifier the text arms were told to
-#                        avoid (that is the captioner's `identify` tier); it is
-#                        the only route character_presence and identify_speaker
-#                        have to a name, and dropping it would not make the arm
-#                        cleaner, it would make those two tools return nothing.
+#   --caption-model      qwen3.6-27b, identity none.
+#   --identity-tier      cluster: face clustering over the film, no VLM. It is
+#                        the route character_presence has to a name; without an
+#                        identity table that tool returns nothing. Reads
+#                        data/identity/<film>/identity.uniform.video.cluster.jsonl.
 #   budget 16, thinking off — both are in the arm id, so a change to either
 #                        lands in its own directory rather than mixing two runs.
 #
-# Known and unfixed here: poker-face has no character bank, so its identity table
-# names nobody and character_presence / identify_speaker are dead on its 76
-# questions. A data gap, not a flag — recorded so per-film numbers are read with
-# it in mind.
+# A film with no TMDB character bank gets an identity table that names nobody,
+# so character_presence returns nothing on its questions. A data gap, not a
+# flag — keep it in mind when reading per-film numbers.
 set -uo pipefail
 
 _d="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
@@ -66,13 +62,9 @@ CAPTION_MODEL="${CAPTION_MODEL:-qwen3.6-27b}"
 CONCURRENCY="${CONCURRENCY:-8}"
 RUN_NAME="${RUN_NAME:-agent-zeroshot-v2}"
 
-# The question set is the LIVE CORPUS, not a frozen file. `zeroshot` intersects it
-# with the films that have a built index, which is the five films with video, and
-# that intersection is byte-identical to the 343 every v2 arm already answered
-# (326 of them still live after the retirement pass). The predecessor script
-# defaulted to data/qa/v2-drafts/curated-343.jsonl, which the v1 retirement moved
-# out from under it — a frozen path is exactly the thing that rots, so this reads
-# the corpus the grader reads. Set QUESTIONS=<file> to override.
+# The question set is the claims dataset the grader reads. `zeroshot` intersects
+# it with the films that have a built index (the films with video). Set
+# QUESTIONS=<file> to override.
 QUESTIONS="${QUESTIONS:-}"
 Q_ARGS=()
 if [ -n "$QUESTIONS" ]; then
@@ -155,7 +147,7 @@ python -m lfvqa.cli zeroshot --dry-run \
   echo "preflight failed — nothing served, nothing spent." >&2; exit 1; }
 
 # --- serve -------------------------------------------------------------------
-# Two flags required and one deliberately ABSENT (docs/experiments-env.md):
+# Two flags required and one deliberately ABSENT:
 #
 #   --tool-call-parser qwen3_xml   Qwen3.5's and Qwen3.6's chat templates both
 #       emit calls as XML (<tool_call><function=...><parameter=...>), so `hermes`
@@ -164,9 +156,7 @@ python -m lfvqa.cli zeroshot --dry-run \
 #   NO --reasoning-parser          Worse than useless here: on a long trail the
 #       model does not close </think>, so the reasoning parser claims the whole
 #       generation — tool call included — and the turn returns empty content,
-#       empty reasoning and no tool calls. Measured: 53 completion tokens
-#       generated and all discarded, the sweep going from 15/15 answered to 0/10.
-#       agent/client.py strips think blocks itself, so the parser buys nothing.
+#       empty reasoning and no tool calls. agent/client.py strips think blocks itself, so the parser buys nothing.
 #       This is why the registry's serve_extra is not read here.
 #   --language-model-only          The agent reads tool OBSERVATIONS, never
 #       pixels: with --vqa index no tool sends an image to this endpoint. Dropping

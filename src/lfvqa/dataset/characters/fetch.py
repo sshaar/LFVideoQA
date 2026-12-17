@@ -71,8 +71,8 @@ def _find_by_title(movie: Movie) -> tuple[str, int] | tuple[None, None]:
     """Search TMDB by title and year when the catalog has no IMDb id.
 
     Some catalog rows carry no ``imdb_id`` — every TV episode entered by hand, in
-    practice — and without one this stage reported ``no_imdb`` and moved on. That
-    is a silent quality drop rather than a missing file: a film with no cast bank
+    practice — and without one this stage would report ``no_imdb`` and move on. That
+    would be a silent quality drop rather than a missing file: a film with no cast bank
     still *runs* the identify tiers, but ``identity.roster`` falls back to
     UPPERCASE screenplay speaker names and ``reference_faces`` returns nothing, so
     recognition becomes a memory test with no reference image and no actor name.
@@ -113,10 +113,9 @@ def _get_cast(media_type: str, tmdb_id: int,
 
     For an **episode**, TMDB splits credits in two and the split matters. The
     series-level ``/tv/{id}/credits`` returns only the show's regulars, and on an
-    anthology that is almost nobody: Poker Face returned exactly one person
-    (Natasha Lyonne), so its character bank named one character, every face
-    cluster in the episode had nothing to bind to, and identity was dead for that
-    film. The episode's own guests — who are most of the cast of that hour — live
+    anthology that is almost nobody: for Poker Face it returns exactly one person
+    (Natasha Lyonne), so a bank built from it names one character and every face
+    cluster in the episode has nothing to bind to. The episode's own guests — who are most of the cast of that hour — live
     in ``guest_stars`` on ``/tv/{id}/season/{s}/episode/{e}/credits``.
 
     Both are taken and combined, regulars first: a returning lead outranks a

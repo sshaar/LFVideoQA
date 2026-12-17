@@ -9,17 +9,16 @@
 # Baseline stages 1-2 as a job ARRAY: one film per task, so a corpus-sized batch
 # runs at a bounded width instead of as one long serial job.
 #
-#   FILMS_FILE=slurm/generated/preproc-2026-09-07/films.txt \
-#     sbatch --array=0-30%8 slurm/baselines/segments-array.sbatch
+#   FILMS_FILE=films.txt sbatch --array=0-30%8 slurm/baselines/segments-array.sbatch
 #
 # Why an array and not `--film a b c ...` in one job: the media stage is ffmpeg
 # over ~700 clips a film and already uses every allocated CPU, so width has to
-# come from more jobs. `%8` is the throttle — 8 tasks x 8 CPUs = 64 of the
-# node's 256, which leaves room for the captioner's data loaders beside it.
+# come from more jobs. `%8` is the throttle — 8 tasks x 8 CPUs = 64 CPUs, which
+# leaves room for other jobs on the node.
 #
-# CPU only. `-p <partition>` is baked in because /scratch — where both the source
-# video and $LFVQA_MEDIA_DIR live — is NODE-LOCAL to the compute node; this
-# stage cannot run anywhere else without staging the film first.
+# CPU only. The tasks must run where the source video and $LFVQA_MEDIA_DIR are
+# readable; if that storage is node-local, pin the array to that node with
+# `-p <partition>` (or `-w <node>`).
 set -uo pipefail
 
 _d="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"

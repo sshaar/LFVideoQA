@@ -1,13 +1,10 @@
 """An arm file holds every film; a --film run only re-answers some of them.
 
-This is the failure that has no exception attached to it. `textqa.run --film X`
-used to rewrite `answers.jsonl` with only X's records, so every other film's
-answers vanished — and when the run answered nothing at all (a dead endpoint,
-which reports per-question errors and then exits 0) the file was truncated to
+This is a failure that has no exception attached to it. If `textqa.run --film X`
+rewrote `answers.jsonl` with only X's records, every other film's answers would
+vanish — and when the run answered nothing at all (a dead endpoint, which
+reports per-question errors and then exits 0) the file would be truncated to
 zero. Both look like success in the log.
-
-Observed: a run against the wrong port destroyed 107 previously-answered
-questions and reported "0 answer(s) -> answers.jsonl".
 """
 
 from __future__ import annotations

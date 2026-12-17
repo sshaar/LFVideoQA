@@ -5,11 +5,11 @@ Qwen3.5's chat template emits calls as XML — ``<parameter=in_range>...</parame
 — and vLLM's ``qwen3_xml`` parser hands every parameter back as **text**, so a
 structured argument arrives as the *string* ``'[{"t_start": 10, "t_end": 20}]'``
 rather than as a list. Pydantic then rejects it, the router records an error step,
-and the policy is charged budget for a quirk of the parser.
+and the agent is charged budget for a quirk of the parser.
 
-Measured on the first zero-shot sweep: **48 of 61 failed calls (79%)** were this,
-a quarter of the entire tool budget. A number produced under that is not measuring
-the policy's ability to use tools; it is measuring a serialization mismatch.
+Unrepaired, this can account for most failed calls and a large share of the tool
+budget; a number produced under that is not measuring the agent's ability to use
+tools, it is measuring a serialization mismatch.
 
 So transport damage is repaired, and *only* transport damage:
 
@@ -21,9 +21,8 @@ So transport damage is repaired, and *only* transport damage:
 What is deliberately **not** repaired is anything semantic: a `transcribe` span
 over 300s, a `vqa` clip over 90s, a `character_presence` window over 120s, a name
 the cast does not contain. Those are the agent misusing a tool it was told the
-limits of, they are what the anti-collapse budget exists to enforce (CRITIQUE D2),
-and silently fixing them would train a policy that never learns the limits — and
-would make the RL reward payable for calls the deployed system would reject.
+limits of, they are what the budget exists to enforce, and silently fixing them
+would credit calls the deployed system would reject.
 
 The repaired args are what the trail records, because they are what actually ran.
 """

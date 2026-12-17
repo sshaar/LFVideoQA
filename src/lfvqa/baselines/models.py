@@ -129,8 +129,8 @@ class ModelSpec:
     notes: str = ""
 
 
-#: Verified against the HF model card and the installed vLLM (0.17.0) on
-#: 2026-07-28. `Qwen3_5ForConditionalGeneration` is in vLLM's supported archs and
+#: Verified against the HF model card and vLLM 0.17.0.
+#: `Qwen3_5ForConditionalGeneration` is in vLLM's supported archs and
 #: carries the video path (`video_grid_thw`), and both Qwen3.6 checkpoints ship a
 #: `Qwen3VLVideoProcessor` — so `--mode video` is real, not aspirational.
 REGISTRY: Dict[str, ModelSpec] = {
@@ -218,20 +218,18 @@ REGISTRY: Dict[str, ModelSpec] = {
     ),
 
     # ---- other families ---------------------------------------------------- #
-    # Verified 2026-07-29 against the HF API and the INSTALLED vLLM (0.17.0):
+    # Verified against the HF API and vLLM 0.17.0:
     # every `hf_id` below resolves, and every architecture is in
     # `ModelRegistry.get_supported_archs()`. `video=True` is not taken from the
     # model card — it means vLLM's own module for that architecture registers a
     # video modality, which is what decides whether `--mode video` sends
     # something the server actually consumes.
     #
-    # Still absent, still deliberately: openbmb/MiniCPM-V-4.6
+    # Deliberately absent: openbmb/MiniCPM-V-4.6
     # (`MiniCPMV4_6ForConditionalGeneration`) and DAMO's VideoLLaMA3 are in
-    # NEITHER installed vLLM. Adding them would buy a readable failure at call
-    # 4,000 instead of at startup, which is the opposite of what this registry
-    # is for.
-    #
-    # Gemma 4 used to be on that list and no longer is — see the block below.
+    # neither supported vLLM version. Adding them would trade a readable failure
+    # at startup for one at call 4,000, which is the opposite of what this
+    # registry is for.
 
     "qwen3-vl-32b": ModelSpec(
         hf_id="Qwen/Qwen3-VL-32B-Instruct",
@@ -361,10 +359,9 @@ REGISTRY: Dict[str, ModelSpec] = {
     ),
 
     # ---- Gemma 4 (needs the vllm019 env) ----------------------------------- #
-    # Added 2026-09-08, verified against each checkpoint's config.json and vLLM
-    # 0.19.1's `gemma4_mm.py`. Every one of these carries conda_env="vllm019";
-    # see that field's note for why, and slurm/setup_vllm_gemma4.sh for the
-    # driver arithmetic that pins the env to vLLM 0.19.1.
+    # Verified against each checkpoint's config.json and vLLM 0.19.1's
+    # `gemma4_mm.py`. Every one of these carries conda_env="vllm019"; see that
+    # field's note for why.
     #
     # Facts that hold for all three, so they are not repeated in each note:
     #
@@ -477,14 +474,13 @@ REGISTRY: Dict[str, ModelSpec] = {
 }
 
 
-#: What `caption` uses when you do not say. The user asked for Qwen3.6.
+#: What `caption` uses when you do not say.
 DEFAULT_CAPTIONER = "qwen3.6-27b"
 
 #: Hosted answering model for the text-QA stage (goes through the Batch API).
 #: luna is the gpt-5.6 mini-class: 2M TPM / 20M TPD against terra's 500k/900k, so
 #: a corpus-scale run is not rate-paced. (There is no "gpt-5.6-micro"; luna is the
-#: small one in that family.) Note its E2 judge-validation failure was as a JUDGE
-#: — untested as a generator, which is part of what this arm measures.
+#: small one in that family.)
 DEFAULT_OPENAI_ANSWERER = "gpt-5.6-luna"
 
 #: Open-source answering model, for the same questions without a hosted model.
@@ -580,14 +576,14 @@ def context_window(model_id: str) -> int:
     window the model is actually *served* with — and a request is rejected
     against the served window, not the advertised one. Reading ``context`` alone
     is not a conservative error, it is the dangerous direction: Qwen3.6-27B
-    advertises 256k and this repo serves it at 65536, so the answer stage
-    labelled a 92k-token transcript "full", sent it in one call, and collected a
+    advertises 256k and this repo serves it at 65536, so reading ``context``
+    would label a 92k-token transcript "full", send it in one call, and collect a
     400 per question:
 
         You passed 64513 input tokens ... the model's context length is only
         65536 tokens, resulting in a maximum input length of 64512
 
-    Those answers were dropped, and an arm short by two films is indistinguishable
+    Those answers are dropped, and an arm short by two films is indistinguishable
     on disk from a lane that was interrupted. The whole point of planning the
     context is to choose between one call and map-reduce; planning it against a
     window nobody is serving makes that choice on bad information.

@@ -18,9 +18,9 @@ from typing import Any, Dict, List, Optional
 #: LFVQA_MAIN_MODEL; the agent normally talks to whatever the vLLM server serves.
 DEFAULT_MODEL = "Qwen/Qwen3.5-4B"
 
-try:                                  # repo root is on sys.path under qagen (S4)
+try:
     from lfvqa.common.telemetry import record_usage
-except ImportError:                   # dvu used standalone — telemetry is optional
+except ImportError:                   # telemetry is optional
     def record_usage(*_args, **_kwargs) -> None:  # type: ignore[misc]
         return None
 
@@ -56,14 +56,15 @@ class GenerationParams:
         They reject every knob below: ``top_k``/``chat_template_kwargs`` are vLLM
         extensions, ``temperature``/``top_p``/``presence_penalty`` must stay at their
         defaults, and the token cap is ``max_completion_tokens``, not ``max_tokens``.
-        Sending any of them is a 400, so the profile sends none. Used by the S4
-        privileged teacher, which runs this exact loop against api.openai.com.
+        Sending any of them is a 400, so the profile sends none. Used by hosted
+        trace generation (``lfvqa qa.trace``), which runs this exact loop
+        against api.openai.com.
 
         ``reasoning_effort`` is the one knob these models *do* take, and it is the
         only thing that moves reasoning-token count — which bills at the output
-        rate and dominates S4. It reads ``LFVQA_MAIN_EFFORT`` so a cost comparison
-        can sweep it without threading a parameter through the loop; unset means
-        send nothing, preserving the behaviour of every run so far."""
+        rate and dominates hosted cost. It reads ``LFVQA_MAIN_EFFORT`` so a cost
+        comparison can sweep it without threading a parameter through the loop;
+        unset means send nothing."""
         return cls(max_tokens=None, temperature=None, top_p=None, top_k=None,
                    presence_penalty=None, enable_thinking=None,
                    reasoning_effort=os.environ.get("LFVQA_MAIN_EFFORT") or None)
@@ -74,7 +75,7 @@ class GenerationParams:
         """A profile the endpoint will actually accept.
 
         Whether the vLLM knobs are legal is a property of *where the request goes*, not
-        of the caller: the same tier0 vqa reader is pointed at a self-hosted Qwen in a
+        of the caller: the same vqa reader can be pointed at a self-hosted Qwen in a
         GPU run and at OpenAI on a CPU-only box. Dispatching on the URL keeps that a
         deployment detail instead of a decision every call site has to thread through.
         """
@@ -98,10 +99,9 @@ class ChatResult:
     reasoning: str = ""
     tool_calls: List[Dict[str, Any]] = field(default_factory=list)
     #: Why the server stopped ("stop", "length", "tool_calls") and how much it
-    #: wrote. The one record of an EMPTY turn: a rollout that ends with no call
+    #: wrote. The one record of an EMPTY turn: an episode that ends with no call
     #: and no content is otherwise indistinguishable from one the model never
-    #: answered (three of 26 on the 2026-09-10 gold smoke, 2 s each, nothing on
-    #: the trail to say why).
+    #: answered, with nothing on the trail to say why.
     finish_reason: str = ""
     completion_tokens: int = 0
     raw: Any = None
@@ -119,7 +119,7 @@ class MainModel:
         api_key: Optional[str] = None,
         params: Optional[GenerationParams] = None,
     ) -> None:
-        from openai import OpenAI  # lazy: keeps data/train/schema imports openai-free
+        from openai import OpenAI  # lazy: keeps data/schema imports openai-free
 
         self.model = model or os.environ.get("LFVQA_MAIN_MODEL", DEFAULT_MODEL)
         self.base_url = base_url or os.environ.get("LFVQA_MAIN_BASE_URL", "http://localhost:8000/v1")
@@ -131,8 +131,7 @@ class MainModel:
     def use_responses(self) -> bool:
         """Hosted OpenAI goes through /v1/responses; local vLLM stays on chat.
 
-        Not a preference — a requirement. As of 2026-07 the hosted reasoning
-        models reject function tools on /v1/chat/completions outright
+        Not a preference — a requirement. The hosted reasoning models reject function tools on /v1/chat/completions outright
         ("Function tools with reasoning_effort are not supported"), and the
         gpt-5.6 family always carries implicit reasoning effort, so every
         tool-calling turn 400s there. /v1/responses accepts tools + effort.
@@ -233,9 +232,8 @@ class MainModel:
             content=msg.content or "",
             # vLLM has renamed the channel: this 0.17 returns it as ``reasoning``,
             # older builds as ``reasoning_content``. Reading only the old name
-            # meant a server running --reasoning-parser handed back its
-            # reasoning and the loop recorded "" (measured 2026-09-09: 167
-            # chars in `reasoning`, nothing in `reasoning_content`).
+            # would mean a server running --reasoning-parser hands back its
+            # reasoning and the loop records "".
             reasoning=(getattr(msg, "reasoning", None)
                        or getattr(msg, "reasoning_content", None) or ""),
             tool_calls=tool_calls,

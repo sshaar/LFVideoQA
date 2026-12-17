@@ -80,7 +80,7 @@ def record_usage(stage: str, model: str, usage: object, **meta) -> None:
     """Append one usage line. Never raises — telemetry must not break a run.
 
     ``stage`` is a free-form label used to group the report (e.g. ``qagen-s1``,
-    ``dvu-agent``). Extra keyword args are stored alongside for slicing.
+    ``agent``). Extra keyword args are stored alongside for slicing.
     """
     path = usage_log_path()
     if path is None or usage is None:

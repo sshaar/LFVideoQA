@@ -105,7 +105,7 @@ class TestVerifyResult:
                              result(movie_name="Sinners", year=2024)).ok
 
     def test_episode_requires_matching_season_and_episode(self):
-        # nobody-wants-this-101-pilot was satisfied by S01E04 under the old code.
+        # A series' pilot (S01E01) must not be satisfied by S01E04.
         v = verify_result(episode(title="nobody wants this", season=1, ep=1),
                           result(feature_type="Episode", season=1, ep=4,
                                  parent_title="Nobody Wants This"))

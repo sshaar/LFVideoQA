@@ -13,7 +13,7 @@ words of hedging, an arm that silently replayed another arm's cache. This report
 those in seconds for nothing, so the judge is spent on arms worth judging.
 
 **It ranks vocabulary, not correctness, and the difference is not academic.** A
-measured example from the v2 agent arm: asked what John Bosco makes of Monk's
+measured example from an agent arm: asked what John Bosco makes of Monk's
 attitude, it found the right scene, named both characters, quoted the right
 subtitles, and concluded he thought the title "would be a mistake" — when the gold
 is that he took Monk's pride at face value. Every content word matched; the
@@ -32,7 +32,7 @@ What it measures
 ROUGE-1/2/L, a stemmed content-token F1 and chrF against the gold PROSE; ROUGE-1
 recall, a per-claim best-sentence ROUGE-L and thresholded coverage against the
 CORE CLAIMS. All of it is :mod:`lfvqa.dataset.qa.textsim`, which is also what
-``lfvqa qa.claims --grade`` now records beside every judge verdict — so these
+``lfvqa qa.claims --grade`` records beside every judge verdict — so these
 columns and the ones printed under the paid metric are the same numbers, not two
 implementations that agree until one is edited.
 
@@ -40,8 +40,7 @@ The denominator is the metric's own
 -----------------------------------
 Core claims come from :func:`lfvqa.dataset.qa.claims.core_ids` rather than from a
 ``role == "core"`` filter written here. They are not the same set: ``role`` alone
-also picks up ``not_entailed`` claims the judge never grades (992 against the
-metric's 953 on the v2 corpus), and every free number would then sit below the
+also picks up ``not_entailed`` claims the judge never grades, and every free number would then sit below the
 paid one for a reason that has nothing to do with the answer.
 """
 
@@ -63,14 +62,14 @@ from lfvqa.dataset.qa import textsim
 # Re-exported, not redefined: the measures live in ``qa.textsim`` so that this
 # table and the judged report in ``qa.claims`` compute them with one piece of
 # code. Imported by name here because callers and tests address them as
-# ``lexical.rouge_n`` and have since before textsim existed.
+# ``lexical.rouge_n``.
 from lfvqa.dataset.qa.textsim import (THRESHOLDS, chrf, claim_coverage,  # noqa: F401
                                     claim_rouge_l, content_tokens, rouge_l,
                                     rouge_n, token_f1)
 
 log = get_logger(__name__)
 
-#: Default claim set. The v2 corpus is the one with a claims metric at all.
+#: Default claim set.
 DEFAULT_CLAIMS = paths.CLAIMS_DIR / "claims.jsonl"
 
 #: Declining to answer. Deliberately a different (blunter) regex from
@@ -243,8 +242,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     print_table(rows)
     # The corpus's own totals, not the first arm's. Those two diverge whenever an
-    # arm answered a subset of the corpus — which is now the normal case, since
-    # the arms were run on one build wave and the corpus has since grown. Printing
+    # arm answered a subset of the corpus. Printing
     # an arm's claim count beside the corpus's question count reads as one figure
     # about one thing and is a figure about two.
     total = sum(len(core) for core, _ in corpus.values())

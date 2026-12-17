@@ -2,7 +2,7 @@
 # Launch a vLLM OpenAI-compatible server on the local node.
 #
 # Usage:
-#   ./start_server.sh [MODEL]
+#   ./vllm_2gpu.sh [MODEL]
 #
 # For Qwen3.5 models, per-variant presets (TP, dtype, quantization, max-model-len)
 # are auto-selected for 2× A100 80GB. Any env override below wins over a preset.
@@ -28,7 +28,7 @@
 #   --language-model-only      (skip vision encoder — text-only)
 #   --quantization moe_wna16   (all GPTQ-Int4 variants, dense or MoE)
 # To enable tool calling, add via EXTRA_ARGS:
-#   EXTRA_ARGS="--enable-auto-tool-choice --tool-call-parser qwen3_coder"
+#   EXTRA_ARGS="--enable-auto-tool-choice --tool-call-parser qwen3_xml"
 #
 # All HuggingFace / vLLM caches live under ${LFVQA_SCRATCH:-/scratch/$USER}/.
 
@@ -240,9 +240,7 @@ ARGS=(
 # The flags that turn ~70 questions about one film from ~70 two-hour prefills
 # into one. Driven by what the CALLER asked for, not by a model-name preset: the
 # full-film baseline needs these for every video-capable checkpoint it serves,
-# and a preset list is always one model behind. (Qwen3.6-35B-A3B matched no
-# pattern here at all until it was added above, which would have started it with
-# no prefix cache and no file:// media path — the reel would simply be refused.)
+# and a preset list is always one model behind.
 #
 #   --allowed-local-media-path  accept file:// reels, so a 2h video is not
 #                               base64'd into every request body

@@ -156,8 +156,8 @@ def gold_index(src: Optional[Path] = None
     """key -> (gold answer, core claim texts) for every question in ``src``.
 
     ``src`` overrides the file. It has to, because this is the one lookup here
-    that reads the DATASET rather than the arm, and an arm answering the v2 set
-    has no gold in the v1 corpus: every key misses, the join comes back empty,
+    that reads the DATASET rather than the arm, and an arm answering one
+    question set has no gold in another: every key misses, the join comes back empty,
     and the report prints "0.0 words vs 0.0 gold" — a dead lookup that reads
     exactly like a real measurement of nothing. Any JSONL with film_id/question/
     gold_answer works; a claims.jsonl additionally carries the claim sets, and
@@ -281,8 +281,8 @@ def similarity_block(answers: Sequence[AgentAnswer],
 #: How to tell whether a tool call came back with anything. A call that succeeds
 #: and returns nothing is not an error — the router records no error and the
 #: budget is spent all the same — so it is invisible in every error count, and a
-#: tool that silently yields nothing looks exactly like a policy that chose not to
-#: use it.
+#: tool that silently yields nothing looks exactly like an agent that chose not
+#: to use it.
 _YIELD = {
     "browse_timeline": lambda o: bool(o.get("segments")),
     "find_clips": lambda o: bool(o.get("results")),
@@ -463,11 +463,10 @@ def discover_arms() -> List[Path]:
 
 
 def configure_judge(base_url: Optional[str], model: str, answers: Sequence[AgentAnswer]) -> None:
-    """Point the grader at the judge, and refuse a judge that is the policy.
+    """Point the grader at the judge, and refuse a judge that is the agent model.
 
-    RL against a judge the policy can influence is not learning, it is a feedback
-    loop that reports success throughout. The same argument applies to a zero-shot
-    number: a policy graded by a copy of itself measures self-agreement. The check
+    An agent model graded by a copy of itself measures self-agreement, not
+    quality. The check
     is here rather than in the caller because forgetting it looks fine in a log.
     """
     policies = {a.policy_model for a in answers if a.policy_model}

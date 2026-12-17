@@ -1,4 +1,4 @@
-"""Readers for the three Tier-0 source assets.
+"""Readers for the three alignment-index source assets.
 
 All three are gitignored (``*.json``) but present on disk for 116 films that have
 subtitles + parsed script + belief pass-1:
@@ -24,7 +24,7 @@ from lfvqa.paths import (BELIEFS_DIR, DEFAULT_ASSET_MODEL, SCRIPTS_DIR,
 
 
 class MissingAsset(FileNotFoundError):
-    """A film lacks an asset Tier-0 requires."""
+    """A film lacks an asset the alignment index requires."""
 
 
 @dataclass
@@ -147,7 +147,7 @@ def load_roster_aliases(film_id: str, model: str = DEFAULT_ASSET_MODEL) -> Dict[
 
 
 def available_films(model: str = DEFAULT_ASSET_MODEL) -> List[str]:
-    """Films with subtitles AND a parsed screenplay — the Tier-0 buildable set (116)."""
+    """Films with subtitles AND a parsed screenplay — the buildable set (116)."""
     if not SUBTITLES_DIR.is_dir():
         return []
     out = []

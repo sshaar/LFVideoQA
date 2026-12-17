@@ -1,10 +1,8 @@
-"""Shared test setup: expose the v2-inventory fixture.
+"""Shared test setup: expose the current-inventory fixture.
 
-The shipped ``sinners-2025_qa_examples.json`` is the F1-fabricated data written in
-the *retired* 9-tool inventory; it is regenerated against real Tier-0 tools in
-REFACTOR_PLAN Phase 3. Until then the schema/convert tests exercise the
-interoperability invariant against a small hand-authored fixture in the current
-Decision-8 inventory (``tests/fixtures/qa_v2/``)."""
+The schema/convert tests exercise the dataset <-> agent interoperability
+guarantee against a small hand-authored fixture written in the current tool
+inventory (``tests/fixtures/qa_v2/``)."""
 from pathlib import Path
 
 import pytest

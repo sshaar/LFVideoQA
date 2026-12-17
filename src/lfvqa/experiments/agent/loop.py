@@ -8,15 +8,14 @@ to history. The loop ends on a final answer or when the tool-call budget is spen
 This is one **driver** of :class:`~lfvqa.experiments.env.VideoQAEnv`, not a second
 implementation of it: the environment owns the film, the budget, the browse limit,
 the trail and the stop reason, and this module owns only the question of who
-produces the next action — here, a chat model over HTTP. The RL rollout worker is
-a different driver of the same environment, which is what keeps the two from
-drifting on the details that decide a number.
+produces the next action — here, a chat model over HTTP. Any other driver uses the
+same environment, which is what keeps them from drifting on the details that
+decide a number.
 
 Budget accounting is per *executed tool call*, enforced across multi-call turns
-(CRITIQUE D5): even if a turn proposes several calls, the environment stops the
-moment the budget is exhausted. The system prompt asks for one call per turn
-(simpler GRPO credit assignment), but the loop tolerates more and budgets them
-uniformly.
+even if a turn proposes several calls, the environment stops the moment the
+budget is exhausted. The system prompt asks for one call per turn, but the loop
+tolerates more and budgets them uniformly.
 """
 
 from __future__ import annotations
@@ -53,15 +52,15 @@ class VideoAgent:
 
     def run(self, film_id: str, question: str, example_id: str = "",
             system_appendix: str = "") -> Rollout:
-        """Run one rollout. ``system_appendix`` is appended to the system prompt.
+        """Run one episode. ``system_appendix`` is appended to the system prompt.
 
-        Only the S4 privileged teacher passes it (QA_DATAGEN_DESIGN §4, prompt P3):
-        the teacher is told *where* the evidence lives so its trail finds the film's
-        real moments instead of wandering. It is a run-time argument rather than
-        construction state because the appendix is per-question, and because a
-        student rollout must be able to reach this loop with no way to receive one.
-        Everything else — prompt, tools, budget — is identical for both, which is
-        the point: the trail has to be one a student could have produced.
+        Only privileged trace generation passes it: that run is told *where* the
+        evidence lives so its trail finds the film's real moments instead of
+        wandering. It is a run-time argument rather than construction state
+        because the appendix is per-question, and because a standard episode
+        must be able to reach this loop with no way to receive one. Everything
+        else — prompt, tools, budget — is identical for both, so the trail is
+        one a standard episode could have produced.
         """
         env = self.env
         task = EnvTask(example_id=example_id or f"{film_id}_run", film_id=film_id,
@@ -78,10 +77,10 @@ class VideoAgent:
                 break
 
             # Budget spent: take the tools away and ask for the answer. Leaving
-            # them in place is what produced 0/4 answered on the first real sweep —
-            # the policy kept hunting, ran out, and the episode ended silent,
-            # scoring zero on evidence it had already gathered. With no schemas the
-            # model has nothing to call, and the BUDGET line already reads 0.
+            # them in place lets the model keep hunting until the episode ends
+            # silent, scoring zero on evidence it had already gathered. With no
+            # schemas the model has nothing to call, and the BUDGET line already
+            # reads 0.
             if env.must_answer:
                 forced = True
                 turn = self.client.final_answer(start.system, film_id, question,
@@ -114,7 +113,7 @@ class VideoAgent:
                 break
             if not turn.calls:
                 # No tool call and no content: a reasoning-only or empty turn. Do
-                # not surface raw reasoning as the answer (D6) — stop cleanly,
+                # not surface raw reasoning as the answer — stop cleanly,
                 # but record WHAT came back: finish_reason, token count and the
                 # raw content, so an empty turn is diagnosable from the trail.
                 env.close("no_answer", note=turn.empty_turn_note())

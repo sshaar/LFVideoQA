@@ -9,15 +9,15 @@
 #
 # Serve the captioner VLM. Default Qwen/Qwen3.6-27B, which is video-capable —
 # that is what makes `lfvqa caption --mode video` possible rather than sampling
-# stills. Not in the local HF cache, so the FIRST run downloads ~55GB.
+# stills. The first run downloads ~55GB of weights.
 #
 #   sbatch slurm/serve/caption-vlm.sbatch
 #   MODEL=Qwen/Qwen3.6-27B-FP8 sbatch slurm/serve/caption-vlm.sbatch
 #   # then, from the login node:
 #   export VLLM_BASE_URL=http://<node>:8857/v1 VLLM_API_KEY=EMPTY
 #
-# Port 8857: not 8854 (belief server), 8855 (qagen teacher) or 8856 (judge), so
-# the captioner can run alongside any of them.
+# Port 8857: not 8854 (belief server) or 8856 (judge), so the captioner can run
+# alongside either.
 #
 # NO --language-model-only here. That flag drops the vision tower, and the
 # server would then accept every request and silently ignore the video.
@@ -43,6 +43,6 @@ exec vllm serve "$MODEL" \
   --reasoning-parser qwen3 \
   --allowed-local-media-path ${LFVQA_DATA_ROOT:-$PWD/data}/media \
   --enforce-eager -O0
-# --allowed-local-media-path lets a future run pass file:// URLs instead of
-# base64, which for tens of thousands of clips is a large saving in request size.
-# -O0 because vllm017's triton is broken on this box (see slurm/serve/README.md).
+# --allowed-local-media-path lets a client pass file:// URLs instead of base64,
+# which for tens of thousands of clips is a large saving in request size.
+# -O0 disables compilation; drop it if your vLLM's triton build works.

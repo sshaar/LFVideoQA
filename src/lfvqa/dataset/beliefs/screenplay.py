@@ -35,7 +35,7 @@ def load_screenplay_json(filepath: str) -> dict:
 
 def screenplay_title(screenplay_data: dict) -> str:
     """The film's stable id. Step-2 output uses `script_id`; `script_name` is a
-    legacy fallback."""
+    fallback."""
     return (screenplay_data.get("script_id")
             or screenplay_data.get("script_name")
             or "Unknown Film")
@@ -80,7 +80,7 @@ def bounded_target_set(character_id: str, roster: list[str],
                        carried: set[str]) -> list[str]:
     """Targets c may form meta-beliefs about THIS scene — bounds Pass 2b fan-out.
 
-    Replaces the old "every other character" target set. Union of:
+    Union of:
       - ``carried``     — d's c already models (so c can UPDATE them, including
         realizing via ``d_absence`` that an absent d is now out of the loop),
       - ``scene_present`` — co-present this scene (witnessing / told / behavior),

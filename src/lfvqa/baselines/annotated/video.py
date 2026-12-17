@@ -1,8 +1,8 @@
 """Probing, rotation and decoding — the parts of PyAV this method needs.
 
 Kept apart from the stage because all three are properties of the *container*
-rather than of the method, and because each of them has a wrong-looking obvious
-alternative that this project has already paid for once.
+rather than of the method, and because each of them has an obvious alternative
+that is subtly wrong.
 """
 
 from __future__ import annotations

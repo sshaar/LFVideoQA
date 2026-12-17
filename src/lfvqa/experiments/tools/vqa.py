@@ -9,30 +9,26 @@ answer something nobody anticipated about a specific span of the picture. Use
 it after narrowing the window; the survey tools exist so its span never needs
 to be wide.
 
-**Realizations (2026-08-31 granularity redesign).**
+**Realizations.**
 
 ``from_scene`` (gold) — an LLM reads the containing scene's script text and
-answers ONLY from it, refusal-first. The text is the same **unattributed**
-assembly ``transcribe`` gold returns (one ``scene_text``, speaker labels
-stripped — user decision), so the reader cannot attribute a line the agent
-never earned. The prompt carries the ``GOLD_TOOLS.md`` D2 surface guard: answer
+answers ONLY from it, refusal-first. The text is an **unattributed** assembly
+(one ``scene_text``, speaker labels stripped), so the reader cannot attribute a
+line the agent never established. The prompt carries a surface guard: answer
 from what a viewer could see or hear; screenplay direction that narrates a mind
 ("Don isn't following this at all") is the annotation talking, and repeating it
-would answer a theory-of-mind question with a tool call. (D2's offline
-direction-line classifier remains future work; this prompt is the shipped
-guard.)
+would answer a theory-of-mind question with a tool call.
 
 ``from_video`` (regular) — the tool VLM over the cut clip, up to
 :data:`MAX_FRAMES` frames at <= :data:`MAX_FPS` fps, clip cached on scratch and
-shared across rollouts. Frames only: no served Qwen3.5/3.6 checkpoint has an
+shared across episodes. Frames only: no served Qwen3.5/3.6 checkpoint has an
 audio tower.
 
-``from_captions_qa`` (fast, 2026-09-10, user decision) — the tool model answers
-the question from the span's precomputed 10s captions, refusal-first: text QA
-over the captions, the way gold is text QA over the script. A text call, so a
-fast server stays language-model-only. (``from_captions``, which returned the
-captions themselves with no model in the loop, was the fast realization from
-2026-09-09 to 2026-09-10 and is kept as a function only.)
+``from_captions_qa`` (fast) — the tool model answers the question from the
+span's precomputed 10s captions, refusal-first: text QA over the captions, the
+way gold is text QA over the script. A text call, so a fast server stays
+language-model-only. (``from_captions``, which returns the captions themselves
+with no model in the loop, is kept as a function only.)
 """
 
 from __future__ import annotations
@@ -57,7 +53,7 @@ MAX_FRAMES = 128
 #: Answer budget, in chars (the spec's text cap).
 MAX_ANSWER_CHARS = 1200
 
-#: Scene text handed to the gold reader. Matches the old tier0 reader's budget.
+#: Scene text handed to the gold reader, in chars.
 MAX_SCENE_CHARS = 6000
 
 
@@ -176,7 +172,7 @@ CAPTIONS_SYSTEM = (
 
 def from_captions_qa(ask_text: Callable[..., str], captions_in: Callable,
                      runtime: float, args: VqaArgs) -> Dict[str, Any]:
-    """Fast (2026-09-10, user decision): text QA over the span's 10 s captions.
+    """Fast: text QA over the span's 10 s captions.
 
     The captions are listed with their seconds and the tool model answers the
     question from them, refusal-first, exactly as the gold reader answers from
@@ -197,9 +193,8 @@ def from_captions_qa(ask_text: Callable[..., str], captions_in: Callable,
 def scene_text(scene: dict, events: Sequence[dict]) -> str:
     """One scene as prose: heading, then events in script order.
 
-    Dialogue is rendered unattributed — ``- "line"`` — per the 2026-08-31
-    decision; direction lines pass through verbatim. Lived in ``transcribe``
-    while that tool read scenes; it is the gold reader's context now.
+    Dialogue is rendered unattributed — ``- "line"``; direction lines pass
+    through verbatim. This is the gold reader's context.
     """
     lines = [str(scene.get("heading") or scene.get("location") or "").strip()]
     for e in events:

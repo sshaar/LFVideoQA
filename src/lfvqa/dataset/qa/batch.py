@@ -440,7 +440,7 @@ def collect_scriptgate(args) -> None:
 
 
 def collect_summarygate(args) -> None:
-    """Experiment B: chunks of claims against the whole film in summaries
+    """Summary gate: chunks of claims against the whole film in summaries
     (lfvqa.dataset.qa.summarygate). One call per (film, chunk); --chunk must match
     the replay's."""
     from lfvqa.dataset.qa import scriptgate as sg
@@ -504,8 +504,8 @@ def prompt_cache_key_for(stage: str, cache_key: str) -> str:
 
     OpenAI's prompt cache only serves a prefix from the backend that built it,
     and the hint decides the backend. One hint per stage puts every film on the
-    same machine and the film-sized STORY CONTEXT prefixes evict each other:
-    the 30-film run cached 0%, bucket B 24%. For the script gate the prefix is
+    same machine and the film-sized STORY CONTEXT prefixes evict each other.
+    For the script gate the prefix is
     per film, so the hint is per film too."""
     if stage in ("scriptgate", "summarygate", "fgrade", "fgradepack"):
         parts = cache_key.split(":[")
@@ -545,8 +545,7 @@ def cmd_create(args) -> int:
     requests, manifest = [], []
     for cache_key, parts in collected.items():
         # The namespace is part of the identity: the same question collected
-        # under two models (a terra pilot and a sol comparison, 2026-09-02)
-        # shares a cache key and must not share a custom_id, or the second
+        # under two models shares a cache key and must not share a custom_id, or the second
         # batch's result silently overwrites the first at process time.
         custom_id = hashlib.sha1(
             f"{parts['namespace_model']}|{cache_key}".encode()).hexdigest()[:24]
@@ -571,8 +570,8 @@ def cmd_create(args) -> int:
 
     limits = get_model_rate_limits(args.model)
     # File size bounds how many same-prefix requests travel together. The
-    # default comes from the (stale, Tier-1) rate table; Tier 5 (2026-09-09)
-    # allows files an order of magnitude larger — pass --max-file-tokens.
+    # default comes from the conservative rate table; higher API usage tiers
+    # allow much larger files — pass --max-file-tokens.
     files = write_batch_files(
         requests, input_dir / f"qagen-{args.stage}-{timestamp}.jsonl",
         max_tokens=args.max_file_tokens or int(limits["tpm"] * 0.8))
@@ -582,9 +581,9 @@ def cmd_create(args) -> int:
     if args.no_submit:
         print("--no-submit: files written, nothing submitted")
         return 0
-    # MODEL_RATE_LIMITS understates the account ~44x (tpd 900k vs 40M TPM live,
-    # checked 2026-08-28), so the limiter drip-feeds two files a day. Bypass it
-    # on request and let a real 429 from the API be the signal.
+    # MODEL_RATE_LIMITS can understate an account's real limits by a wide margin,
+    # so the limiter may drip-feed only a few files a day. Bypass it on request
+    # and let a real 429 from the API be the signal.
     limiter = (None if args.no_rate_limit
                else RateLimiter(tpm=limits["tpm"], tpd=limits["tpd"]))
     for fp in files:
@@ -767,7 +766,7 @@ def cmd_process(args) -> int:
 
     out_dir = args.batch_dir / "output-files"
     # (custom_id, manifest entry) pairs, resolved per output file so that two
-    # creates sharing a custom_id (pre-fix batches) each map to their own entry.
+    # creates sharing a custom_id each map to their own entry.
     resolved: List[tuple] = []
     for fp in sorted(out_dir.glob("batch-*.jsonl")):
         batch_id = fp.stem[len("batch-"):]
@@ -802,11 +801,9 @@ def cmd_process(args) -> int:
     set_active_model(None)
 
     # Read back what we just wrote. `save_to_cache` raising is not the only way a
-    # write can fail to stick: CACHE_DIR lives on node-local scratch, and on
-    # 2026-08-18 a remount mid-run swapped the filesystem out from under a
-    # completed process run — it reported "734 result(s) written" while only 95
-    # were readable afterwards, and the next stage silently re-billed the rest.
-    # A count of save calls is not evidence the cache holds them; a read is.
+    # write can fail to stick: CACHE_DIR lives on node-local scratch, and a
+    # remount mid-run can swap the filesystem out from under a process run, so
+    # the next stage silently re-bills the lost results. A count of save calls is not evidence the cache holds them; a read is.
     from lfvqa.common.cache import get_cached_response
     for stage in sorted(counts):
         present = 0

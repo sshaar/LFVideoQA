@@ -1,4 +1,4 @@
-"""Uniform observation size caps (CRITIQUE D2).
+"""Uniform observation size caps.
 
 Every realization's observation passes through :func:`apply_obs_caps` at the tool
 client, so caps are enforced *once, uniformly*, regardless of which granularity

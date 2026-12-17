@@ -34,7 +34,7 @@ def cache_key_for_scene(script_id: str, scene_number: int) -> str:
 
 
 def cache_key_for_character(script_id: str, name: str) -> str:
-    # Same key shape as the legacy resolver, so caches carry over.
+    # Same key shape as the resolver's, so caches are shared.
     return f"[{script_id}]:[Character Description]:{name}"
 
 

@@ -6,7 +6,7 @@
 
 Writes one JSONL per film to ``output/packs/<film_id>.jsonl`` (gitignored — packs are
 regenerable and large). Films come from the gate report unless ``--film`` is given, so
-a film that failed §6-A cannot silently supply packs.
+a film that failed the integrity gate cannot silently supply packs.
 
 Sampling is seeded and the basis order is deterministic, so the same arguments give
 the same packs. That matters downstream: a gold answer cites a pack, and a pack that

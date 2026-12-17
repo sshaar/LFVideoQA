@@ -2,8 +2,8 @@
 # Dispatcher: launch the local vLLM OpenAI-compatible server sized for 1 or 2 GPUs.
 #
 # Usage:
-#   ./start_server.sh [MODEL]            # 2 GPUs (default)
-#   GPUS=1 ./start_server.sh [MODEL]     # 1 GPU
+#   slurm/serve/vllm.sh [MODEL]            # 2 GPUs (default)
+#   GPUS=1 slurm/serve/vllm.sh [MODEL]     # 1 GPU
 #
 # All positional args and env overrides (MODEL, PORT, TP_SIZE, MAX_MODEL_LEN,
 # DTYPE, QUANT, CUDA_VISIBLE_DEVICES, EXTRA_ARGS, ...) are forwarded to the

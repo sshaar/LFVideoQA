@@ -7,17 +7,16 @@
 #SBATCH --output=logs/asr-vllm.%j.out
 #SBATCH --requeue
 #
-# Serve the ASR model behind Tier-1's transcribe / subtitle_search.
+# Serve the ASR model behind the agent's transcribe / subtitle_search tools.
 #
-# Tier-1 does NOT read data/subtitles — a video-only agent has no shipped .srt,
-# and answering from one would make Tier-1 a relabelled Tier-0. So the speech
-# tools need a real ASR model over the film's own audio.
+# The video-only agent does not read data/subtitles, so the speech tools need a
+# real ASR model over the film's own audio.
 #
 #   sbatch slurm/serve/asr-vllm.sbatch
 #   export LFVQA_ASR_BASE_URL=http://<node>:8858/v1
 #
-# Port 8858: not 8854 (belief), 8855 (teacher), 8856 (judge) or 8857 (captioner),
-# so Tier-1's two models can be served alongside everything else.
+# Port 8858: not 8854 (belief), 8856 (judge) or 8857 (captioner), so it can be
+# served alongside the other servers.
 # Find slurm/_lib.sh whether this was submitted from the repo root, from a
 # subdirectory, or run directly. Slurm copies the batch script to a node-local
 # spool dir, so $BASH_SOURCE is NOT the file you submitted — $SLURM_SUBMIT_DIR is.

@@ -54,9 +54,7 @@ quiet() { grep --line-buffered -aviE "CACHE (HIT|MISS)"; }
 # `primary` (the default) holds ONE transcript fixed and varies the reader, which is
 # the shape of the question this slice actually asks: how much of the gap is the
 # reader rather than the description? Crossing every transcript with every reader
-# answers that same question many times over — measured at ~17h on two cards against
-# ~1.5h for this, which on a machine that has already lost an allocation mid-run is
-# the difference between having the answer and not.
+# answers that same question many times over, at roughly ten times the GPU time.
 #
 # The subtitle sources are always included. They cost no GPU to build, they are the
 # floor every VLM arm has to clear, and "does the reader matter more on subtitles
@@ -67,7 +65,7 @@ SCOPE="${LFVQA_SWEEP_SCOPE:-primary}"
 PRIMARY="${LFVQA_PRIMARY:-qwen3.6-27b}"
 echo "sweep scope: $SCOPE (primary captioner: $PRIMARY)"
 
-# Discovered rather than listed: the lanes decide what got captioned, and a
+# Discovered rather than listed: earlier jobs decide what got captioned, and a
 # hard-coded list here would silently skip a captioner that ran or ask for one that
 # did not.
 mapfile -t TRANSCRIPTS < <(SCOPE="$SCOPE" PRIMARY="$PRIMARY" python - "${FILMS[@]}" <<'PY'

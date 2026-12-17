@@ -1,4 +1,4 @@
-"""Experiment B — many claims at once against the WHOLE FILM in summaries.
+"""Summary gate — many claims at once against the WHOLE FILM in summaries.
 
     lfvqa qa.summarygate --ids IDS.txt --dry-run                 # render, size, spend $0
     lfvqa qa.batch create --stage summarygate --ids IDS.txt --model gpt-5.6-terra

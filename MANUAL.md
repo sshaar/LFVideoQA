@@ -97,10 +97,11 @@ free filter runs before the paid stage it protects.
 lfvqa qa.gate                    # which films are good enough to build questions from    free
 lfvqa qa.pack                    # assemble context-sets from the belief records          free
 lfvqa qa.packgate                # drop context-sets no viewer could answer               free
-lfvqa qa.draft                   # P1: question + answer outline + distractor             paid
-lfvqa qa.lints                   # mechanical shape checks on the questions               free
-lfvqa qa.curate                  # near-duplicates, per-scene caps                        free
-lfvqa qa.answer                  # P2: reference answer + claim rubric                    paid
+lfvqa qa.draft --sample 400 --max-calls 400                # P1: question + answer outline + distractor   paid
+lfvqa qa.lints --path data/qa/drafts/drafts.jsonl          # mechanical shape checks on the questions     free
+lfvqa qa.curate --drafts data/qa/drafts/drafts.jsonl \
+                --max-per-scene 5 --drop-linted            # near-duplicates, per-scene caps              free
+lfvqa qa.answer --all --drafts data/qa/drafts/curated.jsonl  # P2: reference answer + claim rubric       paid
 lfvqa qa.claims --all            # verify and role-tag claims (core / context)            paid
 lfvqa qa.claims --all --selftest # the reference answer must assert every core claim      paid
 lfvqa qa.scriptgate --all        # P3: verify every kept claim against the screenplay     paid
@@ -109,9 +110,9 @@ lfvqa qa.scriptgate --all        # P3: verify every kept claim against the scree
 Batch form of any paid stage:
 
 ```bash
-lfvqa qa.batch create --stage s1 && lfvqa qa.batch check
+lfvqa qa.batch create --stage s1 --sample 400 && lfvqa qa.batch check
 lfvqa qa.batch download && lfvqa qa.batch process
-lfvqa qa.draft                   # replays from the cache, no new spend
+lfvqa qa.draft --sample 400 --max-calls 400   # replays from the cache, no new spend
 ```
 
 `qa.draft` refuses context-sets with no real gap in what characters know
@@ -188,9 +189,11 @@ answer fluently.
 
 ## Part 3: the tool-using agent
 
-Paper §4.3. Qwen3.6 35B/A3B orchestrates five tools (`subtitle_search`,
-`find_clips`, `vqa`, `browse_clip`, `character_presence`). Every tool exists at
-three granularities with the same contract:
+Paper §4.3. Qwen3.6 35B/A3B orchestrates the tools registered in
+`src/lfvqa/experiments/tools/inventory.py`: `browse_timeline`, `find_clips`,
+`subtitle_search`, `transcribe`, `character_presence` and `vqa`
+(`lfvqa zeroshot --drop-tool ...` removes some). Every tool exists at three
+granularities with the same contract:
 
 | Tier | Paper name | Source |
 |---|---|---|
@@ -199,8 +202,8 @@ three granularities with the same contract:
 | `gold` | Oracle | the time-stamped screenplay |
 
 ```bash
-sbatch slurm/serve/agent-vllm.sbatch                 # the policy, tool calling on
-export LFVQA_MAIN_BASE_URL=http://<node>:8000/v1
+sbatch slurm/serve/policy-vllm.sbatch                # the policy, tool calling on
+export LFVQA_MAIN_BASE_URL=http://<node>:<port>/v1   # port is printed in the job log
 sbatch slurm/serve/caption-vlm.sbatch                # the tool VLM (regular tier)
 export LFVQA_TOOL_BASE_URL=http://<node>:8857/v1
 
@@ -210,11 +213,19 @@ lfvqa zeroshot --gran regular
 lfvqa zeroshot --gran fast
 lfvqa zeroshot --gran gold
 lfvqa zeroshot.score --all-arms --diagnostics-only   # free checks first
+lfvqa zeroshot.score --all-arms --judge gpt-5.6-luna # grade, as in the paper
 lfvqa agent --film <film> --question "..."           # one question, for inspection
 ```
 
-Serve the policy with `--enable-auto-tool-choice --tool-call-parser qwen3_xml`
-and **without** `--reasoning-parser`; see [Troubleshooting](#troubleshooting).
+The paper's agent numbers were graded with `lfvqa zeroshot.score --judge
+gpt-5.6-luna` (needs `OPENAI_API_KEY`; leave `LFVQA_JUDGE_BASE_URL` unset so the
+call goes to the hosted model). Without `--judge`, `zeroshot.score` uses a local
+Qwen judge (`Qwen/Qwen3.5-27B`, served with `slurm/serve/judge-vllm.sbatch`),
+whose scores are not comparable to the paper's.
+
+`policy-vllm.sbatch` serves the policy with `--enable-auto-tool-choice
+--tool-call-parser qwen3_xml` and **without** `--reasoning-parser`; see
+[Troubleshooting](#troubleshooting).
 
 ### Oracle evidence (paper §5)
 

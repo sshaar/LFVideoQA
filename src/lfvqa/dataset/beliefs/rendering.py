@@ -220,7 +220,7 @@ def _current_first_order_state(
     ``checkpoint`` (Pass 2a v5 belief consolidation) seeds the state: when given,
     ``updates`` are the scenes AFTER the checkpoint and the collapse starts from the
     checkpoint's beliefs/false_beliefs/emotion instead of empty. ``checkpoint=None``
-    reproduces the original full-log behavior EXACTLY (v4 replay depends on this).
+    collapses the full log (v4 replay depends on this being exact).
     """
     beliefs: list[str] = list(checkpoint["beliefs"]) if checkpoint else []
 
@@ -260,14 +260,14 @@ def render_belief_state(updates_so_far: list[dict], window: int = 2,
                         checkpoint: dict | None = None) -> str:
     """Compact carried-forward state + the last `window` scenes in full.
 
-    Replaces threading the entire per-scene log (which grew linearly with scene
+    Avoids threading the entire per-scene log (which grows linearly with scene
     index — too long for a 27B model). The compact head stays ~constant size and
     lists the beliefs the model can cite verbatim in a Revision; the window keeps
     recent provenance sharp.
 
     ``checkpoint`` (Pass 2a v5) further bounds the head: ``updates_so_far`` are then
     only the post-checkpoint scenes and the state is seeded from the checkpoint, so
-    the belief list stops growing with film length. ``None`` = original behavior.
+    the belief list stops growing with film length. ``None`` = no checkpoint.
     """
     if not updates_so_far and not checkpoint:
         return "(no prior scenes — this is the first scene of the film)"
@@ -306,7 +306,7 @@ def belief_tag_map(updates_so_far: list[dict],
     writes as ``Prior: [B3]`` resolves to the same belief the prompt showed it.
     Lets a 27B reference a prior belief by tag instead of copying it verbatim.
     Passes ``checkpoint`` through so tags resolve against the SAME seeded state the
-    prompt rendered (Pass 2a v5); ``None`` reproduces the original behavior.
+    prompt rendered (Pass 2a v5); ``None`` = no checkpoint.
     """
     beliefs, false_beliefs, _ = _current_first_order_state(updates_so_far, checkpoint)
     beliefs, _dropped = _capped_beliefs(beliefs)  # same cut the prompt showed

@@ -1,9 +1,8 @@
 """One film's precomputed sources: the read-only view the fast tier serves.
 
-The corpus is fixed and nothing about a film changes between rollouts, so
-re-deriving perception from pixels on every call buys nothing and costs
-(`plans/VIDEO_TOOLS_DESIGN.md` §1 measured ~4 GPU-days of 27B video prefill per
-training run). This module reads the film once into an index; the ``fast``
+The corpus is fixed and nothing about a film changes between episodes, so
+re-deriving perception from pixels on every call buys nothing and costs a great
+deal of video prefill compute. This module reads the film once into an index; the ``fast``
 granularity's tools become lookups into it.
 
 Nothing here is computed. Every field is an artifact another stage already wrote:
@@ -111,8 +110,8 @@ class FilmPerception:
     appearances: Tuple[Appearance, ...] = ()
 
     #: caption/identity/cue start times, kept parallel to their lists so a window
-    #: query is a bisect rather than a scan. A rollout makes ~16 of these and a
-    #: sweep makes ~8k rollouts; a linear scan of 2k cues each time is the kind of
+    #: query is a bisect rather than a scan. An episode makes ~16 of these and a
+    #: sweep makes thousands of episodes; a linear scan of 2k cues each time is the kind of
     #: cost that only shows up as "the sweep is slow" three hours in.
     _cap_starts: List[float] = field(default_factory=list, repr=False)
     _cue_starts: List[float] = field(default_factory=list, repr=False)
@@ -396,7 +395,7 @@ def _version(film_id: str, spec: IndexSpec, cue_index_version: str,
              counts: Dict[str, int]) -> str:
     """A digest that changes whenever anything the tools can see changes.
 
-    This is the tool cache key's `index_version` (CRITIQUE D7). Digesting the
+    This is the tool cache key's `index_version`. Digesting the
     record counts rather than file mtimes keeps it stable across a copy of the data
     tree and unstable across a re-caption, which is the behaviour a cache key
     wants: a rebuild must miss, a move must not.
@@ -438,7 +437,7 @@ def load_film(film_id: str, spec: Optional[IndexSpec] = None,
     # identity rows and 0 names, because it has no character bank to take reference
     # headshots from). Either way `character_presence` is
     # dead for that film, and since one film is ~20% of this corpus that has to be
-    # loud — otherwise it reads as a policy that chose not to use identity tools.
+    # loud — otherwise it reads as an agent that chose not to use identity tools.
     named = sum(1 for row in identity if row.names)
     if not identity:
         log.warning("%s: no identity table at %s — character_presence will name "

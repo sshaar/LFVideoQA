@@ -1,12 +1,12 @@
 """Run the agent over an eval split and score it.
 
-For each QA example: roll out the agent on the real video (live tool backends),
+For each QA example: run the agent on the real video (live tool backends),
 grade the final answer with the LLM judge, and compute process-level metrics
 against the gold trail. Writes per-example rows + an aggregate summary.
 
 Trails containing ``gold``-granularity observations are **refused**: gold tools
-read the screenplay, so scoring a rollout that used them measures the annotation,
-not the film. Pass ``allow_gold=True`` only for plumbing smoke.
+read the screenplay, so scoring an episode that used them measures the annotation,
+not the film. Pass ``allow_gold=True`` only for plumbing smoke tests.
 """
 
 from __future__ import annotations

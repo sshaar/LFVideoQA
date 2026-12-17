@@ -1,8 +1,7 @@
 """Stage 2 of the spine — group a shot's faces into one track per person.
 
 A track is every detection of one person in one continuous shot. It is the unit
-this package clusters, and introducing it is the substantive change over the
-face-clustering pipeline that came before, which clustered loose faces.
+this package clusters, rather than loose faces.
 
 Why a track is a better cluster member than a face
 --------------------------------------------------
@@ -13,10 +12,10 @@ not: the mean direction on the hypersphere averages the pose away and leaves the
 identity. So the same clustering algorithm, given tracks instead of faces, is
 working with inputs that are both far cleaner and an order of magnitude fewer.
 
-It also removes a failure the loose-face version had to defend against. Greedy
+It also reduces a failure loose-face clustering has to defend against. Greedy
 clustering depends on the order faces arrive, so one person entering the film in
-three different lights could seed three clusters, and a centroid merge pass
-existed to sew them back together. Tracks make most of that unnecessary, because
+three different lights can seed three clusters, which a centroid merge pass then
+has to sew back together. Tracks make most of that unnecessary, because
 the within-shot grouping is decided by *geometry* — where the face is — which no
 amount of lighting change affects.
 
@@ -27,8 +26,7 @@ is what per-frame recognition does and what makes its output unusable as evidenc
 Association
 -----------
 
-Greedy, by IoU, within a shot, in time order — the same method the tracking
-pipeline this unifies with used. Two additions:
+Greedy, by IoU, within a shot, in time order. Two additions:
 
 * **Never across a cut.** ``detect`` assigns every frame a film-wide shot index,
   and a track ends when the index changes. Without this a tracker happily

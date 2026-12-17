@@ -11,8 +11,8 @@ its arm ``evs75`` while talking to a server started at ``evs50`` produces
 plausible answers under the wrong label, and nothing on disk records the
 discrepancy.
 
-That is the same class of failure as the two cache-key collisions that once
-voided a round of numbers — an axis that changes the result but not the id. So
+That is the classic cache-key failure — an axis that changes the result but
+not the id. So
 ``FilmArm`` computes the arm id and ``serve_flags()`` from the same fields, the
 Slurm job asks this module for the flags rather than spelling them, and
 ``run`` refuses to answer against a server whose flags it did not choose.
@@ -47,7 +47,7 @@ from .reel import PIXELS_PER_TOKEN, ReelSpec, timestamp_tokens, tokens_for
 
 log = get_logger(__name__)
 
-#: MoE only, by request and for a good reason: at a 130k-token prefill the
+#: MoE only, for a good reason: at a 130k-token prefill the
 #: prefill is compute-bound, and a 30B MoE with 3B active does that prefill at
 #: roughly a tenth of a 32B dense model's FLOPs while holding a comparable
 #: quality. The KV is what has to fit, and MoE does not make the KV bigger.
@@ -122,9 +122,8 @@ GEMMA4_SOFT_TOKENS_PER_FRAME = 70
 #:
 #: The flat 76 above is a ceiling, not a measurement: it was taken from one
 #: 20-frame clip and assumed size-independent because Gemma 4 has no video
-#: tower. That assumption is wrong. Least-squares over the 39 films of the
-#: 2026-09-14 silent whole-film run (job 139001, 9 distinct reel shapes, all of
-#: them 288p) puts the real cost between 64.6 and 76.0 tokens per frame, and it
+#: tower. That assumption is wrong. Least-squares over 39 films of a silent
+#: whole-film run (9 distinct reel shapes, all of them 288p) puts the real cost between 64.6 and 76.0 tokens per frame, and it
 #: does not vary monotonically with width — the image tower's grid is chosen by
 #: a resize whose rounding is not a function of aspect alone:
 #:
@@ -137,7 +136,7 @@ GEMMA4_SOFT_TOKENS_PER_FRAME = 70
 #: ``check_fits`` — over-counting costs unused window, under-counting costs a
 #: 400 after the film is prefilled. The 2.00-aspect 576x288 row is why this
 #: table exists at all: at 64.6 against a flat 76 it lands at 0.85 of the
-#: computed prompt, and ``verify_prompt_size`` dropped four films of that shape
+#: computed prompt, and ``verify_prompt_size`` would reject films of that shape
 #: as if the reel had not arrived.
 GEMMA4_TOKENS_PER_FRAME_BY_SHAPE = {
     (384, 288): 73, (416, 288): 70, (448, 288): 70, (480, 288): 71,
@@ -146,8 +145,8 @@ GEMMA4_TOKENS_PER_FRAME_BY_SHAPE = {
 }
 
 #: What an UNMEASURED shape is charged: the largest measured cost, not the
-#: single-clip 76. 512x288 really costs 76.02, so the old flat figure was a
-#: hair under the true worst case rather than over it — and on a two-hour reel
+#: single-clip 76. 512x288 really costs 76.02, so a flat 76 would be a hair
+#: under the true worst case rather than over it — and on a two-hour reel
 #: a hair is 30 tokens of window that check_fits believed it had.
 GEMMA4_TOKENS_PER_FRAME_CEILING = max(GEMMA4_TOKENS_PER_FRAME_BY_SHAPE.values())
 
@@ -214,8 +213,8 @@ class FilmArm:
     def cache_tag(self) -> str:
         """The arm's identity inside an answer cache key.
 
-        Every axis again, and for the reason the text baseline learned the hard
-        way: an arm that shares a cache namespace with another arm replays the
+        Every axis again, for the same reason as the text baseline: an arm that
+        shares a cache namespace with another arm replays the
         other one's answers, and the "comparison" is between a run and itself.
         """
         return f"filmqa:{self.id}"
@@ -337,12 +336,11 @@ class FilmArm:
             #
             # 408,996 is 1.56x the 262,144 window — a prompt that cannot exist.
             # The cost is the KV cache, which gets what the profile leaves: 3.85
-            # GiB (100,320 tokens) in jobs 233988/233989, against the 22.7 GiB
-            # the Gemma arm gets for passing this same flag. Worse, the phantom
-            # scales with the ceiling: adding Killers of the Flower Moon raised
-            # it to 519,333 and the server died at startup with a CUDA OOM
-            # (jobs 138998/138999) — profiling an image for an arm that sends
-            # video, on a film it would have refused to answer anyway.
+            # GiB (100,320 tokens), against the 22.7 GiB the Gemma arm gets for
+            # passing this same flag. Worse, the phantom scales with the
+            # ceiling: a longer reel can raise it to 519,333, at which point the
+            # server dies at startup with a CUDA OOM — profiling an image for an
+            # arm that sends video.
             "--limit-mm-per-prompt", '{"image":0,"video":1}',
             "--mm-processor-kwargs", mm,
             # vLLM's own loader, one level above the processor.
@@ -414,8 +412,8 @@ class FilmArm:
           ``min(window - 1 + max_num_batched_tokens, max_model_len)`` tokens of
           cache (``SlidingWindowSpec.max_memory_usage_bytes``). At 262,144 that
           is the whole context for all 30 layers — 27.5 GiB per card, with 10
-          left after a 262k-token activation profile — and the server refused to
-          start (job 690771). Measured from the reels, the same term is ~17 GiB
+          left after a 262k-token activation profile — and the server refuses to
+          start. Measured from the reels, the same term is ~17 GiB
           and the profile ~14 GiB smaller.
         * ``--limit-mm-per-prompt`` with ``audio: 0``. Every Gemma 4 checkpoint
           declares an audio_config, so vLLM's default of one audio item profiles
@@ -459,9 +457,9 @@ class FilmArm:
         ``models.filmqa_window`` is *this stage's* served window, not the one the
         caption and text stages use: this stage brings up its own server on two
         GPUs and can serve the same checkpoint far longer. It still resolves to a
-        served window rather than an advertised one — the text baseline labelled
-        a 92k-token transcript "full" and sent it to a server running at 65536 by
-        reading the advertised number instead.
+        served window rather than an advertised one; see
+        ``models.context_window`` for why the advertised number is the dangerous
+        one to read.
         """
         return models.filmqa_window(self.model)
 

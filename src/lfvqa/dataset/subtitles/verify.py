@@ -8,11 +8,10 @@ Offline — no API key, no network. Then:
 
     lfvqa subtitles.download --refetch-unverified
 
-Why this exists: ``download.py`` used to save the first search hit without checking
-it was the right title, and the catalog it searched with welds subtitles into
-``clean_title`` (see ``movies.py``). The result is wrong films sitting in
-``output/`` under correct-looking names — a Tom & Jerry cartoon as
-``baby-reindeer-104``, a Pearl Harbor documentary as ``severance-210``. Nothing
+Why this exists: files fetched without title verification (manifest provenance
+"legacy"), searched with a catalog that welds subtitles into ``clean_title`` (see
+``movies.py``), can be wrong films under correct-looking names — a Tom & Jerry
+cartoon as ``baby-reindeer-104``, a Pearl Harbor documentary as ``severance-210``. Nothing
 downstream can tell those from real subtitles, so they must be found here.
 
 Evidence, strongest first:
@@ -25,7 +24,7 @@ Evidence, strongest first:
    egregious cases ("012 - Baby Puss") for films with no script, but many release
    strings carry no title at all ("1080p.AMZN.WEB-DL...") and are inconclusive.
 3. **provenance** — how the file was fetched. A v2 manifest was verified at download
-   time. A legacy manifest means the unverified path; within that, a catalog
+   time. A "legacy" manifest means the unverified path; within that, a catalog
    ``imdb_id`` still made the *search* precise, while a title-only search is a guess
    — and every known-bad file came from a title-only search.
 
@@ -206,7 +205,7 @@ def verify_film(movie: Movie, output_dir: Path = OUTPUT_DIR) -> Optional[Result]
             # download time, so it is the *script* that disagrees — a different
             # episode or a very different draft. Reported separately because the fix
             # is on the other side of the pipeline; re-downloading would change
-            # nothing. baby-reindeer-104 is the live example.
+            # nothing. baby-reindeer-104 is an example.
             result.verdict = "script-mismatch"
             result.reason = (f"subtitle verified against the API, but shares only "
                              f"{overlap:.1%} of this film's script 4-grams — suspect the "

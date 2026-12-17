@@ -1,11 +1,11 @@
-"""S1 — draft a question from a context pack (QA_DATAGEN_DESIGN §4, prompt P1).
+"""S1 — draft a question from a context pack (prompt P1).
 
     python -m lfvqa.dataset.qa.draft --sample 3                 # draft 3 packs, print them
     python -m lfvqa.dataset.qa.draft --q-type Q4 --sample 2 -k 3
 
 **This costs money and it is capped on purpose.** Drafting every pack would be
-19,249 x K calls; Phase 3 only needs >=1000 examples, so the full corpus is never the
-right run. ``--sample`` is required and ``--max-calls`` (default 30) is a hard stop:
+19,249 x K calls, while the benchmark needs on the order of 1,000 examples, so the
+full corpus is never the right run. ``--sample`` is required and ``--max-calls`` (default 30) is a hard stop:
 the tool refuses rather than silently spending. Responses are cached by
 ``lfvqa.common.cache``, so re-running the same sample is free.
 
@@ -39,10 +39,8 @@ from lfvqa.dataset.qa.packgate import has_tension
 from lfvqa.dataset.qa.select import cap_cells, q7_polarity, score, select, tension
 from lfvqa.dataset.qa.timeline import load_timeline
 
-#: The design's privileged-teacher model (QA_DATAGEN_DESIGN §4). Drafting is where
-#: question quality is decided, so it is not the place to economise. Set to
-#: gpt-5.6-sol 2026-08-17 — the model the qagen A/B (E1) already selected as the
-#: teacher, so the drafter and the teacher are now the same model.
+#: The privileged-teacher model. Drafting is where question quality is decided, so
+#: it is not the place to economise. The drafter and the teacher are the same model.
 #:
 #: Every S1 call goes through the Batch API (``lfvqa qa.batch``): 50% off, and
 #: nothing in drafting is latency-sensitive.
@@ -76,9 +74,8 @@ class DraftQA(BaseModel):
     distractor: str
 
 
-#: Claims an outline may carry. The shipped corpus has a median of 3 that S3 turns
-#: into a median of 10 rubric items, and the gold answer then scores 0.47 against
-#: its own rubric. A long outline is where an unsatisfiable rubric comes from.
+#: Claims an outline may carry. A long outline is where an unsatisfiable metric
+#: comes from: the gold answer cannot cover every claim it implies.
 OUTLINE_MIN, OUTLINE_MAX = 2, 4
 
 P1_SYSTEM = """\
@@ -174,19 +171,17 @@ Return ONLY the JSON object.""".replace(
 
 #: Fingerprint of the drafting rules. Folded into every cache key so editing P1
 #: invalidates its own cached drafts instead of replaying answers written under the
-#: old rules — a hash rather than a hand-bumped version because the one time you
-#: forget to bump is the time you are checking whether the edit worked.
+#: previous rules — a hash rather than a hand-bumped version because the one time
+#: you forget to bump is the time you are checking whether the edit worked.
 P1_FINGERPRINT = hashlib.sha1(P1_SYSTEM.encode()).hexdigest()[:8]
 
 #: What reasoning each type must require — NOT how to phrase it.
 #:
-#: The v1 specs dictated question shape, and dictated the two shapes P1-v2 bans:
-#: Q4 was "told, or inferred from behaviour?" (the disjunctive template, verbatim),
-#: Q3 was "...and what is actually true?" (announces the false belief), and Q2/Q5/Q7
-#: carried the "and what gives it away?" tail. A type spec is injected into every
-#: user prompt and is more specific than the system rules, so it wins the
-#: disagreement — which is how a system prompt banning a shape and a corpus full of
-#: that shape coexisted. Each spec now names the epistemic structure and stops.
+#: A type spec is injected into every user prompt and is more specific than the
+#: system rules, so it wins any disagreement: a spec that dictates a shape the
+#: system prompt bans (e.g. Q4 as "told, or inferred from behaviour?") produces a
+#: corpus full of that shape. Each spec therefore names the epistemic structure and
+#: stops.
 Q_TYPE_SPEC = {
     "Q1": "Cohort knowledge split — at one moment several people are in different "
           "epistemic states. What does each take to be the case?",
@@ -213,9 +208,9 @@ Q_TYPE_SPEC = {
     "N3": "Causal chain — what chain of events leads X to believe Z.",
 }
 
-#: Injected once per prompt, after the type spec. This is where the requirements
-#: that used to be bolted onto each question ("and what supports that reading?")
-#: now live: binding on every answer, announced in none of them.
+#: Injected once per prompt, after the type spec. Requirements that would otherwise
+#: be bolted onto each question ("and what supports that reading?") live here:
+#: binding on every answer, announced in none of them.
 ANSWER_CONTRACT = """\
 ANSWER CONTRACT (applies to every question of every type — do not restate it in \
 the question text):
@@ -266,7 +261,7 @@ def draft(pack: ContextPack, k: int = DEFAULT_K, model: str = DEFAULT_MODEL,
           effort: str = "medium") -> List[DraftQA]:
     """K independent drafts for one pack. Cached per (pack, k-index).
 
-    The design asks for temp~0.9 for cheap diversity; the /v1/responses reasoning
+    Temperature sampling would give cheap diversity, but the /v1/responses reasoning
     models take no temperature, so diversity comes from independent samples instead —
     each draft gets its own cache key so it is a real second sample rather than a
     replay of the first.
@@ -275,11 +270,11 @@ def draft(pack: ContextPack, k: int = DEFAULT_K, model: str = DEFAULT_MODEL,
     from lfvqa.common.cache import set_active_model
     from lfvqa.common.openai.llm import run_pass
 
-    # Two ways a cached reply can silently be the wrong reply, both real:
+    # Two ways a cached reply can silently be the wrong reply:
     #   * model — lfvqa.common.cache is model-AGNOSTIC unless told otherwise, so swapping
     #     gpt-5.4-mini for gpt-5.5 would replay the mini answer under the new name.
     #   * prompt — the key names the pack, not P1, so editing the rules would replay
-    #     answers drafted under the old rules and show a "fix" that never ran.
+    #     answers drafted under the previous rules and show a "fix" that never ran.
     # Namespace by model, and fingerprint the prompt so an edit invalidates itself.
     set_active_model(model)
     user = build_user_prompt(pack)
@@ -298,20 +293,17 @@ def draft(pack: ContextPack, k: int = DEFAULT_K, model: str = DEFAULT_MODEL,
 def polar_lints(question: str) -> List[str]:
     """Deterministic check for questions a bare yes/no could answer.
 
-    The original mechanical check, and for a long time the only one — which is how
-    86% of the shipped corpus came to break rules P1 states in prose. It now lives
-    in :func:`lfvqa.dataset.qa.lints.polar_tail` beside the six that were missing;
-    this delegates so callers and tests that name it keep working.
+    Lives in :func:`lfvqa.dataset.qa.lints.polar_tail` beside the other shape
+    lints; this delegates so callers and tests that name it keep working.
     """
     return lints.polar_tail(question)
 
 
 #: Strings a strict-mode model pads list slots with when it has nothing to say.
-#: All three forms were found in the wild: the 13-draft pilot had blank claims;
-#: the 770-draft production run added field-name strings (a literal
+#: All three forms occur in practice: blank claims, field-name strings (a literal
 #: "placeholder", a literal "source_path" — which S2 would render into a gold
-#: answer) and two outlines whose claims were duplicated verbatim, one N1
-#: presenting its four beats twice as an eight-beat arc.
+#: answer), and outlines whose claims are duplicated verbatim (one N1 presenting
+#: its four beats twice as an eight-beat arc).
 _OUTLINE_FILLER = re.compile(r"^(placeholder|source_path|claim|n/?a|todo|tbd)$",
                              re.IGNORECASE)
 
@@ -376,8 +368,7 @@ def to_record(pack: ContextPack, draft_qa: DraftQA, index: int, model: str,
         "thin_reason": draft_qa.thin_reason,
         "question": draft_qa.question,
         "answer_outline": [c.model_dump() for c in real_claims(draft_qa)],
-        # Observability for the padding strip: 12 of the 770 production drafts
-        # carried filler or repeats, and a silent drop would hide a prompt
+        # Observability for the padding strip: a silent drop would hide a prompt
         # regression that made the model pad more.
         "outline_padding_dropped": (len(draft_qa.answer_outline)
                                     - len(real_claims(draft_qa))),
@@ -526,10 +517,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     def one(pack: ContextPack):
         return pack, draft(pack, k=args.k, model=args.model, effort=args.effort)
 
-    # Written as each call returns, not at the end. A run that dies at 900/1000 kept
+    # Written as each call returns, not at the end. A run that dies at 900/1000 keeps
     # its API spend either way (lfvqa.common.cache saves every response the moment it
-    # lands), but batching the file write to the end threw away the *file* and forced
-    # a full re-loop to rebuild it. Appending per record costs nothing and means a
+    # lands), but batching the file write to the end would throw away the *file* and
+    # force a full re-loop to rebuild it. Appending per record costs nothing and means a
     # kill -9 loses only the calls still in flight.
     path = args.out / "drafts.jsonl"
     existing = path.read_text().splitlines() if path.exists() else []

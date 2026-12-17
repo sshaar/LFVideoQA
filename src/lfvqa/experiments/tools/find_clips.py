@@ -12,14 +12,12 @@ summaries, or any text — because text leak turns retrieval into end-to-end QA
 relative ranking signal normalized to the call's best hit (1.0), identical in
 meaning at every granularity; it is not a probability.
 
-**Realizations (2026-08-31 granularity redesign).**
+**Realizations.**
 
-``from_scenes`` (gold) — BM25 over the time-stamped screenplay's **scene
-summaries**; a hit returns its scene's aligned ``(t_start, t_end)``. Spans are
-scene-wide on purpose: screenplay direction is written at scene resolution, and
-inventing a 10s span inside one would be precision the source does not have
-(``GOLD_TOOLS.md`` §4.2). The summaries narrate intent — ``read``-class — but
-only steer where retrieval lands; the observation carries no text.
+``from_directions`` (gold) — BM25 over the screenplay's **direction lines** (what
+the script says is SEEN), each bracketed in time by the matched dialogue around
+it; see the section comment above that function. ``from_scenes`` (BM25 over
+scene summaries, scene-wide spans) is kept as a function but not served.
 
 ``from_embeddings`` (regular) — text→video embedding retrieval, the literature
 standard (Deep Video Discovery, VideoDeepResearch, ViCLIP): per-film visual
@@ -33,8 +31,8 @@ visible it was.
 
 The embedding and caption realizations both score fixed 10s windows, so they
 share one pipeline (:func:`from_windows`): **adjacent hits merge into one
-span** — a 40s scene matches as four consecutive windows, and unmerged it spent
-four of the agent's k slots on one moment (measured: 41% of calls) — and a
+span** — a 40s scene matches as four consecutive windows, and unmerged it would
+spend four of the agent's k slots on one moment — and a
 merged span never exceeds :data:`MAX_CLIP_S`, so every clip these tiers return
 can be fed straight to ``vqa``. Gold's scene spans are exempt from both: merging
 and clamping are window bookkeeping, and a scene is already one span.
@@ -184,7 +182,7 @@ def from_scenes(search: Callable, scenes: Sequence[dict], runtime: float,
     (heading as fallback), built once per film by the host. Scene bounds come
     from the subtitle<->script alignment — interpolated where unanchored, which
     localizes to a neighbourhood rather than a moment; that is a data property
-    the trace inherits (``GOLD_TOOLS.md`` §5), not something to hide here.
+    the trace inherits, not something to hide here.
     """
     t0, t1 = resolve_window(args.in_range, runtime)
     cands = [i for i, sc in enumerate(scenes)
@@ -197,9 +195,9 @@ def from_scenes(search: Callable, scenes: Sequence[dict], runtime: float,
     return _normalized(spans, _clamped_k(args))
 
 
-# --- gold: direction lines, bracketed by the dialogue around them (2026-09-10) --
+# --- gold: direction lines, bracketed by the dialogue around them ------------
 #
-# User decision: gold find_clips searches what the screenplay says is SEEN — the
+# Gold find_clips searches what the screenplay says is SEEN — the
 # direction lines — not the precomputed scene summaries, so every tier searches
 # its own visual surface (captions at fast, frames at regular). The alignment
 # times dialogue cues, not direction lines, so each direction line takes the gap

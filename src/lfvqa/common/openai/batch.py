@@ -37,22 +37,12 @@ MODEL_RATE_LIMITS: dict[str, dict[str, int]] = {
     # a doc figure. `tpd` is the BATCH QUEUE limit, which is what a submission
     # consumes — not a daily token budget.
     #
-    # THESE ARE PER-ACCOUNT. The grading key moved from claire to personal on
-    # 2026-09-15 when claire's credit ran out, and the two are different tiers:
-    #
-    #   claire   tier 5   RPM 30,000   TPM 180,000,000   batch queue 15,000,000,000
-    #   personal tier 4   RPM 10,000   TPM  10,000,000   batch queue unverified
-    #
-    # claire's numbers came off its limits page (2026-09-10); personal's sync
-    # numbers are from the live x-ratelimit-limit-* headers (2026-09-15). The
-    # tier-4 batch queue limit has not been confirmed against the API, so the
-    # figure below is deliberately the one that cannot over-promise: a 40M-token
-    # grading run clears it either way, and a submission that really is too big
-    # gets a specific error from the API rather than a silent day-long sleep.
-    # The entry is the SMALLER of the two accounts for the same reason the
-    # tier-1 figure was wrong to keep: being wrong high costs a rejected batch.
-    # A big run on claire should pass --max-file-tokens and --no-rate-limit,
-    # which is what every grading batch so far has done.
+    # THESE ARE PER-ACCOUNT and depend on the account's usage tier. The figure
+    # below is deliberately conservative (a lower-tier account): a 40M-token
+    # grading run clears it, and a submission that really is too big gets a
+    # specific error from the API rather than a silent day-long sleep. Being
+    # wrong high costs a rejected batch. On a higher-tier account, pass
+    # --max-file-tokens and --no-rate-limit for a big run.
     "gpt-5.6-luna":        {"tpm": 10_000_000, "tpd": 5_000_000_000},
     "gpt-5-codex":         {"tpm": 500_000, "tpd":   900_000},
     "gpt-5-pro":           {"tpm":  30_000, "tpd":    90_000},

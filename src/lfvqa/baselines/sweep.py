@@ -8,12 +8,10 @@
 
 Why this exists
 ---------------
-The baseline is five stages, six identity tiers, five transcript sources, a dozen
-captioners and a dozen answerers, over five films. Run by hand that is a hundred
-shell lines whose order matters and whose failures are silent — the previous state
-of this tree was exactly that, and it produced a corpus of answers in which 70% of
-questions had been answered from a *different* question's cached reply, plus five
-scored arms nobody could reconstruct the provenance of.
+The baseline is several stages, a ladder of identity tiers, several transcript
+sources, a dozen captioners and a dozen answerers, over the whole corpus. Run by
+hand that is a hundred shell lines whose order matters and whose failures are
+silent, and whose results nobody can reconstruct the provenance of.
 
 So: the matrix is data (``lfvqa.baselines.arms``), the per-model work is one Slurm
 job, and this module is the only thing that decides what to run. Nothing here
@@ -24,8 +22,8 @@ The GPU shape
 One served model per job, sized from the registry's ``min_gpus``. Slurm then packs
 as many jobs onto the node as its GPUs allow, so co-scheduling is the scheduler's
 problem rather than a hand-written GPU-splitting script — and a job that needs two
-cards never lands in a one-card allocation, which is how the last sweep died after
-its queue wait and an 85-minute download.
+cards never lands in a one-card allocation, where it would die after its queue
+wait and download.
 """
 
 from __future__ import annotations
@@ -384,7 +382,7 @@ def print_results(films: Sequence[str]) -> None:
         if not (d.is_dir() and ans.exists()):
             continue
         if not any(d.name == s or d.name.startswith(s + ".") for s in SOURCES):
-            continue                       # retired pre-fix arm; see retire-legacy-arms
+            continue                       # legacy arm directory; see retire-legacy-arms
         recs = list(read_jsonl(ans, BaselineAnswer))
         if not recs:
             continue
@@ -419,10 +417,9 @@ def print_results(films: Sequence[str]) -> None:
               f"incomplete. Re-run the lane; cached work costs nothing.")
 
 
-#: Where arms written before the question_id fix are moved. Not deleted: they are
-#: evidence of what the defect looked like, and someone will want to check the
-#: claim. Moved out of the glob, because `--all-arms` cannot tell them apart from
-#: results and they have grades.jsonl sitting beside them.
+#: Where legacy arm directories (written under a colliding question_id scheme)
+#: are moved. Not deleted, only moved out of the glob, because `--all-arms`
+#: cannot tell them apart from results and they have grades.jsonl beside them.
 RETIRED_DIR = "_retired-pre-question-id-fix"
 
 RETIRED_README = """\
@@ -450,7 +447,7 @@ The current-scheme arm directories are named `<source>.…` — see
 
 
 def retire_legacy_arms(dry_run: bool = False) -> int:
-    """Move pre-fix arm directories out of the scorer's glob. Returns how many."""
+    """Move legacy arm directories out of the scorer's glob. Returns how many."""
     import shutil
 
     root = paths.run_dir(RUN_NAME_)

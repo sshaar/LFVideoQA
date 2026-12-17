@@ -1,6 +1,6 @@
-"""Per-film Tier-0 index: subtitle timeline + script alignment (REFACTOR_PLAN Phase 2).
+"""Per-film alignment index: subtitle timeline + script alignment.
 
-The index is the grounding substrate for the Tier-0 backends. It is built once per
+The index is the grounding substrate for the tool backends. It is built once per
 film by :mod:`lfvqa.dataset.align.build_index` and read at serve time by :mod:`lfvqa.dataset.align.store`.
 
 Why an alignment step exists at all: subtitles carry real timestamps but no speaker

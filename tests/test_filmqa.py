@@ -429,11 +429,10 @@ def test_gemma_charges_per_frame_not_per_pixel():
 def test_gemma_per_frame_cost_is_measured_per_shape():
     """Per frame, but not FLAT per frame — the shapes differ by up to 15%.
 
-    The flat 76 was taken from a single 20-frame clip and assumed to hold at
-    every size. Least-squares over the 39 films of job 139001 says otherwise,
-    and the gap is not cosmetic: 576x288 costs 64.6 against a computed 76, and
-    ``verify_prompt_size`` dropped four films of that shape as if their reels
-    had never reached the model.
+    A flat 76 taken from a single 20-frame clip does not hold at every size.
+    Least-squares over 39 films says otherwise, and the gap is not cosmetic:
+    576x288 costs 64.6 against a computed 76, and ``verify_prompt_size`` would
+    drop films of that shape as if their reels had never reached the model.
     """
     from lfvqa.baselines.filmqa.arms import (GEMMA4_TOKENS_PER_FRAME_CEILING,
                                            GEMMA4_TOKENS_PER_FRAME_BY_SHAPE)
@@ -454,8 +453,8 @@ def test_gemma_per_frame_cost_is_measured_per_shape():
 def test_gemma_gate_accepts_every_shape_the_corpus_produces():
     """The 0.85 floor must not fire on a reel that arrived intact.
 
-    Observed tokens-per-frame from job 139001, against what the arm now
-    computes for the same shape. Each ratio is the number
+    Observed tokens-per-frame from a full run, against what the arm computes
+    for the same shape. Each ratio is the number
     ``verify_prompt_size`` will compare against MIN_OBSERVED_FRACTION.
     """
     from lfvqa.baselines.filmqa.arms import GEMMA4_TOKENS_PER_FRAME_BY_SHAPE
@@ -501,7 +500,7 @@ def test_gemma_sizes_the_encoder_budget_from_the_longest_reel():
     assert budget >= 2413 * 70
     # ...and NOT be the window: every sliding-window layer is allocated
     # min(window + batch, max_model_len) tokens of KV, which at 262k is the
-    # whole context for all 30 layers (27.5 GiB/card; job 690771 died on it).
+    # whole context for all 30 layers (27.5 GiB/card: an OOM).
     assert budget < arm.context_window() * 0.7
     assert budget % 4096 == 0
 

@@ -1,10 +1,6 @@
 """Shared pieces of the results pipeline: the judge cache key, the per-arm
 lexical cache, and where the analysis data lives.
 
-This used to be imported from iclr-paper/scripts/make_results_table.py; that
-directory was removed when the paper moved to iclr2027/, and the module was
-never committed, so the three functions the tools relied on live here now.
-
     grade_key          the call-cache key ``claims.grade_answer`` writes under —
                        byte-identical to claims.py, or every replay misses
     lexical_for        one arm's lexical proxy, cached on the file's size+mtime

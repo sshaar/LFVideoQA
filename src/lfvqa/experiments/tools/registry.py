@@ -3,8 +3,8 @@
 Every tool is a :class:`~lfvqa.experiments.tools.base.Tool` bound to one
 :class:`~lfvqa.experiments.tools.host.ToolHost`; which *realization* answers is
 the host's granularity map, set per tool. Every contract lives on its tool's
-own :class:`~lfvqa.experiments.tools.spec.ToolSpec` (the one-file-per-tool
-migration completed 2026-08-31), so the description, caps and validators the
+own :class:`~lfvqa.experiments.tools.spec.ToolSpec` (one file per tool), so
+the description, caps and validators the
 agent experiences cannot drift from the module that implements the behaviour.
 A tool whose configured granularity has no realization is left out of the
 inventory entirely, so the agent is never advertised a tool that cannot answer.
@@ -33,7 +33,7 @@ def description_for(tool: ToolName) -> str:
 
 
 def validator_for(tool: ToolName):
-    """Extra semantic validation (span caps, D2), from the tool's own spec."""
+    """Extra semantic validation (span caps), from the tool's own spec."""
     spec = spec_for(tool)
     return spec.validate if spec is not None else None
 

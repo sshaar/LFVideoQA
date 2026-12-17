@@ -1,4 +1,4 @@
-"""Schemas must round-trip the dataset exactly (interoperability, Invariant 1)."""
+"""Schemas must round-trip the dataset exactly (dataset <-> agent interoperability)."""
 import json
 
 from lfvqa.experiments.schemas import TOOL_IO, ObsMeta, QAExample, Step, ToolName
@@ -33,7 +33,7 @@ def test_dataset_roundtrip(dataset_path):
 
 def test_error_step_keeps_invalid_sentinel():
     # an error step whose attempted tool was unknown carries the sentinel, not a
-    # real tool name, and records the error (CRITIQUE D5).
+    # real tool name, and records the error.
     st = Step(step=0, tool=ToolName.invalid, args={"x": 1},
               observation={"error": "unknown tool 'foo'"}, error="unknown tool 'foo'")
     assert st.tool == ToolName.invalid and st.error

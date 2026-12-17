@@ -1,11 +1,9 @@
 """Does an OpenSubtitles search result actually correspond to the title we asked for?
 
-This is the check whose absence produced the wrong-film downloads in
-``data/subtitles/``: the downloader searched, took the first non-hearing-impaired
-result, and saved it **without ever confirming it was the right title**. Combined
-with a catalog whose ``clean_title`` welds subtitles together (see ``movies.py``),
-that saved a Tom & Jerry cartoon as ``baby-reindeer-104`` and a Pearl Harbor
-documentary as ``severance-210``.
+Taking the first non-hearing-impaired search result **without confirming it is
+the right title**, combined with a catalog whose ``clean_title`` welds subtitles
+together (see ``movies.py``), saves wrong films: a Tom & Jerry cartoon as
+``baby-reindeer-104``, a Pearl Harbor documentary as ``severance-210``.
 
 Every result carries ``attributes.feature_details``; verifying against it turns a
 silent wrong answer into an honest ``no_match``. Pure functions, no network — the
@@ -33,7 +31,7 @@ def _tokens(text: Optional[str]) -> set[str]:
     The fold matters: a slug drops apostrophes ("the-handmaids-tale") while the real
     title keeps them ("The Handmaid's Tale"), and tokenizing the latter naively
     yields "handmaid"+"s", which never matches "handmaids". Without this, verifying
-    the-handmaids-tale-410 *rejected the correct file* at 50% overlap.
+    the-handmaids-tale-410 *rejects the correct file* at 50% overlap.
     """
     if not text:
         return set()
@@ -62,7 +60,7 @@ def verify_result(movie: Movie, result: Dict[str, Any],
 
     Precedence: an imdb_id match settles it outright. Otherwise the feature's own
     metadata must agree — for an episode that means season *and* episode number, so
-    ``nobody-wants-this-101-pilot`` can no longer be satisfied by S01E04.
+    ``nobody-wants-this-101-pilot`` cannot be satisfied by S01E04.
     """
     attrs = result.get("attributes") or {}
     feature = attrs.get("feature_details") or {}

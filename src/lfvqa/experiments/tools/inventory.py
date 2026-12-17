@@ -5,8 +5,7 @@ modules from here — rather than from each other — keeps the dependency a str
 line (tool module -> spec; inventory -> tool modules; caps/registry -> inventory) and
 means adding a tool is one import, not an edit in each layer that happens to care.
 
-Every tool has carried a spec since the 2026-08-31 migration completed; a tool
-absent here is a tool that does not exist.
+Every tool carries a spec; a tool absent here is a tool that does not exist.
 """
 
 from __future__ import annotations

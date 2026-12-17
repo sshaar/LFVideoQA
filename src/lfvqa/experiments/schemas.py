@@ -1,39 +1,35 @@
 """The on-disk schema: tool I/O models + the trail / QA-example records.
 
-Two things live here, merged into one module so the dataset, the agent, the
-trainer, and the eval all share one source of truth (Invariant 1):
+Two things live here, merged into one module so the dataset, the agent and the
+eval all share one source of truth:
 
 1. **Tool inventory I/O** — typed arg/obs models for the 6 perception tools.
    Field names match the QA dataset **byte-for-byte**
    (``data/qa/*_qa_examples.json``), so a ``trail`` the agent produces and a gold
-   ``trail`` from the dataset are the same shape — which is what makes SFT
-   supervision and process-level eval on trails work.
+   ``trail`` from the dataset are the same shape — which is what makes
+   process-level eval on trails work.
 
 2. **Trail records** — ``Step`` (one ``thought -> tool -> args -> observation``
    node, with grounding ``meta``), ``QAExample`` (one ``(question, answer,
    trail)`` record) and ``Rollout`` (one agent run).
 
-Tool inventory (2026-08-31 reimplementation — three granularities per tool,
-see :class:`lfvqa.experiments.tools.spec.Granularity`):
+Tool inventory (three granularities per tool, see
+:class:`lfvqa.experiments.tools.spec.Granularity`):
 
     B  browse_timeline    (t_start?, t_end?)              -> {span, segments:[{t_start,t_end,description}]}
     F  find_clips         (query, k=5, in_range?)         -> {results:[{t_start,t_end,score}]}
     R  subtitle_search    (query, in_range?)              -> {hits:[{t,t_end,utterance}]}
-    A  transcribe         (t_start, t_end)                -> {span, text, dialogue:[{t,utterance}]} (span <= 10s)
+    A  transcribe         (t_start, t_end)                -> {span, dialogue:[{t,utterance}]}    (span <= 300s)
     C  character_presence (name? | t_start,t_end?)        -> {ranges:[…]} or {faces:[…]}   (exactly one key)
     V  vqa                (t_start, t_end, question)      -> {text: str}                    (span <= 90s)
 
-``note_belief`` and ``identify_speaker`` were **removed** from the inventory
-(user decision, 2026-08-31): the scratchpad went essentially unused (6 calls in
-704 rollouts) and speaker identification is answered honestly by
-``character_presence`` at a line's timestamp. Their models are gone; old stored
-trails carrying them no longer validate and are not meant to — v1 is archived.
+There is no separate speaker-identification tool: speaker identity is answered
+by ``character_presence`` at a line's timestamp.
 
-Each tool's contract migrates into its own module under
-``lfvqa.experiments.tools`` as it is reimplemented (one file per tool, three
-realizations — gold / regular / fast); this module re-exports the migrated
-models so ``TOOL_IO`` and every importer keep working. All timestamps are float
-seconds from film start.
+Each tool's contract lives in its own module under ``lfvqa.experiments.tools``
+(one file per tool, three realizations — gold / regular / fast); this module
+re-exports those models so ``TOOL_IO`` and every importer share them. All
+timestamps are float seconds from film start.
 """
 
 from __future__ import annotations
@@ -52,7 +48,7 @@ class ToolName(str, Enum):
     character_presence = "character_presence"
     vqa = "vqa"
     #: sentinel for an error step whose attempted tool name was not a real tool
-    #: (CRITIQUE D5 — error steps must not be mislabeled as a real tool). Not a
+    #: (error steps must not be mislabeled as a real tool). Not a
     #: callable tool, so it has no TOOL_IO entry and is never built by the registry.
     invalid = "invalid"
 
@@ -92,8 +88,7 @@ from lfvqa.experiments.tools.subtitle_search import (  # noqa: E402
 
 # --- A: transcribe -----------------------------------------------------------
 # Contract, caps and all realizations live in lfvqa.experiments.tools.transcribe.
-# Redefined 2026-08-31: a <=10s moment's detailed account {span, text, dialogue},
-# no longer an SRT dump over 300s windows.
+# A window of dialogue {span, dialogue}, span <= 300s.
 
 from lfvqa.experiments.tools.transcribe import (  # noqa: E402
     TranscribeArgs, TranscribeObs, Utterance,
@@ -137,9 +132,9 @@ class ObsMeta(BaseModel):
     ``granularity`` is the tier the *arm asked for* (part of the arm id and the
     cache key); ``source`` names what actually answered — ``script-scenes``,
     ``captions-10s``, ``vlm:<model>``, ``srt-bm25`` — so a fast tier that falls
-    through to the regular realization is still attributable. Eval and RL refuse
-    trails containing ``granularity == "gold"``: gold observations read the
-    screenplay, so a gold-run number measures the annotation, not the film.
+    through to the regular realization is still attributable. Gold observations
+    read the screenplay, so a gold-tier run is the oracle setting, not a
+    measurement of watching the film; ``lfvqa eval`` refuses such trails.
     """
     granularity: Literal["gold", "regular", "fast"]
     source: str = ""       # what answered: artifact or model behind the call
@@ -152,14 +147,14 @@ class Step(BaseModel):
 
     ``error`` is set when the call failed; in that case ``tool`` still holds the
     *attempted* tool name (``ToolName.invalid`` if the name was not a real tool)
-    so the trail and its metrics stay honest (D5).
+    so the trail and its metrics stay honest.
     """
     step: int
     #: the short prose summary the model wrote alongside the call. REPLAYED into
     #: later turns, so it is capped.
     thought: str = ""
     #: the model's native chain of thought for this turn. RECORDED for analysis
-    #: and for SFT to distill from, but never replayed into later turns (D6):
+    #: only, never replayed into later turns:
     #: feeding a model its own prior raw CoT as assistant content is a
     #: distribution the base model never saw.
     reasoning: str = ""
@@ -177,7 +172,7 @@ class QAExample(BaseModel):
     film_id: str
     q_type: str = ""
     question: str
-    # ``gold_answer`` on dataset records; ``answer`` on agent rollouts.
+    # ``gold_answer`` on dataset records; ``answer`` on agent runs.
     gold_answer: Optional[str] = None
     answer: Optional[str] = None
     trail: List[Step] = Field(default_factory=list)

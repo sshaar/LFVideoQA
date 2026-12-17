@@ -4,51 +4,39 @@
 
 One tool, one contract, one realization at every granularity (see :mod:`.spec`).
 
-**What it is (restored 2026-09-09).** The dialogue-reading tool: the lines
-spoken inside ``[t_start, t_end]`` as ``(t, utterance[, speaker])`` in time
-order. It is the way an agent READS a stretch of dialogue once it knows
-where to look — ``subtitle_search`` finds where words are said, and this returns
-everything said around them.
-
-The 2026-08-31 redesign had turned this into a <=10s "close-read" tool and left
-no tool that returned a window of dialogue. The policy never adopted it: on the
-first gold sweep 10,336 of 17,648 transcribe calls (59%) errored on the 10s cap,
-with the agent asking for a median 22s and p90 83s window — the old contract,
-exactly. Those refusals were 92% of every error in the arm and 68% of answers
-burned the whole budget on them. The close-read is ``vqa``'s job (a question
-about a moment); this tool is the dialogue window again.
+**What it is.** The dialogue-reading tool: the lines spoken inside
+``[t_start, t_end]`` as ``(t, utterance[, speaker])`` in time order. It is the
+way an agent READS a stretch of dialogue once it knows where to look —
+``subtitle_search`` finds where words are said, and this returns everything said
+around them. A close look at a single moment is ``vqa``'s job (a question about a
+moment); this tool is the dialogue window.
 
 **Dialogue source, every tier.** The SRT cues, through the alignment index at
 gold and regular and through the fast artifacts at fast — the same text either
-way. The user decided (2026-09-09) that the subtitle track stands in for ASR at
-the regular tier rather than building a speech model into the loop; the docstring
-of :mod:`.subtitle_search` records the same decision.
+way. The subtitle track stands in for ASR at the regular tier rather than
+building a speech model into the loop; :mod:`.subtitle_search` makes the same
+choice.
 
-**Attribution: none, at any tier (user decision 2026-09-10).** The tool returns
-the SRT section and nothing else, identically at gold, regular and fast — one
-realization, one observation shape. Who spoke a line is something the agent
-earns via ``character_presence`` at the line's timestamp. (From 2026-09-09 to
-2026-09-10 the gold tier carried the alignment's ``speaker`` as an oracle; the
-``attributed`` flag on :func:`from_cues` still implements that binding for
-anyone who wants it back, but no realization sets it.)
+**Attribution: none, at any tier.** The tool returns the SRT section and nothing
+else, identically at gold, regular and fast — one realization, one observation
+shape. Who spoke a line is something the agent establishes via
+``character_presence`` at the line's timestamp. The ``attributed`` flag on
+:func:`from_cues` implements a speaker binding from the alignment for anyone who
+wants it, but no realization sets it.
 
-**Lines, not cues (2026-09-10, user decision).** An SRT cue is a caption
-fragment — a median 27 characters, a sentence cut over three cues, and 13% of
-cues with no terminal punctuation at all. Rendering cues one per line spent the
-40-line budget on fragments: 25 of 85 successful calls on the first gold smoke
-were cut mid-scene. So consecutive cues from the same speaker are merged into
-one utterance (:func:`merge_cues`), and a two-speaker cue written the subtitle
-way — ``- Bye. - Bye.`` — is split into its two lines first. Unattributed cues
-merge only when the earlier one is visibly unfinished, so two speakers are not
-joined on a guess.
+**Lines, not cues.** An SRT cue is a caption fragment — a median 27 characters,
+a sentence cut over three cues, and 13% of cues with no terminal punctuation at
+all. Rendering cues one per line would spend the 40-line budget on fragments. So
+consecutive cues from the same speaker are merged into one utterance
+(:func:`merge_cues`), and a two-speaker cue written the subtitle way —
+``- Bye. - Bye.`` — is split into its two lines first. Unattributed cues merge
+only when the earlier one is visibly unfinished, so two speakers are not joined
+on a guess.
 
 **The span is honest.** The tool caps its own output at :data:`MAX_LINES` /
 :data:`MAX_OBS_BYTES` and, when it drops lines, reports ``span.t_end`` as the
 first dropped line's ``t`` and carries that same value as ``next_t``. What was
-covered is exactly what is shown; the agent continues from ``next_t``. (Until
-2026-09-10 the caps layer trimmed the list after the fact and the span still
-claimed the whole requested window — five truncated calls on the first smoke
-each reported a window 6 to 60 s wider than the lines they returned.)
+covered is exactly what is shown; the agent continues from ``next_t``.
 """
 
 from __future__ import annotations
@@ -165,7 +153,7 @@ def _unfinished(text: str) -> bool:
 
 
 def merge_cues(lines: List[dict]) -> List[dict]:
-    """Consecutive cues from one speaker as one utterance (2026-09-10).
+    """Consecutive cues from one speaker as one utterance.
 
     Each line is ``{t, t_end, text, speaker}`` (speaker ``None`` when unknown).
     Same known speaker: merged when the gap is <= :data:`MERGE_GAP_S`, or the

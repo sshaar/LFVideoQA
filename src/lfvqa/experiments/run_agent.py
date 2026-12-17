@@ -7,7 +7,7 @@
     # or pull a question straight from the dataset by id:
     python -m lfvqa.experiments.run_agent --example sinners-2025_q1_0001
 
-Prereqs (under vllm017): the Qwen policy server is up and LFVQA_MAIN_BASE_URL is
+Prereqs: the Qwen agent-model server is up and LFVQA_MAIN_BASE_URL is
 exported (slurm/serve/agent-vllm.sh). Tools run in-process at fast granularity by
 default; regular-tier tools also need the tool VLM (LFVQA_TOOL_BASE_URL).
 Prints the trail step by step and the final answer; optionally writes the rollout JSON.

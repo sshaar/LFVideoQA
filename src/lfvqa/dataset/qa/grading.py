@@ -1,11 +1,11 @@
-"""Rubric grading shared by the A/B harness, the S6 gates, and the self-test.
+"""Legacy: earlier rubric format, kept for import compatibility; not used for the released data.
+
+Rubric grading shared by the A/B harness, the S6 gates, and the self-test.
 
 One judge call produces binary per-item verdicts; scoring then excludes items
-the S3b self-test marked mis-scoped (``gold_entailed``). Moved here verbatim
-from ``tools/ab_test.py`` so ``lfvqa.dataset.qa.gate_g1`` can reuse it — the prompt text
-and cache-key shape are UNCHANGED on purpose: cached verdicts from earlier
-gradings must keep replaying, and a byte drift here would silently re-bill
-every one of them.
+the S3b self-test marked mis-scoped (``gold_entailed``). The prompt text and
+cache-key shape must stay byte-stable: cached verdicts must keep replaying, and
+a byte drift here would silently re-bill every one of them.
 """
 
 from __future__ import annotations
@@ -51,8 +51,8 @@ def grade_one(trace_rec: dict, rubric: dict, judge: str, against: str = "answer"
     from lfvqa.common.openai.llm import ensure_client, run_pass
 
     # Every caller of this grader needs a client, and each one forgetting to
-    # build it is the same avoidable crash — the A/B harness, the S6 gates, the
-    # baseline scorer and the GRPO reward all arrive here. Doing it once, here,
+    # build it is the same avoidable crash — the A/B harness, the S6 gates and
+    # the baseline scorer all arrive here. Doing it once, here,
     # means a judge served locally (OPENAI_BASE_URL pointed at a vLLM endpoint)
     # works everywhere without a per-caller change.
     ensure_client()

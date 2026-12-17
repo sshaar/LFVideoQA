@@ -103,7 +103,7 @@ def _run_corpus_cmd(args, movie_paths: list[Path]) -> str:
             f"--max-inflight {args.max_inflight}",
             f"--max-tokens {args.max_tokens}",
             '--output-dir "$OUT"']
-    # --max-movies / --movie-concurrency / --per-character only shape the legacy
+    # --max-movies / --movie-concurrency / --per-character only shape the
     # movie-major schedule; the phase schedule is a single flat pool bounded by
     # --max-inflight, so they're omitted there to keep the command honest.
     if args.schedule == "movie":
@@ -177,7 +177,7 @@ def _cache_restore_block(args) -> str:
     Safe by construction: --skip-old-files never overwrites an entry the node already
     has, so a node WITH the cache is untouched, and a restore can never replace a
     fresher result with a staler one. No archive, or no --cache-archive-dir, is not an
-    error — the job just proceeds exactly as it does today.
+    error — the job just proceeds without a restore.
     """
     if not args.cache_archive_dir:
         return "# (cache restore disabled: no --cache-archive-dir)"

@@ -16,7 +16,7 @@ Output: paper_data/results/results_bundle.json
             (judge_q) plus a common question subset, per-question-type judge
             numbers, film-clustered bootstrap CIs, and agent rollout statistics
             where the arm is agentic
-  judges    the 2026-09-11 three-judge independence run, per arm and pooled
+  judges    the three-judge independence run, per arm and pooled
 
 Two per-arm caches make a re-run cheap: the lexical cache
 (paper_data/results/lexical) and the per-question verdict cache
@@ -57,7 +57,7 @@ BOOT_SEED = 20260916
 
 #: Bumped whenever a perq row gains a field, so the cached files are rebuilt
 #: instead of silently feeding a pooler a key they do not carry.
-#: v2 (2026-09-18) added `ka`, asserted over all kept claims.
+#: v2 added `ka`, asserted over all kept claims.
 PERQ_SCHEMA = "v2"
 
 MODEL_NAMES = {
@@ -77,7 +77,7 @@ QT_NAME = {
     "N1": "Epistemic arc", "N2": "Trust evolution", "N3": "Causal chain",
 }
 
-#: run dirs we never report: smoke tests and the retired sweeps
+#: run dirs we never report: smoke tests and archived sweeps
 SKIP_FAMILIES = {"_archive", "agent-smoke", "filmqa-smoke"}
 
 #: A family whose <arm> dirs CONTINUE another family's arm of the same name.

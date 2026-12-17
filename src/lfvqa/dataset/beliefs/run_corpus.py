@@ -120,7 +120,7 @@ def run_one_movie(path: str, backend, args, model: str) -> tuple[str, str]:
         # Write per-scene partials to a DISTINCT ``.partial`` path, not the final
         # artifact — otherwise an interrupted run leaves a truncated first_order.json /
         # meta_beliefs.json that the existence-based resume-skip would treat as done,
-        # silently freezing partial training data. The final (complete) artifact is the
+        # silently freezing partial data. The final (complete) artifact is the
         # only thing written to ARTIFACTS[...], so its presence always means "finished".
         fo_partial = rdir / (ARTIFACTS["first_order"] + ".partial")
         first_order = run_pass2a(canonical, screenplay, backend, args.movie_concurrency,
@@ -171,8 +171,7 @@ def _safe_run(path: str, backend, args, model: str) -> tuple[str, str]:
 # The movie-major scheduler above runs each movie's WHOLE pipeline and overlaps
 # --max-movies of them. The GPU then drains whenever movies sit in a cheap phase
 # (roster), or fall out of step, or the corpus tail leaves a single movie running
-# alone — which is exactly what the server logs showed (Running ~33 of a 56 cap,
-# never any backlog). Phase-major fixes that: it runs ALL movies' Pass 1, then ALL
+# alone. Phase-major avoids that: it runs ALL movies' Pass 1, then ALL
 # Pass 2a, then ALL Pass 2b, each as ONE flat pool of independent units across the
 # whole corpus. Pass 1 has thousands of scene units; Pass 2a/2b have one chain per
 # (movie, character) — so each phase always has far more ready units than the
@@ -302,12 +301,11 @@ def _longest_first(units: list[tuple["_MovieCtx", str]], cost) -> None:
     ``parallel_map`` hands every unit to a ThreadPoolExecutor up front, so the pool
     starts them in list order. Built movie-major in release-year order, that lets a
     341-scene film sit at the back and start last, running alone for hours after the
-    short chains have drained — the straggler tail that timed out shard 6 at 636/649.
-    Longest-processing-time-first is the standard fix and bounds the makespan at
+    short chains have drained. Longest-processing-time-first is the standard fix and bounds the makespan at
     (4/3 - 1/3m) x optimal.
 
     Ordering only — the unit set, every prompt and every cache key are untouched, so
-    this stays resume-compatible with runs scheduled the old way.
+    this stays resume-compatible with runs scheduled in any other order.
     """
     units.sort(key=lambda u: -cost(*u))
 
@@ -514,7 +512,7 @@ def main() -> int:
     if args.schedule == "phase":
         return run_phasewise(movies, backend, args, model)
 
-    # Movie-major (legacy): each movie runs its full pipeline; --max-movies overlap.
+    # Movie-major: each movie runs its full pipeline; --max-movies overlap.
     results: list[tuple[str, str]] = []
     with ThreadPoolExecutor(max_workers=args.max_movies) as pool:
         futures = {pool.submit(_safe_run, m, backend, args, model): m for m in movies}

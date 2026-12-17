@@ -1,9 +1,9 @@
-"""Answer the belief questions from the caption transcript alone.
+"""Answer the belief questions from a text transcript alone.
 
-    transcript   captions -> one time-ordered text document
+    transcript   captions and/or subtitles -> one time-ordered text document
     run          transcript + questions -> answers
-    score        answers  -> rubric grades, comparable to the agent's
+    batch        the same calls through the OpenAI Batch API
 
-No tools, no retrieval, no video at answer time — that restriction is the whole
-point of the baseline.
+Grade the answers with ``lfvqa qa.claims --grade``. No tools, no retrieval, no
+video at answer time — that restriction is the whole point of the baseline.
 """

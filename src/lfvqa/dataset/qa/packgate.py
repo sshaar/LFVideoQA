@@ -10,8 +10,8 @@ alone — no model, no API, no cost.
 Why this exists
 ---------------
 :mod:`lfvqa.dataset.qa.select` ranks packs by *interestingness* and assumes they are
-sound. An audit of the 499 rebuildable shipped packs (2026-08-17) says they are
-not, and `select.score()` gave them a median of **0.78** while it happened:
+sound. An audit of 499 packs from an ungated drafting run shows they are not,
+although `select.score()` gave them a median of **0.78**:
 
 ===================================  =====  ==============================
 defect                               share  worst type
@@ -22,12 +22,12 @@ every cited event has no witnesses      2%  Q6 at 8%, Q5 at 7%
 cited events not in the pack            1%  —
 ===================================  =====  ==============================
 
-The canonical example is a shipped challengers Q6 whose holder is ``LINE JUDGE``
+The canonical example is a challengers Q6 whose holder is ``LINE JUDGE``
 — a role label, and a tennis court has several — resting on one record that cites
 ``e_025_8`` ("Patrick looks for Tashi but finds she has disappeared"), an event
 whose ``witnesses`` list is **empty**. Nobody sees it, so no line judge can hold a
-belief about it, and no viewer can say which line judge is meant. The question
-built from that pack is in the shipped corpus and is unanswerable twice over.
+belief about it, and no viewer can say which line judge is meant. A question
+built from that pack is unanswerable twice over.
 
 Hard versus advisory
 --------------------
@@ -94,8 +94,8 @@ def subject_of(record: dict, holder: str) -> str:
     Q1 is the exception and the reason this is a function. Its basis is a *cohort*:
     one record per character, each with its own ``witnessed_event_ids``, while the
     pack's ``holder`` is only one member of that cohort. Checking the holder against
-    another character's events flagged Art Donaldson, Frida, Agnes and Camilla —
-    leads, in scenes they are plainly in — as absent.
+    another character's events would flag leads in scenes they are plainly in as
+    absent.
     """
     subject = record.get("character")
     return subject if isinstance(subject, str) and subject else holder
@@ -145,12 +145,10 @@ def refusals(pack: ContextPack) -> List[str]:
     #    events: a Q3 record is {false_belief, scene_id} and a Q7 record is
     #    {believed_by_c, proposition, source_character, scene_id}, so 385 of 388 Q3
     #    packs and 554 of 561 Q7 packs cite nothing and check 4 below never runs on
-    #    them. gpt-5.6-sol refused a shipped-style Q3 pack for exactly this
-    #    ("Natalie is neither a participant nor a witness in the anchored scene")
-    #    while this gate passed it. Q3 asks what the holder believes at a threshold
-    #    they act on, and Q1 asks who knows what at a moment; neither survives the
-    #    holder being elsewhere. Adds 85 refusals (2% of the pool), 66 of them Q3
-    #    and 13 Q1 — zero on Q4/Q5/Q6/N3, whose records already cite events.
+    #    them. Q3 asks what the holder believes at a threshold they act on, and Q1
+    #    asks who knows what at a moment; neither survives the holder being
+    #    elsewhere. Adds 85 refusals (2% of the pool), 66 of them Q3 and 13 Q1 —
+    #    zero on Q4/Q5/Q6/N3, whose records already cite events.
     if pack.q_type not in ARC_TYPES:
         anchor_events = [e for s in pack.scenes
                          if s.get("scene_id") == pack.anchor.get("scene_id")
@@ -199,10 +197,10 @@ def record_has_tension(record: dict) -> bool:
     :func:`lfvqa.dataset.qa.select.tension`'s fraction cannot drift apart — they read
     the same predicate over the same fields.
 
-    Returns False for every Q4/Q5/Q6/N2 record built before the first_order join —
+    Returns False for every Q4/Q5/Q6/N2 record without the first_order join —
     not because those beliefs are all uncontested, but because
     ``{about, claim, type, source, basis, confidence}`` (pass-2b ``new_or_changed``)
-    has no field that could say so. That is 38% of the shipped corpus.
+    has no field that could say so.
     """
     if record.get("false_belief") or record.get("false_beliefs_held"):
         return True
@@ -295,7 +293,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"{q_type:<6}{c['n']:>7}{c['refused']:>9}"
               f"{c['refused'] / c['n']:>7.0%}")
     # Print WHO is being dropped for a naming reason. These two refusals cut the
-    # pool hardest and are the ones a maintainer should be able to overrule on
+    # pool hardest and are the ones a reviewer should be able to overrule on
     # sight, so the cost is itemised rather than summarised.
     for reason in ("holder_never_named", "role_label_holder"):
         if holders[reason]:

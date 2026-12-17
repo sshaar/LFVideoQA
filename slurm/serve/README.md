@@ -16,8 +16,7 @@ another job).
 | `caption-vlm.sbatch` | the captioner, also the regular tier's tool VLM | 1 GPU | 8857 | `MODEL` (default `Qwen/Qwen3.6-27B`), `TP`, `MAX_LEN`, `MAX_SEQS` |
 | `judge-vllm.sbatch` | a local judge (`Qwen/Qwen3.5-27B`) for agent eval, on its own endpoint | 1 GPU | 8856 | none; then set `LFVQA_JUDGE_BASE_URL` and `LFVQA_JUDGE_MODEL` |
 | `asr-vllm.sbatch` | an ASR model for the speech tools | 1 GPU | 8858 | `MODEL` (default `Qwen/Qwen3-ASR`); then set `LFVQA_ASR_BASE_URL` |
-| `agent-vllm.sbatch` | a 1-GPU tool-calling server; it calls a scripts/serve_qwen.sh wrapper that is not in this release, so use `policy-vllm.sbatch` or run `agent-vllm.sh` directly | 1 GPU | 8000 | `MODEL` |
-| `agent-vllm.sh` | wraps `vllm.sh` with `GPUS=1`, `PORT=8000` and tool calling on (`qwen3_coder` parser) | 1 | 8000 | `LFVQA_MAIN_MODEL` or first argument (default `Qwen/Qwen3.5-4B`), `PORT`, `GPUS` |
+| `agent-vllm.sh` | wraps `vllm.sh` with `GPUS=1`, `PORT=8000` and tool calling on (`qwen3_xml` parser), for a small model inside an allocation you already hold. It inherits the Qwen3.5 presets' `--reasoning-parser`, so serve the paper's policy with `policy-vllm.sbatch` instead | 1 | 8000 | `LFVQA_MAIN_MODEL` or first argument (default `Qwen/Qwen3.5-4B`), `PORT`, `GPUS` |
 | `vllm.sh` | dispatcher: forwards to `vllm_1gpu.sh` or `vllm_2gpu.sh` | `GPUS` (default 2) | `PORT` | see below |
 | `vllm_1gpu.sh` | sized launcher for 1× A100 80GB, default `CUDA_VISIBLE_DEVICES=0`, default `TP_SIZE=1` | 1 | 8000 | see below |
 | `vllm_2gpu.sh` | sized launcher for 2× A100 80GB, default `CUDA_VISIBLE_DEVICES=0,1`, default `TP_SIZE=2` | 2 | 8000 | see below |

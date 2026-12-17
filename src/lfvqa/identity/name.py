@@ -4,25 +4,20 @@ One decision per person for the whole film, which is the point of everything
 upstream. A cluster is compared against the reference bank, and if its best match
 clears both the threshold and the margin over the runner-up, it takes that name.
 
-Three passes, and the second is where a whole former pipeline stage now lives.
+Three passes.
 
 **Pass 1 — headshots.** Every nameable cluster against the bank as built: the
 TMDB publicity photograph, plus gallery images where a key was available. This is
 the only reference that exists before anything has been recognised.
 
-**Pass 2 — the film's own faces.** The measured finding of the earlier round-2
-exemplar work was that a still of the character *in this film* — in costume, in
-this grade, at this age — is a far better reference than any press photograph.
-That used to be a separate stage with its own harvesting rules, its own
-provenance filters, its own manifest format and its own well-documented failure
-(it once picked the film's trigger-warning title card as its reference photograph
-of the lead, because the identifier had put her name on it). Here it is four
-lines: a cluster that pass 1 named contributes its own best tracks to the bank as
-``in-film`` templates, and the clusters pass 1 could not name are scored again.
-None of the old filters are needed, because the thing being harvested is not a
-frame that some model claimed contains a character — it is a cluster centroid,
-which is what "this character's face in this film" actually means. A title card
-cannot be a cluster of a recurring face.
+**Pass 2 — the film's own faces.** A still of the character *in this film* — in
+costume, in this grade, at this age — is a far better reference than any press
+photograph. A cluster that pass 1 named contributes its own best tracks to the
+bank as ``in-film`` templates, and the clusters pass 1 could not name are scored
+again. No provenance filtering is needed, because the thing being harvested is
+not a frame that some model claimed contains a character — it is a cluster
+centroid, which is what "this character's face in this film" actually means. A
+title card, say, cannot be a cluster of a recurring face.
 
 Pass 2 can only recover *fragments of people already found*: a character with no
 named cluster contributes no in-film templates. That is a real limit and it is
@@ -107,8 +102,7 @@ def rebind(clusters: Sequence[Cluster], bank: Bank, *,
     """Pass 2. Re-score the clusters pass 1 could not name, against the film.
 
     Returns the (cluster, name) pairs it recovered, so the caller can report what
-    the in-film references bought — which is the ablation the old two-round
-    identify pipeline existed to measure, now available from a single run.
+    the in-film references bought over headshots alone, from a single run.
     """
     recovered: List[Tuple[Cluster, str]] = []
     for c in clusters:

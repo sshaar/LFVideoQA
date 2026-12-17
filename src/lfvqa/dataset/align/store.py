@@ -1,4 +1,4 @@
-"""Read side of the Tier-0 index: load once at backend startup, query per call.
+"""Read side of the alignment index: load once at backend startup, query per call.
 
 Backends hold a :class:`FilmIndex` per film and never touch the source assets.
 """
@@ -57,7 +57,7 @@ class FilmIndex:
         """Scenes *positively* overlapping the window.
 
         Scene spans abut exactly, so an inclusive test would return the neighbour of
-        every window that lands on a boundary — which once let ``vqa`` read a scene
+        every window that lands on a boundary, letting ``vqa`` read a scene
         outside the window it was asked about. A zero-width query falls back to
         containment so ``scenes_in(t, t)`` still finds the scene at t.
         """
@@ -72,7 +72,7 @@ class FilmIndex:
         return None
 
     def is_named_by(self, name: str, t: float) -> bool:
-        """Has the film spoken ``name`` aloud at or before ``t``? (Decision 3.)"""
+        """Has the film spoken ``name`` aloud at or before ``t``?"""
         first = self.named_at.get(name)
         return first is not None and first <= t
 

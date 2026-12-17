@@ -1,4 +1,4 @@
-"""Build a film's Tier-0 index (REFACTOR_PLAN Phase 2).
+"""Build a film's alignment index.
 
     python -m lfvqa.dataset.align.build_index --film sinners-2025
     python -m lfvqa.dataset.align.build_index --all --limit 20
@@ -11,7 +11,7 @@ Writes ``$LFVQA_INDEX_DIR/<film_id>/`` (default ``data/index/<film_id>/``):
     speakers.json   speaker_idx table + as-of-t name bindings
 
 ``index_version`` digests the source files *and* BUILDER_VERSION, and reaches the
-tool cache key via the service registry (REFACTOR_PLAN D7), so rebuilding an index
+tool cache key via the service registry, so rebuilding an index
 or changing this builder invalidates stale observations automatically.
 """
 
@@ -34,7 +34,7 @@ from lfvqa.dataset.align.srt import normalize, parse_srt
 log = get_logger("lfvqa.dataset.align")
 
 # Bump when the build logic changes in a way that alters observations. Feeds
-# index_version, so a bump invalidates every cached Tier-0 observation.
+# index_version, so a bump invalidates every cached tool observation.
 BUILDER_VERSION = "tier0-1"
 
 UNKNOWN_SPEAKER = -1
@@ -46,7 +46,7 @@ _ARTICLES = {"the", "a", "an"}
 # A roster entry containing one of these (or a digit) is a *descriptive role label*
 # the script invented ("FIGURE WITH RED EYES", "GAMBLER 2"), not a name anyone says.
 # Such labels are matched only as a whole phrase and never split into words —
-# splitting them is what once made "FIGURE WITH RED EYES" match the word "with" in
+# splitting them would make "FIGURE WITH RED EYES" match the word "with" in
 # "born with the gift of making music so true" and report the character as named
 # aloud 37s into the film.
 _FUNCTION_WORDS = {"with", "of", "and", "in", "on", "at", "for", "to", "from",
@@ -70,7 +70,7 @@ def _canonicalize(name: str, alias_map: Dict[str, str]) -> str:
 
 def _naming_table(cues, characters: List[str], alias_map: Dict[str, str],
                   roster: Dict[str, List[str]]) -> Dict[str, Optional[float]]:
-    """Earliest time each character is *named aloud* (Decision 3, as-of-t binding).
+    """Earliest time each character is *named aloud* (as-of-t name binding).
 
     ``identify_speaker`` must not reveal a name the film has not yet spoken —
     that is the difference between a grounded identity tool and an oracle, and it
@@ -148,7 +148,7 @@ def build_film(film_id: str, model: str = DEFAULT_ASSET_MODEL,
     cue_speaker = align_mod.speaker_for_cue(anchors, len(cues))
 
     # speaker_idx: film-global, stable, assigned in first-spoken order so it does not
-    # churn between builds. Cues with no aligned speaker stay UNKNOWN_SPEAKER — Tier-0
+    # churn between builds. Cues with no aligned speaker stay UNKNOWN_SPEAKER — the index
     # has no diarization, and guessing would fabricate attribution.
     order: List[str] = []
     for idx in range(len(cues)):

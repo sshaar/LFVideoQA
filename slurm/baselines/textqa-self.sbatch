@@ -12,7 +12,7 @@
 # and answers every question of the corpus from each of its five transcripts.
 #
 #   MODEL=keye-vl-1.5-8b sbatch slurm/baselines/textqa-self.sbatch
-#   slurm/generated/textqa-self-2026-09-09/submit.sh      # all five models
+#   (submit once per model for the full sweep)
 #
 # One job per model: the server is loaded once and the five sources run
 # through it in order —
@@ -31,13 +31,12 @@
 # 1. Serve length. The answer stage plans full-context vs map-reduce against
 #    models.context_window(model) and REJECTS nothing itself — a request over
 #    the served window is a 400 per question, and an arm short by a film looks
-#    on disk exactly like an interrupted lane. So the server here is brought up
-#    at context_window(), not the 32768 the caption lanes used. Serving lower
+#    on disk exactly like an interrupted job. So the server here is brought up
+#    at context_window(), not the 32768 the caption jobs use. Serving lower
 #    (MAX_LEN=...) is allowed and passes --max-context so the plan follows.
-# 2. Questions. `data/qa/answers/answers.jsonl` is the 34-film v1 file and is
-#    what textqa.run reads by default. The converged dataset is
-#    data/qa/claims/dataset.jsonl (tools/converge_dataset.py) — 94 films, of
-#    which the 55 with video are this sweep. Both are passed explicitly.
+# 2. Questions. textqa.run reads `data/qa/answers/answers.jsonl` by default;
+#    this job passes the released dataset, data/qa/claims/dataset.jsonl,
+#    explicitly (QUESTIONS=... overrides it). Films with video are this sweep.
 #
 # Preemption-safe: every call is content-cached under the arm's cache_tag, so a
 # requeued job replays what it already answered and pays only for calls that
@@ -81,8 +80,8 @@ MAX_LEN="${MAX_LEN:-$CTX}"
 # MAX_CONTEXT overrides the planner budget outright, independently of MAX_LEN.
 # Needed because the 8000-token reserve is a FIXED margin and the planner counts
 # with tiktoken, not the served model's tokenizer. Those disagree by up to 32% on
-# subtitle transcripts (timecodes): gemma4 estimated oppenheimer's srt at 49,902
-# and really wanted 64,413, so a "full" plan 400'd on all 160 questions. The
+# subtitle transcripts (timecodes), so a "full" plan can 400 on every question
+# of a long film. The
 # chunker also fills chunk 1 TO the budget rather than splitting evenly, so the
 # first chunk carries the whole error. Set MAX_CONTEXT to budget x worst ratio
 # below the served window when a source is timecode-dense.
@@ -112,7 +111,7 @@ SERVER_LOG="logs/textqa-self-server.${SLURM_JOB_ID:-local}.log"
 
 # Gemma 4 declares an audio_config, so vLLM's default limit of 1 would size the
 # memory profile against a dummy audio clip; and its video backend defaults to
-# sending every decoded frame. Same three flags the caption lane is proven on.
+# sending every decoded frame. Same three flags caption-gemma4.sbatch uses.
 MM_FLAGS=()
 case "$MODEL_KEY" in
   gemma4*) MM_FLAGS=(--limit-mm-per-prompt '{"image": 24, "video": 1, "audio": 0}'

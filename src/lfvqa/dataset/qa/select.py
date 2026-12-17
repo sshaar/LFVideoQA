@@ -3,45 +3,44 @@
     python -m lfvqa.dataset.qa.select --report              # score the persisted packs, spend nothing
     python -m lfvqa.dataset.qa.select --report --sample 200 # ...and preview exactly that draw
 
-The pool is ~19k packs and Phase 3 needs ~1,500 questions, so the corpus is never
-drafted whole — WHICH packs get the budget decides the dataset. S1 used to pick
-uniformly at random within each (film, q_type) cell. Uniform is fair but blind,
-and it pays full price for three measurable pathologies:
+The pool is ~19k packs and the benchmark needs ~1,500 questions, so the corpus is
+never drafted whole — WHICH packs get the budget decides the dataset. Picking
+uniformly at random within each (film, q_type) cell is fair but blind, and it pays
+full price for these measurable pathologies:
 
   * **near-duplicates** — a false belief persists across consecutive scenes, so one
     (film, holder) contributes many packs that differ only in anchor. Two of them
     become the same question asked twice, at ~2k tokens each.
   * **thin packs** — a lone one-line proposition, or a cast that is mostly
-    forbidden names, drafts a vague question. 15/108 first-run rubrics collapsed
-    to a single positive item, and the README already calls the fix "upstream of
-    S3": stop anchoring questions on lone facts.
-  * **constant priors** — every old-style Q7 pack encoded "hearer rejects", so 7/9
-    golds opened with a flat "No" and the type itself leaked the answer.
+    forbidden names, drafts a vague question. The fix belongs upstream of the
+    metric: stop anchoring questions on lone facts.
+  * **constant priors** — if every Q7 pack encodes "hearer rejects", the golds all
+    open with a flat "No" and the type itself leaks the answer.
   * **concentration** — ranking says which pack of a kind to draft and never how
-    many questions one moment deserves, so a 100-question draw for one film put
-    21 of them on a single scene of conclave-2024 and never visited 11 others.
+    many questions one moment deserves, so a 100-question draw for one film can
+    put 21 of them on a single scene of conclave-2024 and never visit 11 others.
     See COVERAGE below and :func:`_coverage_draw`.
 
 Everything here is deterministic code over the pack alone — no model, no API, no
 cost — and seeded, so the same arguments give the same draw (the property
-`lfvqa.dataset.qa.pack` already promises). The cell round-robin is kept from the original
-sampler: every film and every type contributes before any contributes twice,
+`lfvqa.dataset.qa.pack` already promises). The cell round-robin is kept from the
+uniform sampler: every film and every type contributes before any contributes twice,
 because a plain ranked-global take would hand the whole budget to Q4 on the
 biggest films. Scoring only changes the order WITHIN a cell: best-first instead
 of shuffled, with near-duplicates suppressed and Q7 polarity interleaved.
 
-COVERAGE (default since 2026-08-19) adds the axis the round-robin never had. A
+COVERAGE (the default) adds an axis the round-robin does not have. A
 cell still gets its even turn, but when its turn comes it offers the pack that
 adds most to what has already been drawn — its score discounted by how often that
 scene, that holder and that decile of runtime are already in the set — instead of
-simply the next one down its list. "100 questions about a film" now walks the
-film. Pass ``--select scored`` for the pre-coverage arm.
+simply the next one down its list. "100 questions about a film" then walks the
+film. Pass ``--select scored`` for the arm without coverage.
 
 One thing to be careful reading: a pool cap is NOT a sample. ``packs_for(limit=N)``
-truncates the enumeration, which is holder-major, so ``--pool-per-cell 40`` did not
-take 40 representative packs — it took the first 40 and made 10 of challengers'
-26 belief-holders unreachable. The discarded half scored identically to the kept
-half (median 0.69 vs 0.69). Cap after ranking with :func:`cap_cells` instead, or
+truncates the enumeration, which is holder-major, so a limit of 40 does not take 40
+representative packs — it takes the first 40 and makes 10 of challengers' 26
+belief-holders unreachable. The discarded half scores identically to the kept half
+(median 0.69 vs 0.69). Cap after ranking with :func:`cap_cells` instead, or
 not at all: enumerating a film whole costs 0.2s.
 """
 
@@ -93,15 +92,15 @@ def basis_text(basis: List[dict]) -> List[str]:
     one level down, in ``told[].proposition``, ``inferred[].claim``,
     ``revisions[].prior_belief`` and ``false_beliefs_held[]``.
 
-    Reading only the top level therefore returned **nothing at all** for every arc
-    pack, and three things quietly depended on it:
+    Reading only the top level would return **nothing at all** for every arc
+    pack, and three things depend on it:
 
-    * ``_dedup`` never suppressed a near-duplicate in a Q8/N1/N2 cell, because an
-      empty signature short-circuits the jaccard test;
+    * ``_dedup`` would never suppress a near-duplicate in a Q8/N1/N2 cell, because
+      an empty signature short-circuits the jaccard test;
     * ``select``'s cross-type dedup could not see that N1 and Q8 draw byte-identical
-      basis records — which is how the first P1-v2 batch drew both for ``CLIFF
-      s_111`` and produced two near-identical questions;
-    * ``score``'s ``substance`` term was 0.0 for every arc pack regardless of
+      basis records, and would draw both for e.g. ``CLIFF s_111``, producing two
+      near-identical questions;
+    * ``score``'s ``substance`` term would be 0.0 for every arc pack regardless of
       content, docking the full 0.20 weight from three whole types.
 
     ``false_beliefs_held`` is a list of bare strings; the rest are lists of dicts.
@@ -203,19 +202,19 @@ def _type_bonus(pack: ContextPack) -> float:
 def tension(pack: ContextPack) -> float:
     """Fraction of basis records where a belief is false, disputed or revised.
 
-    The component the first version of this function did not have, and the reason
-    it ranked "Camilla thinks Heather believes smoking is allowed here, because
-    Jess tossed her a lighter" first in its cell. Everything else in
+    Without it, a score would rank "Camilla thinks Heather believes smoking is
+    allowed here, because Jess tossed her a lighter" first in its cell. Everything
+    else in
     :func:`score` measures how *rich* a pack is — long claims, several records, a
     named cast, witnessed events. None of it asks whether a careful viewer could
     get the question wrong, which is the only property that makes a benchmark item
     discriminate.
 
     For Q4/Q5/Q6/N2 this reads ``target_holds_false_belief``, which exists only
-    because :func:`lfvqa.dataset.qa.context.join_target_state` puts it there. Before
-    that join those four types — 38% of the shipped corpus — had no field that
-    could carry the answer, so this term would have returned 0.0 for every one of
-    them. It now separates 45–58% of their packs from the rest.
+    because :func:`lfvqa.dataset.qa.context.join_target_state` puts it there.
+    Without that join those four types have no field that could carry the answer,
+    so this term would return 0.0 for every one of them. With it, it separates
+    45–58% of their packs from the rest.
     """
     if not pack.basis:
         return 0.0
@@ -225,7 +224,7 @@ def tension(pack: ContextPack) -> float:
 #: A pack carries full substance at this many basis records and this many distinct
 #: propositions; below either, :func:`substance` scales down in proportion.
 #:
-#: Both thresholds are read off a blind hand grade (2026-08-20): 60 packs, 30 either
+#: Both thresholds are read off a blind hand grade: 60 packs, 30 either
 #: side of the supply page's saturation knee across five films, positions hidden,
 #: graded 0-2 on whether the pack could carry a non-trivial question. Mean grade ran
 #: 0.23 for one-record packs, 0.83 at two, 1.44 at three or four, 1.58 at five or
@@ -240,10 +239,10 @@ def substance(pack: ContextPack) -> float:
     """0..1: is there enough material here for the question to be worth asking?
 
     Deliberately NOT part of :func:`score` and NOT consulted by :func:`select` —
-    the shipped corpus was drawn by the sampler as it stands, and a floor here
+    the released corpus was drawn by the sampler as it stands, and a floor here
     would move that draw. It exists for measurement: ``build_supply_page`` uses it
     to decide when a film's material has run out, because "how many distinct
-    scenes has the draw touched" turned out to be the wrong question (a scene with
+    scenes has the draw touched" is the wrong question (a scene with
     six characters supports six belief questions, and the arc types are not
     scene-scoped at all — 16 of ``bottoms-2023``'s live questions anchor on
     ``s_066``, one arc per holder).
@@ -262,15 +261,14 @@ def score(pack: ContextPack) -> float:
     """Deterministic interestingness in [0, 1]. Higher drafts first.
 
     Weights are judgment, not fit — there is no labelled 'interesting' set to
-    regress on. The components are the failure modes observed on the first run
-    (module docstring), each normalised to [0, 1].
+    regress on. The components are the failure modes listed in the module
+    docstring, each normalised to [0, 1].
 
-    ``tension`` was added 2026-08-17 at 0.20, taken proportionally from the four
-    structural terms. Two things it does NOT do, deliberately: it does not gate
+    ``tension`` carries 0.20, taken proportionally from the four structural
+    terms. Two things it does NOT do, deliberately: it does not gate
     (a corpus of only dramatic beliefs is its own bias — see
     :mod:`lfvqa.dataset.qa.packgate` for what is refused outright), and it does not
     dominate, because a pack can carry a false belief and still be unaskable.
-    Scores from before this change are not comparable to scores after it.
     """
     texts = basis_text(pack.basis)
     mean_len = sum(map(len, texts)) / len(texts) if texts else 0.0
@@ -368,7 +366,7 @@ def _same_material(pack: ContextPack, taken: List[FrozenSet[str]]) -> bool:
 
 # --- coverage ----------------------------------------------------------------
 #
-# Ranking within a cell fixed WHICH pack of a kind gets drafted; it never asked
+# Ranking within a cell fixes WHICH pack of a kind gets drafted; it never asks
 # how many questions one moment should get. Measured on a 100-question draw from
 # a single film, ``mode='scored'`` gave:
 #
@@ -377,8 +375,8 @@ def _same_material(pack: ContextPack, taken: List[FrozenSet[str]]) -> bool:
 #     american-fiction-2023   40 / 82            8 q          40%
 #     conclave-2024           34 / 45           21 q          32%
 #
-# A fifth of "100 questions about Conclave" landed on one scene and eleven scenes
-# were never visited. Nothing in the sampler was wrong — ``_dedup`` only fires at
+# A fifth of "100 questions about Conclave" land on one scene and eleven scenes
+# are never visited. Nothing in the sampler is wrong — ``_dedup`` only fires at
 # 0.6 basis overlap, and Q4/Q5/Q6/Q7 on one moment are genuinely four different
 # questions — but the round-robin balances the *type* axis and no other, so the
 # type mix came out even and the material did not.
@@ -469,8 +467,8 @@ def _coverage_draw(cells: Dict[tuple, List[ContextPack]], order: List[tuple],
     because starving a type here would undo the round-robin above.
 
     Score and basis signature are computed once per pack at entry. Both are
-    O(basis) and the inner loop reads them every round, which is what made the
-    first version of this quadratic.
+    O(basis) and the inner loop reads them every round, so recomputing them would
+    make this quadratic.
     """
     remaining: Dict[tuple, List[Tuple[ContextPack, float, FrozenSet[str]]]] = {
         key: [(p, score(p), _tokens(basis_text(p.basis))) for p in packs]
@@ -522,13 +520,13 @@ def _ranked_draw(cells: Dict[tuple, List[ContextPack]], order: List[tuple],
                  n: int, cross_type_dedup: bool) -> List[ContextPack]:
     """Round-robin the cells, each offering the next pack down its own order.
 
-    The pre-coverage draw, kept as the control arm for ``mode='scored'`` and
+    The draw without coverage, the control arm for ``mode='scored'`` and
     ``mode='random'``: it takes cell order at face value and spreads over nothing
     but (film, q_type).
     """
     # A per-cell cursor rather than a shared depth index: a cell that skips a
     # duplicate must advance to its next candidate, not forfeit the round. With
-    # a shared index, one cell's skip silently cost it a slot every round.
+    # a shared index, one cell's skip would silently cost it a slot every round.
     cursor: Dict[tuple, int] = {key: 0 for key in order}
     drawn: Dict[tuple, List[FrozenSet[str]]] = {}
     out: List[ContextPack] = []
@@ -571,7 +569,7 @@ def select(pool: List[ContextPack], n: int, seed: int,
     ``scored``
         The cell ranking with no spreading — the arm coverage is measured against.
     ``random``
-        The original uniform-within-cell sampler, kept as the control for the
+        A uniform-within-cell sampler, kept as the control for the
         *scoring* itself.
 
     What none of the three does is change the type mix: every film and every type
@@ -592,9 +590,8 @@ def select(pool: List[ContextPack], n: int, seed: int,
     only to measure what the gate costs.
 
     ``cross_type_dedup`` stops two q_type cells drawing the same *material*.
-    :func:`_dedup` has always suppressed near-duplicates WITHIN a cell, and
-    nothing looked across cells — but a (film, holder, scene) slot is occupied by
-    more than one q_type in **95%** of cases, and for some type pairs the basis is
+    :func:`_dedup` suppresses near-duplicates WITHIN a cell, but a (film, holder,
+    scene) slot is occupied by more than one q_type in **95%** of cases, and for some type pairs the basis is
     literally the same records:
 
     ======  ==========  ===========================================
@@ -607,9 +604,8 @@ def select(pool: List[ContextPack], n: int, seed: int,
     N3+Q2       25%     revisions with trigger_event_ids in both
     ======  ==========  ===========================================
 
-    526 near-identical cross-type pairs in the gate-passing pool. The first
-    P1-v2 batch drew two of them and produced visibly duplicate questions — Q8
-    and N1 both on ``CLIFF s_111``, both on ``CLIFF LEGRAND s_098``.
+    526 near-identical cross-type pairs in the gate-passing pool. Drawing them
+    produces visibly duplicate questions — e.g. Q8 and N1 both on ``CLIFF s_111``.
 
     Deduping on the *slot* would be wrong and would gut the pool: Q4 "how did C
     learn it" and Q5 "what does C take D to believe" over one moment are genuinely
@@ -652,11 +648,10 @@ def select(pool: List[ContextPack], n: int, seed: int,
 def cap_cells(pool: List[ContextPack], per_cell: Optional[int]) -> List[ContextPack]:
     """Keep the best ``per_cell`` packs of each (film, q_type) cell.
 
-    A memory guard for a whole-corpus build, and the honest version of what
-    ``--pool-per-cell`` used to do. The old spelling passed the cap down to
-    :func:`lfvqa.dataset.qa.context.packs_for`, which stops enumerating once it has
-    that many — and the enumeration is holder-major, so the cap was a prefix of
-    the cast list rather than a sample of it:
+    A memory guard for a whole-corpus build. Passing the cap down to
+    :func:`lfvqa.dataset.qa.context.packs_for` instead would stop enumerating once
+    it has that many — and the enumeration is holder-major, so the cap would be a
+    prefix of the cast list rather than a sample of it:
 
     ======================  ==========  =========  ==================
     film                    limit=40    full       holders lost
@@ -666,9 +661,9 @@ def cap_cells(pool: List[ContextPack], per_cell: Optional[int]) -> List[ContextP
     conclave-2024              391       1187       4 of 27
     ======================  ==========  =========  ==================
 
-    The lost half was not the worse half — median score 0.69/0.67/0.70 kept
+    The lost half is not the worse half — median score 0.69/0.67/0.70 kept
     against 0.69/0.68/0.72 dropped, with over half the dropped packs above the
-    kept median. Enumerating a film whole costs 0.2s and 40MB, so the cap now
+    kept median. Enumerating a film whole costs 0.2s and 40MB, so the cap
     defaults to off and, when asked for, ranks first and cuts second.
     """
     if not per_cell or per_cell <= 0:
@@ -750,8 +745,8 @@ def _busiest_note(scene_id: str, drawn: int, n_drawn: int,
     than it holds. Both numbers are printed so that can be read off rather than
     asserted, and any q_type whose film-wide supply lives mostly at this scene is
     named: those are the cells with nowhere else to go, which is the usual reason
-    a spread draw still concentrates. challengers-2024's ``s_069`` is the case
-    that motivated this — it holds 3 of 4 Q8 packs, 3 of 4 N1 and 8 of 11 N2,
+    a spread draw still concentrates. challengers-2024's ``s_069`` is an
+    example — it holds 3 of 4 Q8 packs, 3 of 4 N1 and 8 of 11 N2,
     because an arc anchors on its LAST scene.
     """
     here = [p for p in supply if p.anchor.get("scene_id") == scene_id]

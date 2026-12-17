@@ -8,14 +8,15 @@
 #
 # Serve the agent policy EXACTLY as slurm/experiments/zeroshot-gran.sbatch does
 # (same parser, same absent reasoning parser, same prefix caching) but with no
-# sweep attached, so a turn can be replayed by hand from the dev node:
+# sweep attached, so a turn can be replayed by hand:
 #
 #   sbatch slurm/serve/policy-vllm.sbatch                 # text-only (gold / fast)
 #   MM=1 sbatch slurm/serve/policy-vllm.sbatch            # multimodal (regular)
 #   export LFVQA_MAIN_BASE_URL=http://127.0.0.1:<port>/v1   # port is in the log
 #
-# Same node as the dev allocation, so 127.0.0.1 reaches it. It idles until the
-# time limit or scancel; nothing here writes under data/.
+# 127.0.0.1 reaches it only from the same node; otherwise use the node's
+# hostname. It idles until the time limit or scancel; nothing here writes under
+# data/.
 set -uo pipefail
 _d="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 while [[ "$_d" != "/" && ! -f "$_d/slurm/_lib.sh" ]]; do _d="$(dirname "$_d")"; done

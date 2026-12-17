@@ -3,10 +3,10 @@
 One client, native OpenAI function-calling (Qwen3.5 via vLLM): tool schemas go in
 the ``tools=[...]`` field and replies carry structured ``tool_calls``. It owns how
 the running history is formatted into messages (via :mod:`lfvqa.experiments.agent.messages`, the
-same builder training uses) and how the reply is parsed into an :class:`AgentTurn`.
+same builder the trail converter uses) and how the reply is parsed into an :class:`AgentTurn`.
 The agent loop stays identical regardless of the model behind the endpoint.
 
-Thought convention (CRITIQUE D6): the replayed ``thought`` is the model's *content*
+Thought convention: the replayed ``thought`` is the model's *content*
 summary (capped), not its native reasoning. Native reasoning is sampled at
 generation time and kept on the turn for telemetry, but is **never replayed** into
 later turns — replaying prior-turn reasoning as assistant content is a distribution
@@ -43,13 +43,11 @@ def split_reasoning(text: str) -> tuple:
     Qwen3.6 closes a think block it never opened: its content arrives as
     ``<reasoning...></think>\n\nprose``, because the chat template emits the
     opening ``<think>`` itself. :func:`clean_content` therefore strips a leading
-    run up to ``</think>`` — correct for the replayed history, but it was
-    DISCARDING the reasoning entirely, so 198 tokens of "here is why I am
-    calling this tool" were generated every turn and kept nowhere. Measured on a
-    gold sample: 4 of 84 steps had any thought at all, and all four were "...".
+    run up to ``</think>`` — correct for the replayed history, but on its own it
+    would discard the reasoning entirely.
 
     The reasoning is returned so a trail can RECORD it; it is still never
-    replayed into later turns (D6).
+    replayed into later turns.
     """
     text = text or ""
     m = _THINK.search(text)
@@ -65,9 +63,9 @@ def split_reasoning(text: str) -> tuple:
 def clean_content(text: str) -> str:
     """Model prose, with protocol markup removed.
 
-    Without this a rollout's ANSWER can be the tail of a reasoning block followed
-    by a half-emitted tool call, recorded verbatim and graded as though the model
-    had answered — which is what the first full sweep was producing. Stripping
+    Without this an episode's ANSWER can be the tail of a reasoning block
+    followed by a half-emitted tool call, recorded verbatim and graded as though
+    the model had answered. Stripping
     here rather than only at the server means the answer is clean regardless of
     which flags the endpoint happens to be running.
     """
@@ -94,7 +92,7 @@ class AgentTurn:
     final_retry: str = ""
 
     def empty_turn_note(self) -> dict:
-        """Why this turn produced nothing — recorded on the rollout by the loop."""
+        """Why this turn produced nothing — recorded on the episode by the loop."""
         return {"finish_reason": self.finish_reason,
                 "completion_tokens": self.completion_tokens,
                 "reasoning_chars": len(self.reasoning or ""),
@@ -147,7 +145,7 @@ class OpenAIToolsClient:
         # Only treat this as the final answer if there is actual content. With
         # thinking mode on, a turn can be reasoning-only (empty content); routing
         # that to the loop's no-answer path avoids silently answering "" and avoids
-        # surfacing raw reasoning as the answer (D6).
+        # surfacing raw reasoning as the answer.
         return AgentTurn(thought=thought, reasoning=reasoning,
                          final_answer=content or None,
                          finish_reason=res.finish_reason,
@@ -171,8 +169,7 @@ class OpenAIToolsClient:
         messages.append({"role": "user", "content": FINAL_TURN})
         # The final turn is where the thinking runs longest — after a failed
         # hunt the model re-litigates the whole trail — so it gets twice the
-        # per-turn cap. Measured 2026-09-10 on a 16-step trail: 3 of 10 replies
-        # ran past 4096 tokens.
+        # per-turn cap (on a 16-step trail, replies past 4096 tokens are common).
         params = self.params
         if params.max_tokens is not None:
             params = _replace(params, max_tokens=params.max_tokens * 2)
@@ -217,13 +214,12 @@ class OpenAIToolsClient:
     def _final_turn(res) -> tuple:
         """``(AgentTurn, why_not_an_answer)`` for a forced final reply.
 
-        Three shapes are not answers, and each looked like something else on the
-        first gold smoke (2026-09-10, forced final of a 16-step trail, 10 samples):
-        a ``<tool_call>`` sent despite the instruction (4/10 — stripped to "" and
+        Three shapes are not answers, and each can look like something else:
+        a ``<tool_call>`` sent despite the instruction (stripped to "" and
         recorded as no_answer), a think block that hit the token cap before
-        ``</think>`` (3/10 — the whole block would have been recorded as a
-        16k-char ANSWER, since without the closing tag nothing marks it as
-        reasoning), and a bare empty reply.
+        ``</think>`` (the whole block would be recorded as a long ANSWER, since
+        without the closing tag nothing marks it as reasoning), and a bare
+        empty reply.
         """
         raw = res.content or ""
         content, stripped = split_reasoning(raw)
@@ -245,10 +241,10 @@ class OpenAIToolsClient:
 #: The forced final turn. Deliberately says what to do with a *failed* search, so
 #: the model states what it could not establish rather than inventing it — the
 #: dominant failure mode measured on the text baseline was fabricated specifics.
-#: The compaction pass (2026-09-10, user decision). The agent's final reply is a
-#: long evidence report — it cites lines and times because that is what the
-#: loop rewards — and the gold answers it is graded against are three or four
-#: declarative sentences. So the report stays on the rollout as ``long_answer``
+#: The compaction pass. The agent's final reply is a long evidence report — it
+#: cites lines and times because that is what the loop asks for — and the gold
+#: answers it is graded against are three or four declarative sentences. So the
+#: report stays on the episode record as ``long_answer``
 #: and a second, thinking-off turn with NO trail in front of it rewrites the
 #: report into the answer. It sees only the question and the draft, so it can
 #: drop but never add.

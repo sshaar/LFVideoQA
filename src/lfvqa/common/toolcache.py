@@ -31,10 +31,9 @@ def cache_path(namespace: str, payload: Any) -> Path:
 
 def get(namespace: str, payload: Any) -> Optional[Any]:
     """The cached value, or None — also None for an entry that does not parse,
-    which is then removed so the next writer replaces it. A corrupt entry is
-    what eight rollouts left behind on 2026-09-10 when they all wrote the same
-    whole-film browse at once with a plain write_text: every later reader of
-    that key raised "Extra data: line 1 column 4019" and the tool call failed."""
+    which is then removed so the next writer replaces it. A corrupt entry can
+    be left by concurrent writers of the same key; without this, every later
+    reader of that key would raise a JSON error and the tool call would fail."""
     if _DISABLED:
         return None
     p = cache_path(namespace, payload)

@@ -13,8 +13,7 @@
 #   sbatch slurm/baselines/identity.sbatch --all           # CPU: works, ~45min/film
 #
 # `-p <partition>` matters: without it Slurm uses default_partition, which is the
-# whole cluster's shared queue and pends on Priority indefinitely. <partition> is
-# this project's own node and its eight A100s are usually idle.
+# whole cluster's shared queue and may pend on Priority for a long time.
 #
 # Only the detect stage is expensive, and it is the one stage a GPU changes: a
 # RetinaFace detection plus an ArcFace embedding is ~190ms on one CPU core and
@@ -52,8 +51,7 @@ mkdir -p "$INSIGHTFACE_HOME"
 # 12.8, cuDNN 9. The unpinned wheel installs a provider that cannot load
 # `libcublasLt.so.13`, and onnxruntime does not fail on that: it logs and runs
 # every frame on the CPU. A GPU job silently running on the CPU is worse than no
-# GPU job, because it looks like the GPU was slow. This exact thing happened on
-# job 703300.
+# GPU job, because it looks like the GPU was slow.
 ORT_GPU_VERSION="${ORT_GPU_VERSION:-1.22.0}"
 
 # onnxruntime finds CUDA through the loader, not through Python, and this env's

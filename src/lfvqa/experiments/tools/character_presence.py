@@ -7,34 +7,33 @@ One tool, one contract, three realizations, in one file (see :mod:`.spec`).
 
 **What it is.** The presence index queried by *exactly one* key: a name (person
 -> times: "when is X on screen?") or a window <= :data:`MAX_WINDOW_S` seconds
-(time -> people: "who is on screen here?"). With ``identify_speaker`` removed,
-the time-keyed form is also the attribution evidence: faces ranked by size — a
+(time -> people: "who is on screen here?"). There is no separate
+speaker-identification tool, so the time-keyed form is also the attribution
+evidence: faces ranked by size — a
 film frames the person talking closer than the people listening — and an empty
 result means nobody is on screen, so a line heard there is off-screen or
 voice-over and must not be force-attributed.
 
-Names are the source's own (2026-08-31 decision: the old as-of-t gate — anon
-until the film speaks a name aloud — is dropped everywhere, so every tier names
-the same universe it knows; the anon-until-named realism program can return as
-an ablation). An unresolvable name is an instructive **error** naming known
+Names are the source's own: there is no as-of-t gate (anonymous until the film
+speaks a name aloud), so every tier names the same universe it knows. An
+unresolvable name is an instructive **error** naming known
 characters, never an empty result: "never on screen" is a fact about the film,
 "no such name" is a fact about the call.
 
-**Realizations (2026-08-31 granularity redesign).**
+**Realizations.**
 
 ``from_scenes`` (gold) — scene rosters from the screenplay: name -> merged spans
 of scenes listing the character; window -> members weighted by scene overlap.
 Scene membership over-reports frame presence (the camera shows a subset), and
-``face_size`` is honestly 0.0 = unknown — both documented approximations
-(``GOLD_TOOLS.md`` §4.3); the per-line-timing mitigation needs data the parse
+``face_size`` is honestly 0.0 = unknown — both documented approximations;
+the per-line-timing mitigation needs data the parse
 does not carry.
 
-``from_table`` (regular AND fast, user decision 2026-09-10) — the face-spine
-appearances table: exact merged ranges, measured ``frac_visible``, real
-``face_size``. Regular served ``from_video`` for the time-keyed form until
-2026-09-10 — the tool VLM over the clip with the cast list in the prompt, a
-flat ``frac_visible`` and no size — which guessed over names and read as broken
-next to the table; it is kept as a function, served nowhere.
+``from_table`` (regular AND fast) — the face-spine appearances table: exact
+merged ranges, measured ``frac_visible``, real ``face_size``. ``from_video`` —
+the tool VLM over the clip with the cast list in the prompt, a flat
+``frac_visible`` and no size — guesses over names and reads as broken next to
+the table; it is kept as a function, served nowhere.
 """
 
 from __future__ import annotations
@@ -181,12 +180,11 @@ def name_candidates(query: str, known: Sequence[str]) -> List[str]:
 def unknown_name_error(query: str, known: Sequence[str]) -> ValueError:
     """A bad *call*, not evidence of absence — see the module docstring.
 
-    Says which of two things went wrong. Until 2026-09-10 an AMBIGUOUS name
-    ("Mary" with both "Mary Lamb" and "Mary's Sister Peggy" in the roster) drew
-    the same "nobody named 'Mary' is known here" as a name that matched nothing,
-    with Mary Lamb sitting in the very list the message printed — the agent
-    could only conclude the tool was broken. An ambiguous name now names its
-    candidates and asks for the full one.
+    Says which of two things went wrong. An AMBIGUOUS name ("Mary" with both
+    "Mary Lamb" and "Mary's Sister Peggy" in the roster) names its candidates
+    and asks for the full one; reporting it as "nobody named 'Mary' is known
+    here" while the list printed contains Mary Lamb would leave the agent
+    concluding the tool was broken.
     """
     hits = name_candidates(query, known)
     if len(hits) > 1:

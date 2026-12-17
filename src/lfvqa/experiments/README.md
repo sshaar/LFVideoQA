@@ -34,7 +34,7 @@ Written: `lfvqa zeroshot` writes one directory per configuration ("arm") under
 tiers, tool inventory); `lfvqa zeroshot.score` adds `grades.jsonl` beside them.
 
 Models are served with vLLM: the agent's model at `LFVQA_MAIN_BASE_URL`
-(`slurm/serve/agent-vllm.sbatch`), and the tool VLM at `LFVQA_TOOL_BASE_URL` /
+(`slurm/serve/policy-vllm.sbatch`), and the tool VLM at `LFVQA_TOOL_BASE_URL` /
 `LFVQA_TOOL_MODEL` (`slurm/serve/caption-vlm.sbatch`). Serve the agent with
 `--enable-auto-tool-choice --tool-call-parser qwen3_xml` and without
 `--reasoning-parser` (see [MANUAL.md](../../../MANUAL.md)).
@@ -49,9 +49,16 @@ lfvqa zeroshot --dry-run                                   # list films, questio
 lfvqa zeroshot --gran regular --concurrency 8
 lfvqa zeroshot --gran fast --gran-override vqa=regular --budget 16
 lfvqa zeroshot.score --all-arms --diagnostics-only
+lfvqa zeroshot.score --all-arms --judge gpt-5.6-luna      # the paper's judge (hosted; needs OPENAI_API_KEY)
 lfvqa zeroshot.score --arm <arm-id> --judge <judge-model> --judge-base-url http://<host>:<port>/v1
 lfvqa agent --film sinners-2025 --question "..." --gran fast --out rollout.json
 ```
+
+The paper's agent numbers were graded with `lfvqa zeroshot.score --judge
+gpt-5.6-luna`, with `LFVQA_JUDGE_BASE_URL` unset so the call goes to the hosted
+model. `zeroshot.score`'s default judge is a local `Qwen/Qwen3.5-27B` (served by
+[`slurm/serve/judge-vllm.sbatch`](../../../slurm/serve/judge-vllm.sbatch)); its
+scores are not comparable to the paper's.
 
 ## Modules
 

@@ -6,15 +6,16 @@
 One tool, one contract, three realizations, in one file (see :mod:`.spec`).
 
 **What it is.** Lexical search over what the film SAYS. Hits come back in **time
-order** (relevance picks the ten, the clock orders them), unattributed — no
-speaker field at ANY granularity: the only speaker labels in the corpus come
-from the screenplay, and handing one over would answer the exact attribution
-question this benchmark asks. Who spoke a line is worked out with
-``character_presence`` around its timestamp. Matching is lexical (BM25) — words
-people would actually SAY, not concepts; 0 hits means the wording differs, which
-was 22% of real calls when queries were single concept-words.
+order** (relevance picks the ten, the clock orders them). At regular and fast
+they are unattributed: the only speaker labels in the corpus come from the
+screenplay, and handing one over would answer the exact attribution question
+this benchmark asks; only the gold (oracle) tier carries the script's label.
+Who spoke a line is otherwise worked out with ``character_presence`` around its
+timestamp. Matching is lexical (BM25) — words people would actually SAY, not
+concepts; 0 hits means the wording differs, which is common when queries are
+single concept-words.
 
-**Realizations (2026-08-31 granularity redesign).**
+**Realizations.**
 
 ``from_script`` (gold) — BM25 over the parsed screenplay's own dialogue lines
 (the same parse the alignment index was built from; the manifest records it).
@@ -23,16 +24,15 @@ Script lines carry no clock, so a hit gets its scene's aligned span — then
 **snapped to the matching SRT cues** inside that span when a strong lexical
 match exists, so most hits still land at cue precision; a paraphrased or
 unanchored line stays scene-wide, which is the alignment's known ~44% ceiling
-inherited honestly, not hidden. The script's ``character`` label is read and
-deliberately dropped: dialogue text is ``heard``-class, the attribution is not.
+inherited honestly, not hidden. The script's ``character`` label rides along
+as the hit's ``speaker``; this is the oracle tier.
 
 ``from_cues`` (regular) — BM25 over the shipped SRT cue index, exact cue
 timestamps. The film's own clock; also the one place the environment reads an
-asset a first-time viewer would not have. The user decided (2026-09-09) that
-the subtitle track stands in for ASR at the regular tier rather than building a
-speech model into the loop — the realistic arm is dialogue-exact and
-vision-live, and the paper says so. An ASR transcript behind this same
-interface stays the ablation to run if the gap is ever questioned.
+asset a first-time viewer would not have. The subtitle track stands in for
+ASR at the regular tier rather than building a speech model into the loop — the
+realistic arm is dialogue-exact and vision-live. An ASR transcript could be
+placed behind this same interface as an ablation.
 
 ``from_grid`` (fast) — the same SRT text grouped onto the uniform 10s clip grid:
 each window is one document, a hit is the window's span plus its dialogue. On
@@ -95,8 +95,8 @@ class SubtitleHit(BaseModel):
 class SubtitleSearchObs(BaseModel):
     #: the window actually searched, clamped to the film. On an empty result
     #: this is the whole observation — and the difference between "never said"
-    #: and "not said here": 47% of windowed calls in the first gold sweep came
-    #: back empty, and without the span the agent could not tell which.
+    #: and "not said here": windowed calls often come back empty, and without
+    #: the span the agent could not tell which.
     span: Span = Field(default_factory=lambda: Span(t_start=0.0, t_end=0.0))
     hits: List[SubtitleHit] = Field(default_factory=list)
 
@@ -249,7 +249,7 @@ def from_script(search: Callable, lines: Sequence[dict],
 
     ``lines`` rows carry ``text`` (the script's wording — what is returned),
     ``t_start``/``t_end`` (the containing scene's aligned span) and ``speaker``
-    (the script's label — returned since 2026-09-09: the oracle arm has gold),
+    (the script's label, returned at this oracle tier),
     built once per film by the host from the same parse the index names. Each
     hit's span is refined by :func:`_snap` against the cues inside its scene; a
     miss keeps the scene span.

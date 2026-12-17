@@ -16,14 +16,9 @@ from pydantic import BaseModel, Field
 
 from .. import models
 
-#: Bumped when any prompt below changes. Part of every cache key.
-#:
-#: v2 (2026-07-29): `question_id` was `film|q_type|draft_index`, which is a
-#: BUCKET, not an id — 699 corpus questions collapsed into 211 of them, so 488
-#: (70%) of every arm's answers were the cached answer to a *different* question
-#: in the same bucket. The version bump is what stops those entries replaying
-#: under the corrected id; without it a fixed key would still find a poisoned
-#: neighbour for any question that happened to hash into an old one.
+#: Bumped when any prompt below changes. Part of every cache key. Also bumped
+#: when the key scheme itself changes (see ``question_id``), so entries written
+#: under an older scheme can never replay.
 PROMPT_VERSION = "v2"
 
 #: The baseline's whole claim is "no tools, no video, just this text". Saying so
@@ -160,11 +155,10 @@ def answer_key(question_id: str, arm_tag: str) -> str:
     arms answering the same question must not share an entry, or the second
     replays the first and the "comparison" is between a run and itself.
 
-    The tag arrives pre-assembled rather than as keyword arguments precisely
-    because it used to be assembled per call site, and the sync path and the
-    Batch-API path assembled it differently: the batch path never appended the
-    identity tier, so every hosted arm above ``none`` addressed ``none``'s keys.
-    One string built in one place cannot drift that way.
+    The tag arrives pre-assembled rather than as keyword arguments so the sync
+    path and the Batch-API path cannot assemble it differently (for example one
+    of them dropping the identity tier). One string built in one place cannot
+    drift that way.
     """
     return f"[baseline-textqa-{PROMPT_VERSION}]:[{arm_tag}]:[{question_id}]"
 
@@ -180,18 +174,17 @@ def synthesize_key(question_id: str, n_chunks: int, arm_tag: str) -> str:
 def question_id(record: dict) -> str:
     """Stable, collision-free id for one question.
 
-    **The question text is the only unique identifier**, and this is the second
-    place in the baseline to learn it the hard way. ``q_type`` is a *type* (Q1-Q8,
+    **The question text is the only unique identifier.** ``q_type`` is a *type* (Q1-Q8,
     N1-N3) and ``draft_index`` is its position within a draft, so
     ``film|q_type|draft_index`` is a bucket holding up to eleven distinct
     questions: 699 corpus questions collapse into 211 buckets, 70% of them
     sharing.
 
-    Because this id is the answer cache key, sharing meant the second question in
-    a bucket was never asked — it replayed the first one's answer, about a
-    different scene, and was then graded against its own rubric. It scores ~0
-    without ever raising, so it reads as a weak baseline rather than a broken
-    join. Every arm measured before this fix measured that.
+    Because this id is the answer cache key, sharing would mean the second
+    question in a bucket is never asked — it replays the first one's answer,
+    about a different scene, and is then graded against its own rubric. It
+    scores ~0 without ever raising, so it reads as a weak baseline rather than a
+    broken join.
 
     Normalised for whitespace and case only, matching ``score.rubric_key``, so a
     question that round-tripped through a different writer still lands on the

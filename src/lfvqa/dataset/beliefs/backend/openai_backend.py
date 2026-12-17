@@ -4,8 +4,7 @@ Every operation prompts an OpenAI model that returns schema-valid JSON via the
 Responses API (`lfvqa.common.openai.llm.run_pass`), which validates against the Pydantic
 schema and caches the result under `cache_key`. Prompts live in
 `prompts/openai/*.jinja` (the history variants for Pass 2a/2b, since the runner
-threads full per-scene history). Cache-key namespaces match the legacy
-history-aware pipeline so existing cache entries are reused.
+threads full per-scene history).
 """
 
 from __future__ import annotations
@@ -75,8 +74,8 @@ class OpenAIBackend:
                            prior_history: list[FirstOrderUpdate],
                            prompt_version: str = "v4",
                            checkpoint: dict | None = None) -> FirstOrderUpdate:
-        # prompt_version / checkpoint are qwen-only concepts (v4/v5 seam + belief
-        # consolidation); accepted for a uniform runner signature and ignored here
+        # prompt_version / checkpoint are qwen-only concepts (prompt-version seam +
+        # belief consolidation); accepted for a uniform runner signature and ignored here
         # (this backend has one prompt/namespace and threads full history as JSON).
         sid = scene_canonical.scene_id
         user = _render(

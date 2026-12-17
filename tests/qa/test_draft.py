@@ -68,18 +68,18 @@ class TestRules:
     def test_p1_forbids_leaking_the_belief_contents(self):
         # The first run leaked: a Q1 draft recited the false belief it was testing
         # ("still wrongly thinks he has a bleeding leg... that they ran him over").
-        # P1-v2 states this as topic-vs-value and adds the strike-the-shared-words
-        # self-check, because v1's prose rule was obeyed narrowly — the belief's
-        # words stayed out while the answer's whole structure leaked, and 18% of
-        # shipped questions ended up containing half their own first gold claim.
+        # P1 states this as topic-vs-value and adds the strike-the-shared-words
+        # self-check, because a prose rule alone is obeyed narrowly — the
+        # belief's words stay out while the answer's whole structure leaks, and
+        # questions end up containing half their own first gold claim.
         assert "Name what the belief is ABOUT" in P1_SYSTEM
         assert "Never state what it says" in P1_SYSTEM
 
     def test_p1_bans_the_two_shapes_v1_recommended(self):
-        # v1 told the drafter to defeat yes/no tails by posing "a real alternative
+        # Telling the drafter to defeat yes/no tails by posing "a real alternative
         # ('told directly, or worked out from what she sees?')" or by appending
-        # "and what earlier moments support that reading?". Those two rules
-        # produced 23% disjunctive and 54% two-part questions. v2 bans both.
+        # "and what earlier moments support that reading?" produces many
+        # disjunctive and two-part questions. P1 bans both.
         assert 'No "A, or B?" alternatives' in P1_SYSTEM
         assert "and what supports that reading?" in P1_SYSTEM
         assert "or does she infer it" not in P1_SYSTEM
@@ -134,7 +134,7 @@ class TestTypeSpecs:
         assert "Do NOT signal that X is mistaken" in Q_TYPE_SPEC["Q3"]
 
     def test_the_evidence_requirement_moved_to_the_answer_contract(self):
-        # It used to ride on each question ("and on what evidence?"). It now binds
+        # It does not ride on each question ("and on what evidence?"); it binds
         # every answer and is announced in none of them.
         assert "on what evidence" not in Q_TYPE_SPEC["Q5"]
         assert "names the on-screen basis it rests on" in ANSWER_CONTRACT

@@ -2,8 +2,7 @@
 
 Nothing else in ``lfvqa`` may compute a data path from ``__file__``. A stage asks
 this module, so moving a directory is a one-line edit here instead of a grep
-across five pipelines — which is exactly the failure this module was created to
-end.
+across five pipelines.
 
 Layout
 ------
@@ -25,7 +24,7 @@ Code lives in ``src/lfvqa/``; **all** pipeline output lives in one ``data/`` tre
       faces/<film>/<strategy>/                          # face-spine working tree
       filmreel/<film>/<fps>fps.<height>p.mp4            # whole-film proxies
       index/<film>/{cues,scenes,speakers}.json          # subtitle<->script indices
-      _archive/                                         # retired artifacts, kept readable
+      _archive/                                         # archived artifacts, kept readable
 
 The LLM response cache lives in ``.cache/`` (``LFVQA_CACHE_DIR``); model weights
 in ``$HF_HOME``; face-model weights in ``$INSIGHTFACE_HOME``.
@@ -42,7 +41,7 @@ whole tree without touching code::
     LFVQA_LOGS_DIR    Slurm + stage logs        (default <repo>/logs)
     LFVQA_SCRATCH     node-local big/regenerable (default /scratch/$USER)
     LFVQA_CACHE_DIR   LLM response cache        (see CACHE_DIR below)
-    LFVQA_INDEX_DIR   per-film Tier-0 indices   (default <data>/index)
+    LFVQA_INDEX_DIR   per-film alignment indices (default <data>/index)
 
 Individual leaf dirs can also be overridden (``LFVQA_BELIEFS_DIR`` etc.) for A/B
 runs that want one stage pointed elsewhere.
@@ -56,11 +55,9 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Legacy environment names
 #
-# The agent subsystem used to be a separate project called ``dvu`` and every one
-# of its knobs was spelled ``DVU_*``. They now share the ``LFVQA_*`` prefix with
-# the rest of the repo, but a live shell, an .env or a queued Slurm job may still
-# export the old names — so map them across before anything reads them. Done here
-# because ``lfvqa.paths`` is the lowest-level module: everything imports it, and it
+# Every knob uses the ``LFVQA_*`` prefix. An older prefix is still accepted for
+# the names below, mapped across before anything reads them. Done here because
+# ``lfvqa.paths`` is the lowest-level module: everything imports it, and it
 # imports nothing of ours.
 # ---------------------------------------------------------------------------
 
@@ -73,7 +70,7 @@ _LEGACY_ENV_SUFFIXES = (
 
 
 def _adopt_legacy_env() -> None:
-    """Copy any ``DVU_X`` into ``LFVQA_X`` that is not already set."""
+    """Copy each legacy-prefixed variable into its ``LFVQA_`` name if that is unset."""
     for suffix in _LEGACY_ENV_SUFFIXES:
         legacy, current = f"DVU_{suffix}", f"LFVQA_{suffix}"
         if legacy in os.environ and current not in os.environ:
@@ -130,9 +127,7 @@ PDF_DIR = _env_path("LFVQA_PDF_DIR", CATALOG_DIR / "downloaded_scripts")
 
 # QA sub-stages, in pipeline order (S1 packs -> S2 drafts -> S3 answers -> claims).
 # These names mean the *v2* corpus: 771 curated questions over 11 films, each with
-# a verified claim set its own gold answer passes at 1.00 by construction. The
-# rubric-era corpus that used to own these names was archived on 2026-08-20 (see
-# QA_ARCHIVE below and data/qa/_archive/README.md for why).
+# a verified claim set its own gold answer passes at 1.00 by construction.
 PACKS_DIR = QA_DIR / "packs"
 DRAFTS_DIR = QA_DIR / "drafts"
 ANSWERS_DIR = QA_DIR / "answers"
@@ -144,11 +139,9 @@ GATE_REPORT = QA_DIR / "extraction_gate_report.json"
 #: The per-pass prompt bundle behind ``passes.html``.
 QA_PROMPT_TRACES = QA_DIR / "prompt_traces.json"
 
-# --- retired: the v1 rubric-era corpus -------------------------------------- #
-# Kept readable so a published number stays auditable, and nothing else. Reading
-# these is always a deliberate act — no live stage defaults to them, and no page
-# on the site reports a number from them. The rubric was retired because the v1
-# gold answer scored 0.474 against its own rubric; the claim set replaced it.
+# --- archive: an earlier rubric-graded corpus ------------------------------- #
+# Kept readable for auditing only. No stage defaults to these paths and no
+# reported number comes from them.
 QA_ARCHIVE = QA_DIR / "_archive"
 V1_DIR = QA_ARCHIVE / "v1"
 V1_DRAFTS_DIR = V1_DIR / "drafts"
@@ -170,8 +163,7 @@ EMBEDDINGS_DIR = _env_path("LFVQA_EMBEDDINGS_DIR", DATA_ROOT / "embeddings")
 #: Who is on screen in each segment — stage B2b, read by the captioner.
 IDENTITY_DIR = _env_path("LFVQA_IDENTITY_DIR", DATA_ROOT / "identity")
 #: Per-segment clips and stills: many thousands of files per film, fully
-#: regenerable from the source video. Under ``data/`` like every other artifact
-#: since 2026-09-15; it used to be a loose ``$LFVQA_SCRATCH/lfvqa_media``.
+#: regenerable from the source video.
 MEDIA_DIR = _env_path("LFVQA_MEDIA_DIR", DATA_ROOT / "media")
 
 #: Per-segment clips with each face boxed and *named in the picture* — the
@@ -201,15 +193,10 @@ FILMREEL_DIR = _env_path("LFVQA_FILMREEL_DIR", DATA_ROOT / "filmreel")
 #: from the clips, captions from the cache. These do not. They come from TMDB,
 #: they need an API key, and the gallery for a given actor changes over time — so
 #: a corpus rebuilt after they were lost would silently be matching against a
-#: DIFFERENT reference set than the numbers on the results page were produced
-#: with.
+#: DIFFERENT reference set than the reported numbers were produced with.
 #:
-#: This used to be kept in ``data/`` *specifically* to stay off node-local
-#: scratch. That protection ended on 2026-08-31 when the whole tree moved there
-#: for space, and untracking ``data/`` removed the git copy at the same time, so
-#: nothing now stands between a node move and a silently different reference set.
-#: It is 34MB over 26 films — small enough that a copy anywhere durable is free,
-#: and worth making before the next identity run.
+#: It is about 34MB over 26 films — small enough that keeping a durable copy is
+#: cheap and worthwhile.
 ROSTERS_DIR = _env_path("LFVQA_ROSTERS_DIR", DATA_ROOT / "rosters")
 
 #: insightface's model tree (``buffalo_l``: det_10g + w600k_r50, ~330MB). Set as
@@ -219,14 +206,12 @@ INSIGHTFACE_HOME = _env_path("INSIGHTFACE_HOME", REPO_ROOT / ".insightface")
 os.environ.setdefault("INSIGHTFACE_HOME", str(INSIGHTFACE_HOME))
 
 # ---------------------------------------------------------------------------
-# Part 3 — agent experiments (SFT / GRPO)
+# Part 3 — agent experiments
 # ---------------------------------------------------------------------------
 
 RUNS_DIR = _env_path("LFVQA_RUNS_DIR", DATA_ROOT / "runs")
 
 #: Per-film subtitle<->script indices, built by ``lfvqa.dataset.align.build_index``.
-#: ``data/index`` since 2026-09-15 (was ``$SCRATCH/dvu_index``, with a second,
-#: newer copy in ``$HOME`` — the one that was kept).
 INDEX_DIR = _env_path("LFVQA_INDEX_DIR", DATA_ROOT / "index")
 
 #: Belief-cache tar snapshots (``backups/belief-cache-<date>.tar``). Same volume as
@@ -243,9 +228,7 @@ BACKUPS_DIR = _env_path("LFVQA_BACKUPS_DIR", DATA_ROOT / "backups")
 #: This is EXPORTED, not merely computed. huggingface_hub reads ``HF_HOME`` from
 #: the environment at import time and defaults to ``~/.cache/huggingface``, so a
 #: stage whose launcher forgot to export it downloads to the quota'd home
-#: directory no matter what this module knows. That is not hypothetical: it left
-#: 67GB of Qwen3.6-35B-A3B in ``~/.cache/huggingface`` on 2026-07-29, a byte-for-
-#: byte duplicate of the copy already on scratch. Setting it here means importing
+#: directory no matter what this module knows. Setting it here means importing
 #: anything under ``lfvqa`` is enough.
 HF_HOME = _env_path("HF_HOME", SCRATCH / "huggingface")
 os.environ.setdefault("HF_HOME", str(HF_HOME))
@@ -373,12 +356,9 @@ def identity_file(film: str, strategy: str, mode: str, tier: str) -> Path:
     """Who is on screen in each segment of one (film, strategy, mode), per tier.
 
     ``tier`` names the recogniser that wrote it — ``faces`` for the face spine,
-    or a captioner slug for one of the retired VLM identification arms whose
-    files are kept for provenance. It is in the filename because two recognisers
-    disagreeing about a film are two results, and one file cannot hold both.
-
-    Built inline in three different modules before this existed, which is how the
-    agent index and the captioner briefly disagreed about where the table was.
+    or a captioner slug for a VLM identification arm. It is in the filename
+    because two recognisers disagreeing about a film are two results, and one
+    file cannot hold both.
     """
     return IDENTITY_DIR / film / f"identity.{strategy}.{mode}.{tier}.jsonl"
 
@@ -391,10 +371,8 @@ def faces_dir(film: str, strategy: str) -> Path:
 def headshots_dir(film: str) -> Path:
     """Downloaded reference photographs of one film's cast.
 
-    Kept under this name because the identity spine has always called them
-    headshots and renaming a function to match a directory is churn; the
-    directory is ``data/rosters/`` because that is what the corpus calls the
-    cast list it draws them from.
+    The directory is ``data/rosters/`` because that is what the corpus calls
+    the cast list the headshots are drawn from.
     """
     return ROSTERS_DIR / film
 
@@ -414,7 +392,7 @@ def index_dir(film: str) -> Path:
 
 
 def run_dir(run_id: str) -> Path:
-    """Artifacts for one training / eval run."""
+    """Artifacts for one experiment / eval run."""
     return RUNS_DIR / run_id
 
 

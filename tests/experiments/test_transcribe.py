@@ -1,5 +1,5 @@
-"""``transcribe`` (restored 2026-09-09): a dialogue window, {span, dialogue}, one
-realization at every tier."""
+"""``transcribe``: a dialogue window, {span, dialogue}, one realization at every
+tier."""
 
 import pytest
 
@@ -24,12 +24,12 @@ def cues_in(t0, t1):
 # --- contract ----------------------------------------------------------------
 
 def test_span_cap_is_three_hundred_seconds_with_an_instructive_error():
-    # The <=10s "moment" contract of 2026-08-31 drew 10,336 refusals in one
-    # sweep (median ask 22s, p90 83s). The window is back.
+    # Agents ask for dialogue windows of tens of seconds (an 83 s ask is
+    # typical of the long tail), so the cap must allow them.
     with pytest.raises(ValueError, match="narrow the window"):
         tr.SPEC.validate(args(0.0, 301.0))
     tr.SPEC.validate(args(0.0, 300.0))             # at the cap is fine
-    tr.SPEC.validate(args(0.0, 83.0))              # the p90 ask of the gold sweep
+    tr.SPEC.validate(args(0.0, 83.0))              # a typical long ask
 
 
 def test_reversed_span_is_rejected():
@@ -79,8 +79,7 @@ def test_unknown_runtime_keeps_the_asked_window():
 def test_the_tool_caps_itself_and_the_span_is_what_it_shows():
     # 80 complete, unattributed lines 1 s apart: nothing merges. The tool keeps
     # MAX_LINES, ends the span at the first dropped line and says where to
-    # continue — until 2026-09-10 the caps layer trimmed the list and the span
-    # still claimed the whole window.
+    # continue, rather than claiming the whole window.
     many = [{"t": float(i), "t_end": i + 0.5, "text": f"line {i}."} for i in range(80)]
     obs = tr.from_cues(lambda a, b: many, 7000.0, args(0.0, 80.0))
     assert len(obs["dialogue"]) == tr.MAX_LINES
@@ -98,7 +97,7 @@ def test_the_byte_budget_caps_before_the_line_cap():
     assert len(str(obs)) < tr.MAX_OBS_BYTES + 200
 
 
-# --- cues become lines (2026-09-10) -------------------------------------------
+# --- cues become lines -------------------------------------------------------
 
 def test_same_speaker_fragments_merge_into_one_line():
     rows = [{"t": 95.8, "t_end": 97.0, "text": "I think", "speaker": "GUY"},

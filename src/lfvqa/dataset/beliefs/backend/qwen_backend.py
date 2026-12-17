@@ -67,9 +67,8 @@ SYS = {name: _render(name) for name in (
 
 # Pass 2a v5 template set. It lives in its own self-contained directory so each
 # template's ``{% include %}`` of the shared preamble/body resolves WITHIN v5/
-# (FileSystemLoader roots at the renderer's dir). v5/ starts as a verbatim copy of
-# the root (=v4) 2a templates; prompt edits land ONLY under v5/, leaving the v4 set
-# byte-identical so already-cached scenes replay exactly (see PASS2A_V5_PLAN.md).
+# (FileSystemLoader roots at the renderer's dir). The root (=v4) 2a templates are
+# kept byte-identical so scenes cached under v4 replay exactly.
 _render_v5 = make_renderer(_PROMPTS / "v5")
 SYS_V5 = {name: _render_v5(name) for name in (
     "pass2a_call1_system", "pass2a_call2_system", "pass2a_call3_system",
@@ -89,7 +88,7 @@ META_GROUP_SIZE = 6
 # calls is ~15-20 min for ONE scene on a GPU that is no longer full.
 # 4 covers the observed worst case (max 19 targets -> 4 groups); the backend's
 # global ``_sem`` remains the real cap on server load, so this only decides how
-# many threads may queue for it. Set to 1 to restore the old sequential walk.
+# many threads may queue for it. Set to 1 for a sequential walk.
 _META_GROUP_CONCURRENCY = int(os.environ.get("BELIEF_META_GROUP_CONCURRENCY", "4"))
 
 # Warn (don't fail) when a prompt is very long, so it's easy to spot which units
@@ -108,7 +107,7 @@ _PROMPT_WORD_LIMIT = int(os.environ.get("BELIEF_PROMPT_WORD_LIMIT", "10000"))
 # The reasoning that WOULD have produced the answer is sitting in the truncated trace.
 # So rather than re-thinking, we hand the trace back to the model in a no-think
 # extractive call and ask only for the conclusion — a few hundred output tokens instead
-# of a whole second thinking pass. Set BELIEF_SALVAGE_TRUNCATED=0 for the old behavior.
+# of a whole second thinking pass. Set BELIEF_SALVAGE_TRUNCATED=0 to disable.
 _SALVAGE_ON = os.environ.get(
     "BELIEF_SALVAGE_TRUNCATED", "1") not in ("0", "false", "False", "")
 _SALVAGE_MAX_TOKENS = int(os.environ.get("BELIEF_SALVAGE_MAX_TOKENS", "2048"))
@@ -129,8 +128,7 @@ _SALVAGE_INSTRUCTION = (
 #    model's context length is only 22000 tokens, resulting in a maximum input
 #    length of 5616 tokens."
 # A long prompt against a generous thinking budget therefore loses the WHOLE unit —
-# and, since a failed call isn't cached, fails identically on every resume (this is
-# what produced the repeated 5617-token 400s and killed entire movies in Pass 1).
+# and, since a failed call isn't cached, fails identically on every resume.
 # We parse the reported numbers and retry once with a fitted budget.
 _OVERFLOW_RE = re.compile(
     r"passed\s+(\d+)\s+input tokens.*?context length is only\s+(\d+)\s+tokens",
@@ -164,9 +162,9 @@ def _prefit_max_tokens(system: str, user: str, want: int) -> int:
     """Shrink the generation budget up-front so ``input + output`` can't exceed the
     context window — the proactive twin of ``_chat_fit``'s reactive retry.
 
-    Before this, every late-scene Pass 2a Call 2 (input ~6-7k tokens against a
-    16384 budget in a 22000-token context) tripped a context-400 and paid a wasted
-    round trip before ``_chat_fit`` refit it. Estimating the input up front and
+    Without it, a late-scene Pass 2a Call 2 (input ~6-7k tokens against a
+    16384 budget in a 22000-token context) trips a context-400 and pays a wasted
+    round trip before ``_chat_fit`` refits it. Estimating the input up front and
     capping ``max_tokens`` to what fits removes that round trip entirely. The
     estimate intentionally over-counts tokens (`_CHARS_PER_TOKEN` is low), so the
     fitted budget stays safely under the ceiling; `_chat_fit` still backs us up if
@@ -195,23 +193,22 @@ def _warn_if_long_prompt(system: str, user: str, cache_key: str) -> None:
         log.warning("LONG PROMPT: %d words (limit %d) — key=%s (prompt not shown)",
                     words, _PROMPT_WORD_LIMIT, cache_key)
 
-# Cache namespaces. "v3" invalidates the v2 (legacy-structure) entries where the
-# call changed: Pass 2a calls 1/3 now run no-think, and Pass 2b is ONE unified
-# per-group call instead of three per-type calls. Pass 1 events is unchanged (v2);
-# the Pass 1 summary call is now a rarely-hit fallback (the upstream summary is
-# reused), so its namespace stays v2.
+# Cache namespaces. Each version string is part of the cache key, so a namespace
+# changes only when its call's prompt or structure changes: Pass 2a calls 1/3 run
+# no-think, and Pass 2b is ONE unified per-group call. The Pass 1 summary call is a
+# rarely-hit fallback (the upstream summary is reused).
 _NS_SUMMARY = "Pass1 Scene Summary (qwen NL v2)"
 _NS_EVENTS = "Pass1 Scene Events (qwen NL v2)"
-_NS_2A = {  # call label -> namespace (v4: belief state now carries [Bk]/[Fk] tags)
+_NS_2A = {  # call label -> namespace (v4: belief state carries [Bk]/[Fk] tags)
     1: "Pass2a Call1 Presence+Witnessed (qwen NL v4)",
     2: "Pass2a Call2 Told+Inferred+FalseBeliefs+Revisions (qwen NL v4)",
     3: "Pass2a Call3 Emotional (qwen NL v4)",
 }
 # v5: leaner belief state (consolidated checkpoints) + tightened Call-2 prompt. A
-# separate namespace so v5 calls never collide with the ~50%-cached v4 corpus; a
-# movie replays its v4-cached prefix, then flips to v5 at its first uncached scene
-# (the seam — see run_pass2a). Bumping all three together mirrors the v3->v4 bump:
-# Calls 1/3 share the body/belief-state that Call 2 and consolidation reshape.
+# separate namespace so v5 calls never collide with v4-cached scenes; a movie
+# replays its v4-cached prefix, then flips to v5 at its first uncached scene (the
+# seam — see run_pass2a). All three calls are versioned together because Calls 1/3
+# share the body/belief-state that Call 2 and consolidation reshape.
 _NS_2A_V5 = {
     1: "Pass2a Call1 Presence+Witnessed (qwen NL v5)",
     2: "Pass2a Call2 Told+Inferred+FalseBeliefs+Revisions (qwen NL v5)",
@@ -243,7 +240,7 @@ def _has_cached_text(cache_key: str) -> bool:
 
     Reads the same model-namespaced entry ``_generate`` would, so the two agree on
     what counts as "already computed". Used by Pass 2b to guarantee an existing
-    cached answer is reused verbatim and the (new) gate never runs for it — the gate
+    cached answer is reused verbatim and the gate never runs for it — the gate
     can only ever gate a call that would otherwise be a fresh, uncached computation.
     """
     cached = get_cached_response(cache_key)
@@ -278,7 +275,7 @@ class QwenBackend:
         # Belief-consolidation (v5 GC) preset: no-think, mechanical rewrite; a ~40-item
         # list needs more room than the 2048 instruct cap, so give it 4096.
         self._gc_params = GenerationParams.instruct(max_tokens=4096)
-        # Dedicated Pass 2b thinking budget (#1). Measured 2b <think> traces are much
+        # Dedicated Pass 2b thinking budget. Measured 2b <think> traces are much
         # shorter than the shared 16384 budget (median ~4.6k tokens, p90 ~7.2k) and
         # never hit that cap, so 16384 is pure headroom for a runaway tail that stalls
         # the serial per-character chain. A tighter cap bounds that tail. This changes
@@ -290,11 +287,11 @@ class QwenBackend:
         # many 2b calls, raise BELIEF_META_MAX_TOKENS.
         meta_cap = int(os.environ.get("BELIEF_META_MAX_TOKENS", str(min(max_tokens, 8192))))
         self._2b_params = GenerationParams(max_tokens=meta_cap)  # thinking preset, tighter cap
-        # No-think GATE preset (#2): a one-word YES/NO pre-filter that decides whether a
+        # No-think GATE preset: a one-word YES/NO pre-filter that decides whether a
         # 2b group is worth its expensive thinking call. Tiny output ceiling.
         self._gate_params = GenerationParams.instruct(max_tokens=256)
-        # Gate on by default; BELIEF_META_GATE=0 disables it (A/B: every group takes the
-        # full thinking call, as before). Disabling the gate changes NEITHER cache key,
+        # Gate on by default; BELIEF_META_GATE=0 disables it (every group takes the
+        # full thinking call). Disabling the gate changes NEITHER cache key,
         # so it is purely a compute decision — cached answers replay identically either way.
         self._meta_gate_on = os.environ.get("BELIEF_META_GATE", "1") not in ("0", "false", "False", "")
         # Harvested <think> traces from the inferential calls (Pass 2a beliefs,
@@ -322,7 +319,7 @@ class QwenBackend:
 
         ``params`` selects the sampling preset (default: the thinking preset;
         pass ``self._instruct_params`` for no-think extractive calls). Reads/writes
-        the RAW response under ``cache_key`` as ``{"text": ...}`` (also reads legacy
+        the RAW response under ``cache_key`` as ``{"text": ...}`` (also reads
         ``{"raw": ...}``). When ``rationale_key`` is given, the call's ``<think>``
         trace is recorded under it (works on cache hit and miss). Exceptions
         propagate to the runner, which catches them per character.
@@ -424,7 +421,7 @@ class QwenBackend:
         first call would have produced had it not run out of room — so the caller caches
         it under the ORIGINAL key and future resumes read the answer back for free. On
         any failure returns "", and the caller falls back to the existing
-        lose-and-recompute path (never a wrong answer, just the old cost).
+        lose-and-recompute path (never a wrong answer, just the extra cost).
 
         The salvage call is deliberately not itself cached: it is a repair step, and its
         result reaches the cache folded into the repaired raw above.
@@ -476,8 +473,7 @@ class QwenBackend:
         return f"<think>\n{think}\n</think>\n\n{answer}"
 
     def pop_rationale(self, film_title: str) -> list[dict]:
-        """Remove and return this film's harvested ``<think>`` traces (training-trace
-        seeds): a list of ``{pass, character, scene_id[, group], rationale}``."""
+        """Remove and return this film's harvested ``<think>`` traces: a list of ``{pass, character, scene_id[, group], rationale}``."""
         prefix = f"{film_title}|"
         out: list[dict] = []
         with self._rationale_lock:
@@ -607,7 +603,7 @@ class QwenBackend:
                                 source_character=t["source_character"],
                                 scene_id=sid, believed_by_c=t["believed_by_c"])
                 for t in p2["told"]]
-        # Grounding gate (training-data precision): an inferred claim must cite a
+        # Grounding gate (precision): an inferred claim must cite a
         # resolving basis; a revision is kept unless its event-id triggers all fail.
         # Belief-tag resolution: a revision's Prior (and any carried false belief) may
         # come back as a bare [Bk]/[Fk] tag — resolve it to the belief text the prompt
@@ -756,10 +752,10 @@ class QwenBackend:
             return out
 
         # ``parallel_map`` returns in INPUT order, so the flattened result is
-        # group-0-first exactly as the sequential loop appended it. That is what keeps
-        # this change invisible to the artifact: same prompts, same cache keys, same
-        # item order — only the wall-clock differs, so nothing needs recomputing and
-        # a cached film replays byte-for-byte.
+        # group-0-first exactly as a sequential loop would append it. That keeps
+        # parallelism invisible to the artifact: same prompts, same cache keys, same
+        # item order — only the wall-clock differs, so a cached film replays
+        # byte-for-byte.
         per_group = parallel_map(run_group, list(enumerate(groups)),
                                  concurrency=min(len(groups), _META_GROUP_CONCURRENCY))
         return MetaBeliefUpdate(scene_id=sid,

@@ -4,11 +4,10 @@
     python -m lfvqa.dataset.qa.claims --all --selftest         # + S3b: gold must pass
     python -m lfvqa.dataset.qa.claims --grade data/runs/.../answers.jsonl
 
-Replaces the rubric as the benchmark metric.
-The rubric compiled its items from the belief *record* while S2 rendered the
-*outline*, and the two were never reconciled — so the gold answer scored 0.474
-against its own rubric and every number divided by a ceiling nobody had checked.
-This module is built around the invariant that design broke:
+This is the benchmark metric. A rubric compiled from the belief *record* while
+S2 renders the *outline* leaves the two unreconciled, so the gold answer scores
+well below 1.0 against it and every number divides by an unchecked ceiling. This
+module is built around the opposite invariant:
 
     **The gold answer scores ~1.0 on the metric, by construction.**
 
@@ -23,20 +22,19 @@ Scoring is two numbers, never summed — and not over one denominator::
     recall        = # asserted core claims     / # core claims
     contradiction = # contradicted kept claims / # kept claims
 
-``core`` vs ``context`` is the over-claiming fix (2026-08-18): 19% of the shipped
-answers carry >=6 outline claims — one N1 has 18, a full chronology — and a claim
-set padded with setup marks a correct, responsive answer down for omitting what
-the question never asked. P4 assigns the role; recall is earned on the asked-for
-content alone, while contradicting ANY kept claim (setup included: the baselines
-really did invert who says the girlfriend line) still costs.
+``core`` vs ``context`` guards against over-claiming: some answers carry >=6
+outline claims — one N1 has 18, a full chronology — and a claim set padded with
+setup marks a correct, responsive answer down for omitting what the question
+never asked. P4 assigns the role; recall is earned on the asked-for content
+alone, while contradicting ANY kept claim (setup included) still costs.
 
-No weights, no pitfalls, no ``net``. The rubric's pitfalls were true statements
-about the scene penalised −3 for being said; the failure they aimed at (answering
-with the world-fact instead of the belief) survives as *diagnostics* — the
+No weights, no pitfalls, no ``net``. Rubric-style pitfalls are true statements
+about the scene penalised for being said; the failure they aim at (answering
+with the world-fact instead of the belief) is covered by *diagnostics* — the
 premise-denial regex and the distractor-hit check — which are reported beside the
 score and never subtracted from it.
 
-Model split (maintainer decision, 2026-08-18): **PJ judges on gpt-5.6-luna** —
+Model split: **PJ judges on gpt-5.6-luna** —
 the 3-way per-claim verdict is a far simpler task than the rubric's item
 entailment, and luna's rate class makes corpus re-grades cheap. **P4 verifies on
 gpt-5.6-sol** — it runs once per question, and a wrong claim admitted there
@@ -62,8 +60,7 @@ from lfvqa.dataset.qa import textsim
 from lfvqa.dataset.qa.draft import _ensure_client
 from lfvqa.dataset.qa.holder_labels import label_for
 
-#: PJ (the judge: S3b gold gate + S6 answer grading). Maintainer's call over the
-#: E2 result against luna — see the module docstring and the plan's decision 3.
+#: PJ (the judge: S3b gold gate + S6 answer grading). See the module docstring.
 DEFAULT_JUDGE = "gpt-5.6-luna"
 #: P4 (one-shot entailment of the claim set against the belief record).
 DEFAULT_VERIFIER = "gpt-5.6-sol"
@@ -181,10 +178,9 @@ S2B_FINGERPRINT = hashlib.sha1(S2B_SYSTEM.encode()).hexdigest()[:8]
 def claims_of(rec: dict) -> List[dict]:
     """``[{id, claim, outline_index}]`` for an answers.jsonl record, either era.
 
-    P2-v2 records carry ``claims`` (the finalized wording, S2's contract). The
-    shipped 519 predate the contract and carry only ``answer_outline`` — their
-    outline claims ARE the claim set, unpolished, which is exactly how both
-    hand-grading passes treated them. Ids are stable (``c1``..) so cached PJ
+    P2-v2 records carry ``claims`` (the finalized wording, S2's contract). Older
+    records carry only ``answer_outline`` — their outline claims ARE the claim
+    set, unpolished. Ids are stable (``c1``..) so cached PJ
     verdicts survive a later claim being dropped.
     """
     finalized = rec.get("claims")
@@ -213,11 +209,10 @@ def _call(system: str, user: str, schema, key: str, model: str,
 # --------------------------------------------------------------------------- #
 
 #: Ceiling on the rendered evidence, in characters. The largest basis on disk is
-#: ~95k compact (a Q8 arc), so this is a backstop, not a working limit. The first
-#: pilot used the rubric's 6000-char cap with indent=1 and showed P4 about 5% of
-#: every arc record — only the earliest claims survived, 7 of 13 questions were
-#: wrongly retired, and the verdicts blamed the claims ("the record does not
-#: mention Campbell") when the record had been cut off before Campbell appeared.
+#: ~95k compact (a Q8 arc), so this is a backstop, not a working limit. A small
+#: cap (e.g. 6000 chars) shows P4 only a few percent of an arc record, so only the
+#: earliest claims survive and the verdicts blame the claims ("the record does not
+#: mention Campbell") when the record was cut off before Campbell appeared.
 EVIDENCE_CHAR_CAP = 120_000
 
 
@@ -254,9 +249,8 @@ def evidence_for(ans: dict) -> Optional[dict]:
 
     The window matters because S1 drafted from both — "the fixed poker table" and
     "chugging water, spilling jam" are scene-window facts, not belief records —
-    and the first pilot showed P4 the basis alone, so it correctly refused claims
-    it was never shown the evidence for. Q4, hand-graded 2/2 on both arms, was
-    retired exactly this way. Verify must see what the drafter saw.
+    and shown the basis alone, P4 correctly refuses claims it was never shown the
+    evidence for. Verify must see what the drafter saw.
     """
     from lfvqa.dataset.qa.context import _scene_slice
     from lfvqa.dataset.qa.records import load_film
@@ -280,9 +274,8 @@ def verify_question(ans: dict, basis: List[dict], model: str = DEFAULT_VERIFIER,
     ``entailed`` keeps a claim; anything else drops it — recorded with the
     verdict, never silently. The user prompt's digest rides in the cache key
     because both the claim wording and the basis can change under a stable
-    example_id (a redraft, a belief-corpus fix), and replaying the old verdicts
-    against new claims is the silent-wrong-cache failure this repo has already
-    paid for twice.
+    example_id (a redraft, a belief-corpus fix), and replaying stale verdicts
+    against new claims would be a silently wrong cache hit.
     """
     claims = claims_of(ans)
     listing = "\n".join(f"[{i}] {c['claim']}" for i, c in enumerate(claims))
@@ -298,9 +291,9 @@ def verify_question(ans: dict, basis: List[dict], model: str = DEFAULT_VERIFIER,
     for i, claim in enumerate(claims):
         verdict = by_index.get(i)
         claim["verdict"] = verdict.label if verdict else "not_entailed"
-        # P4 is the role authority for BOTH eras: the shipped 519 carry no roles,
+        # P4 is the role authority for all records: older records carry no roles,
         # and on new records S2's proposal is advisory — one authority, or the
-        # two drift the way S2's prose and S3's rubric once did.
+        # two drift apart.
         claim["role"] = (verdict.role if verdict and verdict.role == "context"
                          else "core")
         claim["why"] = verdict.why if verdict else "no verdict returned"
@@ -322,15 +315,14 @@ def verify_question(ans: dict, basis: List[dict], model: str = DEFAULT_VERIFIER,
         "retired_why": ("kept_below_min" if len(kept) < MIN_CLAIMS
                         else "no_core" if not core else None),
         # The prose was written before P4's verdicts, so when a claim is dropped
-        # the shipped gold still asserts it (the pilot's N2: four rejected claims,
-        # all still in the prose). Grading is unaffected — dropped claims are not
+        # the gold prose may still assert it. Grading is unaffected — dropped claims are not
         # graded — but the human-facing gold overclaims, so it is flagged for the
         # post-run repair pass rather than silently shipped.
         "prose_stale": len(kept) < len(claims),
         # Not auto-retired: a single rich core claim ("what does X take Y to
         # believe" with one specific proposition) is not a coin flip the way a
         # single binary one is, and hard-retiring on an unmeasured rule would
-        # silently gut the corpus. Measure on the migration, then decide.
+        # silently gut the corpus.
         "thin_core": len(core) < MIN_CLAIMS,
         "distractor": ans.get("distractor", ""),
         "verifier": model, "p4_fingerprint": P4_FINGERPRINT,
@@ -375,8 +367,8 @@ def grade_answer(claims_rec: dict, answer_text: str, judge: str = DEFAULT_JUDGE,
     """claim id -> asserted|contradicted|omitted, for the KEPT claims only.
 
     Cache key carries the judge and the answer's digest, not the question text:
-    the July question_id collision taught that the join key must be something
-    that cannot collide, and example_id + answer digest cannot — the same answer
+    the join key must be something that cannot collide, and example_id + answer
+    digest cannot — the same answer
     to the same question is the same grading job whoever produced it.
     """
     kept = kept_claims(claims_rec)
@@ -386,8 +378,8 @@ def grade_answer(claims_rec: dict, answer_text: str, judge: str = DEFAULT_JUDGE,
     # BOTH sides of the judging job are in the key. The answer digest keeps two
     # answers to one question apart; the claim digest keeps two claim sets under
     # one example_id apart — a re-verified question changes its kept claims, and
-    # replaying verdicts judged against the old listing is the silent-wrong-cache
-    # failure this repo keeps re-learning.
+    # replaying verdicts judged against a stale listing would be a silently
+    # wrong cache hit.
     digest = hashlib.sha1((answer_text or "").encode()).hexdigest()[:16]
     cdigest = hashlib.sha1(listing.encode()).hexdigest()[:8]
     key = (f"[qagen-claims-grade]:[{PJ_FINGERPRINT}]:[{judge}]:"
@@ -462,16 +454,15 @@ def score(verdicts: Dict[str, str], core: Optional[set] = None
           ) -> Tuple[float, float]:
     """(recall, contradiction). Never summed, and NOT over one denominator:
 
-    * recall is over CORE claims only — the content the question requires. 19%
-      of the shipped answers carry >=6 outline claims (one N1 has 18, a full
-      chronology), and counting those against recall marks a correct, responsive
+    * recall is over CORE claims only — the content the question requires. Some
+      answers carry >=6 outline claims (one N1 has 18, a full chronology), and
+      counting those against recall marks a correct, responsive
       answer down for padding it was never asked to repeat.
     * contradiction is over ALL kept claims, context included — omitting the
-      setup is fine, but stating its opposite is an error (the baselines really
-      did invert who says the girlfriend line, and that must stay scored).
+      setup is fine, but stating its opposite is an error.
 
-    ``core=None`` treats every claim as core — the pre-role behaviour, kept for
-    verdicts graded without a claims record in hand.
+    ``core=None`` treats every claim as core, for verdicts graded without a
+    claims record in hand.
     """
     if not verdicts:
         return 0.0, 0.0
@@ -485,9 +476,7 @@ def score(verdicts: Dict[str, str], core: Optional[set] = None
 def selftest_gold(claims_rec: dict, judge: str = DEFAULT_JUDGE,
                   effort: str = "medium") -> dict:
     """S3b: PJ on the GOLD. Any claim not asserted is a BUILD ERROR — S2 signed a
-    contract it broke — flagged for redraft, never filtered at scoring time.
-    (The rubric's selftest filtered at scoring time; its output was then never
-    applied, and nobody noticed for three weeks.)"""
+    contract it broke — flagged for redraft, never filtered at scoring time."""
     verdicts = grade_answer(claims_rec, claims_rec.get("gold_answer", ""),
                             judge, effort)
     core = core_ids(claims_rec)
@@ -511,8 +500,8 @@ def similarity_of(claims_rec: dict, answer_text: str) -> Dict[str, float]:
     when they sit side by side: an answer can carry every content word of the
     gold and assert its negation (high overlap, recall 0), and it can state every
     core claim in its own vocabulary (low overlap, recall 1). Reporting either
-    one alone has already misled this project once — the arm that "found the right
-    scene, quoted the right subtitles" and inverted the proposition.
+    one alone can mislead — e.g. an answer that finds the right scene, quotes the
+    right subtitles and inverts the proposition.
 
     ``qa.textsim`` computes it, so this is the same code, tokeniser and claim
     denominator ``lfvqa qa.lexical`` prints for free before the judge is paid.
@@ -529,7 +518,7 @@ def similarity_of(claims_rec: dict, answer_text: str) -> Dict[str, float]:
 
 def _join_key(film_id: str, question: str) -> str:
     """The question TEXT is the only unique identifier in this dataset —
-    ``q_type`` is a type, not an id (the lesson of the 70%-collision bug)."""
+    ``q_type`` is a type, not an id."""
     return f"{film_id}|{' '.join(question.split()).lower()}"
 
 
@@ -722,8 +711,8 @@ def _print_f1(rows: List[dict], n_core: int) -> None:
     """Micro-pooled precision/recall/F1 over core claims, when the rows carry it.
 
     Pooled over CLAIMS, the same way recall is — not a mean of per-answer F1s,
-    which would weight a 1-claim question like an 18-claim one. Silent on older
-    grade files written before these fields existed.
+    which would weight a 1-claim question like an 18-claim one. Silent on grade
+    files without these fields.
     """
     if not any("core_asserted" in r for r in rows):
         return
@@ -751,8 +740,8 @@ def report(grades_path: Path, claims_path: Optional[Path] = None) -> None:
         print("no grades")
         return
     # recall pools over CORE claims, contradiction over ALL kept claims — the
-    # same two denominators score() uses. The first pilot pooled recall over
-    # n_claims, silently deflating it by the context share.
+    # same two denominators score() uses. Pooling recall over n_claims would
+    # silently deflate it by the context share.
     n_core = sum(r.get("n_core", r["n_claims"]) for r in rows)
     total = sum(r["n_claims"] for r in rows)
     asserted = sum(round(r["recall"] * r.get("n_core", r["n_claims"]))
@@ -792,7 +781,7 @@ def report(grades_path: Path, claims_path: Optional[Path] = None) -> None:
 def _backfill_similarity(grades_path: Path, rows: List[dict],
                          claims_path: Optional[Path]
                          ) -> Tuple[List[dict], List[dict]]:
-    """(similarity blocks, claim records) for grades written before this existed.
+    """(similarity blocks, claim records) for grade files without similarity columns.
 
     Recomputed from the arm's own ``answers.jsonl`` beside the grades, joined to
     the claim sets by ``_join_key`` — the same join ``grade_file`` used. Free, so
@@ -960,8 +949,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / "claims.jsonl"
     # Rebuilt whole, not appended: a claims file is a snapshot of (answers ×
-    # verifier × prompts), and mixing two snapshots is how rubrics.jsonl ended
-    # up ungradeable. Cached calls make a rebuild nearly free.
+    # verifier × prompts), and mixing two snapshots makes it ungradeable. Cached calls make a rebuild nearly free.
     cache: Dict[tuple, Optional[dict]] = {}
     written = retired = errors = 0
     with path.open("w") as fh:

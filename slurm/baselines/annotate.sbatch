@@ -13,16 +13,16 @@
 #   sbatch slurm/baselines/annotate.sbatch --all           # CPU: works, ~5h/film
 #
 # `-p <partition>` matters: without it Slurm uses default_partition, the whole
-# cluster's shared queue, and the job pends on Priority indefinitely.
+# cluster's shared queue, and the job may pend on Priority for a long time.
 #
 # This is the same engine the face spine uses and it has the same cost profile,
-# only more of it. Measured on challengers seg_00300: 42.5s of the 45s is
-# RetinaFace + ArcFace, against 0.6s to decode and 1.0s for shot detection. So a
+# only more of it. On a typical segment ~95% of the time is RetinaFace +
+# ArcFace, against a second or so to decode and detect shots. So a
 # GPU is worth roughly the whole job, and the CPU path exists only so the corpus
 # is never un-buildable because the queue is full.
 #
 # Cost per film is (segments x padded seconds x --detect-fps) detections: 790
-# segments x 12s x 6fps is ~57,000 for challengers, about twice what `lfvqa
+# segments x 12s x 6fps is ~57,000 for a two-hour film, about twice what `lfvqa
 # identity` pays, because this samples a 12-second padded window per 10-second
 # segment rather than the segment alone.
 #
@@ -45,7 +45,7 @@ export INSIGHTFACE_HOME="${INSIGHTFACE_HOME:-/scratch/$USER/insightface}"
 mkdir -p "$INSIGHTFACE_HOME"
 
 # PINNED, and the pin is the whole point — the same one identity.sbatch carries,
-# for the same reason and after the same lost job. PyPI's `onnxruntime-gpu` is
+# for the same reason. PyPI's `onnxruntime-gpu` is
 # built against CUDA 13 from 1.23 onwards and this env is torch 2.10+cu128. The
 # unpinned wheel installs a provider that cannot load `libcublasLt.so.13`, and
 # onnxruntime does not fail on that: it logs, falls back, and runs every frame on
@@ -94,7 +94,7 @@ while [ $# -gt 0 ]; do
 done
 
 # One film per invocation, so a film that dies (an unreadable container, a
-# missing bank) does not take the other nine with it — every one that already
+# missing bank) does not take the others with it — every one that already
 # ran keeps its clips and its manifest.
 #
 # `--concurrency` is left unset on purpose: run.py sizes the detector pool from

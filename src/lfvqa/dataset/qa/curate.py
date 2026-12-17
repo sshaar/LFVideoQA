@@ -8,9 +8,8 @@ Runs between S1 (draft) and S2 (gold answer). Everything here is deterministic
 code over the draft file alone — no model, no API, no cost — and every drop is
 recorded with its reason, never silent.
 
-Why this exists: per-draft checks cannot see the corpus. A hand-read of the 388
-usable production drafts (2026-08-19, `outline_handgrade.json`) found four
-defects that only exist *across* records:
+Why this exists: per-draft checks cannot see the corpus. A hand-read of 388
+usable drafts found four defects that only exist *across* records:
 
 * **Near-duplicate questions.** One moment yields the same question through
   different holders — three separate questions about the same kitchen
@@ -35,9 +34,8 @@ defects that only exist *across* records:
   by an exclusion file of ``{question, reason}`` records keyed on normalized
   question text — stable across re-drafts of the same content, unlike file
   order or derived ids.
-* **Shape-lint failures.** The standing policy is "redraft, don't ship", but no
-  redraft loop is wired yet; ``--drop-linted`` excludes them from the curated
-  set instead. Off by default so the flag is a decision, not a surprise.
+* **Shape-lint failures.** ``--drop-linted`` excludes them from the curated
+  set. Off by default so the flag is a decision, not a surprise.
 
 Ranking within a near-duplicate cluster: fewest lints wins, then the longer
 outline, then lexicographic (film, q_type, holder) for determinism.

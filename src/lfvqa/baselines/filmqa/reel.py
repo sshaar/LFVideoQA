@@ -153,17 +153,15 @@ def _require(tool: str) -> str:
 def _probe_pyav(path: Path, *, count_frames: bool) -> Probe:
     """``probe`` without the ffprobe binary, through PyAV's in-process FFmpeg.
 
-    Not a nicety. On 2026-09-02 ``/usr/bin/ffprobe`` disappeared from the compute
-    node **between two films of a running sweep** — 14:28 it was there, 14:35 it
-    was not — and the stage skipped its last five films with a warning while
-    still exiting 0. The reels were all sitting on scratch, fully built; the only
-    thing missing was the binary that measures them. A whole arm came back 588
-    answers short for want of a frame count.
+    Not a nicety. A system ``ffprobe`` can disappear from a compute node in the
+    middle of a sweep, and without a fallback the stage skips every remaining
+    film with a warning while still exiting 0 — the reels fully built on
+    scratch, and only the binary that measures them missing.
 
     PyAV ships the FFmpeg libraries inside the wheel, so it cannot be removed
     out from under a run by a system package change. Transcoding still needs the
     binary — that is a much bigger job than this fallback should attempt — but
-    *reading* a reel now has no external dependency at all.
+    *reading* a reel has no external dependency at all.
 
     ``count_frames`` decodes the whole file, which is the exact count and the one
     that matters: it sets the visual-token budget, and a wrong count is a 400

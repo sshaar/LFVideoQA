@@ -26,11 +26,10 @@ Three arms, all answered by a locally served model (see ``textqa.run``):
     prompt minus the title line; ``title`` minus ``question`` is what knowing
     which film it is adds.
 
-Cache namespaces. Keys hold no prompt text (see the belief cache namespace
-rule), so every prompt here is versioned in its key, and the keys live in their
-own namespace (``baseline-closedbook-*``) rather than under
-``baseline-textqa-v2``. Nothing here can replay an existing arm's entries, and no
-existing arm's keys change. Bump the relevant version below whenever a prompt
+Cache namespaces. Keys hold no prompt text, so every prompt here is versioned
+in its key, and the keys live in their own namespace (``baseline-closedbook-*``)
+rather than under ``baseline-textqa-v2``. Nothing here can replay another arm's
+entries. Bump the relevant version below whenever a prompt
 changes.
 """
 
@@ -58,8 +57,7 @@ TITLE_PROMPT_VERSION = "v1"
 #: Version of the ``question`` (no title) answer prompt. Part of its cache key.
 QUESTION_PROMPT_VERSION = "v1"
 #: Version of the summary-writing prompt. Part of the summary's cache key AND of
-#: every title-summary answer key. v2: the neutral plot-summary instruction (v1
-#: asked for characters' knowledge and secrets; it never ran outside a dry run).
+#: every title-summary answer key.
 SUMMARY_PROMPT_VERSION = "v2"
 #: Version of the answer-from-summary prompt.
 SUMMARY_QA_PROMPT_VERSION = "v1"
@@ -231,8 +229,8 @@ def summary_key(film: str, answerer: str) -> str:
 # Summaries on disk.
 # --------------------------------------------------------------------------- #
 
-#: Default run family for these arms. A new family, so nothing they write can
-#: land beside (or merge into) the textqa-self arms.
+#: Default run family for these arms. A separate family, so nothing they write
+#: can land beside (or merge into) the textqa-self arms.
 RUN_NAME = "textqa-closedbook"
 
 

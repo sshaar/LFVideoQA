@@ -36,7 +36,7 @@ unreliable at this context length and no arm's number means anything.
 
 Batch only. ``judge_answer`` reaches ``run_pass`` and is for the batch collector
 (``lfvqa qa.batch create --stage fgrade``); everything else here reads the call
-cache and refuses on a miss — see the qagen batch-only rule.
+cache and refuses on a miss, so no judge call is ever made synchronously.
 
     lfvqa qa.batch --batch-dir D create --stage fgrade --grade ANSWERS.jsonl
     lfvqa qa.batch --batch-dir D check | download | process

@@ -1,6 +1,6 @@
 """Evidence-given text QA: build the per-question context for each setting.
 
-Settings (see RESULTS.md):
+Settings:
 
   cited_scenes_text   the question's evidence scenes, in film order, each
                       rendered exactly as the Screenplay arm renders a scene.

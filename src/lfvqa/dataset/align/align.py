@@ -2,7 +2,7 @@
 
 Subtitles have time but no names; the screenplay has names but no time. Aligning
 them by dialogue text is what makes ``identify_speaker``, ``character_presence``,
-``browse_timeline`` and ``vqa`` answerable at Tier-0 at all.
+``browse_timeline`` and ``vqa`` answerable from the alignment index at all.
 
 Method: one global monotonic alignment over the two *token* streams
 (``difflib.SequenceMatcher``), not a per-line search. Per-line matching fails on

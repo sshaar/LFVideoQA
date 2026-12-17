@@ -121,15 +121,14 @@ class QueryEncoder:
         self.model_id = model or embed_model()
         self._model = None
         self._processor = None
-        # One host serves every concurrent rollout, and the first regular sweep
-        # (2026-09-10, 8 in flight) had eight threads hit this load at once:
-        # transformers materialises weights from the meta device in stages, and
-        # a thread that read `_model` mid-load saw meta tensors ("can't convert
-        # meta device type tensor to numpy") or a half-imported package
-        # ("cannot import name 'AutoModel'"). 9 of 26 rollouts died on it.
-        # Process-wide, not per instance: the host built one encoder per
-        # thread when its own lazy constructor raced, and eight instance locks
-        # serialised nothing.
+        # One host serves every concurrent episode, so several threads can hit
+        # this load at once: transformers materialises weights from the meta
+        # device in stages, and a thread that reads `_model` mid-load sees meta
+        # tensors ("can't convert meta device type tensor to numpy") or a
+        # half-imported package ("cannot import name 'AutoModel'").
+        # Process-wide, not per instance: if the host's own lazy constructor
+        # races and builds one encoder per thread, per-instance locks would
+        # serialise nothing.
         self._lock = _LOAD_LOCK
 
     def _load(self):

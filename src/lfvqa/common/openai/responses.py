@@ -5,7 +5,7 @@ Both the synchronous runner (`llm.run_pass`) and the Batch-API builder
 payload; they differ only in (a) whether images accompany the text, (b)
 reasoning effort / text verbosity, and (c) the prompt-cache fields batch jobs
 use. Centralizing the body here keeps the text, image, sync, and batch call
-sites from drifting apart (they each used to hand-roll this dict).
+sites from drifting apart.
 """
 
 from pydantic import BaseModel

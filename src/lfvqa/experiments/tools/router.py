@@ -1,16 +1,16 @@
 """Dispatch a tool call to the right tool, validate, and shape it as a Step.
 
-The router is the single choke point between the agent loop and the tools
-(Invariant 3): it enforces per-question policy (e.g. ``browse_timeline`` at most
+The router is the single choke point between the agent loop and the tools: it
+enforces per-question limits (e.g. ``browse_timeline`` at most
 :data:`~lfvqa.experiments.agent.session.MAX_BROWSE_CALLS` times) against a
-per-rollout :class:`~lfvqa.experiments.agent.session.RolloutSession`, runs the
+per-episode :class:`~lfvqa.experiments.agent.session.RolloutSession`, runs the
 call, stamps grounding :class:`~lfvqa.experiments.schemas.ObsMeta` onto the
 observation, and emits a :class:`~lfvqa.experiments.schemas.Step` ready to append
 to a trail.
 
-The router keeps **no** cross-rollout state (CRITIQUE D8): all policy counters
-live on the session passed to :meth:`dispatch`, so G concurrent rollouts of the
-same question never share a counter.
+The router keeps **no** cross-episode state: all counters live on the session
+passed to :meth:`dispatch`, so concurrent episodes of the same question never
+share a counter.
 """
 
 from __future__ import annotations
@@ -61,6 +61,6 @@ class ToolRouter:
         log.debug("step %d: %s(%s) -> %s [%s/%s]", step_idx, tool, args, result.obs,
                   meta.granularity, meta.source)
         # The step records the args the tool RAN on (repaired + validated), so a
-        # trail replays and trains on what happened, not on the parser's text.
+        # trail replays what happened, not the parser's text.
         return Step(step=step_idx, thought=thought, reasoning=reasoning,
                     tool=name, args=result.args, observation=result.obs, meta=meta)

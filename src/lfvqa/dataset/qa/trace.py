@@ -1,16 +1,14 @@
-"""S4 — privileged-teacher rollout (QA_DATAGEN_DESIGN §4, prompt P3).
+"""S4 — privileged-teacher rollout (prompt P3).
 
-Rewritten 2026-08-31 with the granularity redesign: the teacher drives the same
-in-process environment every experiment uses, with every tool at **gold**
-granularity — answered from the time-stamped screenplay
+The teacher drives the same in-process environment every experiment uses, with
+every tool at **gold** granularity — answered from the time-stamped screenplay
 (:class:`lfvqa.experiments.tools.host.ToolHost`, all-gold map).
 
-**Model routing (user convention, 2026-09-01): S4 is OpenAI, experiments are
-Qwen.** The teacher runs against ``$LFVQA_TEACHER_BASE_URL`` (api.openai.com by
+**Model routing: S4 is OpenAI, experiments are Qwen.** The teacher runs against ``$LFVQA_TEACHER_BASE_URL`` (api.openai.com by
 default, key from the repo-root ``.env``), and gold vqa's scene reader defaults
 onto the SAME endpoint — so an all-gold S4 run needs no GPU and no served model
-anywhere. The Qwen stack (``LFVQA_MAIN_*`` policy, ``LFVQA_TOOL_*`` tool VLM)
-belongs to `lfvqa zeroshot` / training, never here. Override the reader with
+anywhere. The Qwen stack (``LFVQA_MAIN_*`` agent, ``LFVQA_TOOL_*`` tool VLM)
+belongs to `lfvqa zeroshot`, never here. Override the reader with
 ``--tool-model`` / ``--tool-base-url`` (e.g. a cheaper OpenAI model, or a local
 Qwen when comparing).
 
@@ -19,31 +17,29 @@ Qwen when comparing).
 
 Reads ``output/answers/answers.jsonl`` (S2), writes ``output/traces/traces.jsonl``.
 
-The teacher is the same ``VideoAgent`` a student runs: same system prompt, same
-tool schemas, same router, session, and budget. The only differences are the
-gold granularity map (which the student never sees — the tool *contracts* are
+The teacher is the same ``VideoAgent`` an evaluated model runs: same system prompt,
+same tool schemas, same router, session, and budget. The only differences are the
+gold granularity map (which an evaluated model never sees — the tool *contracts* are
 identical across granularities) and a hidden appendix (P3) telling it *where*
 the evidence lives. That asymmetry is the whole design — an unprivileged model
 wanders and produces trails full of noise, while a model handed the answer
 produces trails that skip the search. P3 sits in between: privilege steers where
 it looks, never what it may claim.
 
-Every observation in a trace carries ``meta.granularity = "gold"``, and eval/RL
-refuse such trails as measurements (``assert_measurable``): a gold trace is SFT
-supervision, never a number.
+Every observation in a trace carries ``meta.granularity = "gold"``, and evaluation
+refuses such trails as measurements (``assert_measurable``): a gold trace is a
+reference trail, never a number.
 
 Two consequences worth stating, because they look like bugs and are not:
 
 *Dead ends are kept.* Gold retrieval genuinely misses — a search returns the
 wrong scene, the script has no answer to a visual question. The trail keeps the
-miss and the recovery, because a student trained only on clean trails never
-learns to notice it is lost. §4 is explicit: never simulate failures, and if
->80% of a film's trails come out miss-free, suspect retrieval k rather than the
-teacher.
+miss and the recovery, because clean-only trails never show how to notice being
+lost. Failures are never simulated, and if >80% of a film's trails come out
+miss-free, suspect retrieval k rather than the teacher.
 
-*The appendix carries no annotation vocabulary.* Not even hidden. §4's sketch
-passes scene ids; this passes the anchor's time window and the outline prose
-instead. The teacher cannot leak an id it was never given, and it cannot call a
+*The appendix carries no annotation vocabulary.* Not even hidden. Rather than
+scene ids, it passes the anchor's time window and the outline prose. The teacher cannot leak an id it was never given, and it cannot call a
 tool with one — the tools take seconds, not scene ids, so an id in the appendix
 would be useless to it and dangerous in a thought.
 """
@@ -67,7 +63,7 @@ DEFAULT_K_MAX = 16
 DEFAULT_MAX_QUESTIONS = 40
 TRACE_DIR = paths.QA_DIR / "traces"
 
-#: Entry tools to vary rollouts by. §4 says vary entry tool *or* temperature; for a
+#: Entry tools to vary rollouts by. Rollouts vary by entry tool *or* temperature; for a
 #: hosted reasoning teacher temperature is not ours to set, so entry tool it is. Each
 #: is a genuinely different way into the same question — dialogue-first vs map-first vs
 #: who-was-there-first — so the sampled trails differ in structure, not just wording.
@@ -85,7 +81,7 @@ ANNOTATION_VOCAB = re.compile(
 
 
 def build_p3(ans: dict, k_max: int, entry_hint: str) -> str:
-    """The privileged appendix. Everything here is hidden from the student."""
+    """The privileged appendix. Everything here is hidden from evaluated models."""
     anchor = ans["anchor"]
     claims = "\n".join(f"  - {c['claim']}" for c in ans.get("answer_outline", []) or [])
     budget = ans.get("name_budget", []) or []
@@ -149,8 +145,8 @@ def score(ans: dict, roll) -> dict:
     """Rank one rollout. Not the S6 gate — a cheap proxy for picking among samples.
 
     Deliberately mechanical: an LLM judge here would cost as much as the rollout and
-    would rank on fluency, which is exactly the bias §3.1 warns about. Real grading is
-    the S3 rubric's job, against the answer, later.
+    would rank on fluency, a known LLM-judge bias. Real grading happens against the
+    answer, later.
     """
     stats = roll.stats or {}
     vocab = _leaks(roll)["annotation_vocab"]
@@ -162,9 +158,9 @@ def score(ans: dict, roll) -> dict:
     grounded = n_calls > 0
     errors = sum(1 for s in roll.trail if s.error)
     # A step whose thought is empty is a tool call with no visible reason, and the
-    # thought is the half of the trail a student actually learns. Hosted reasoning
-    # models emit their thinking into a channel the chat API never returns, so this
-    # silently produces answer-shaped trails with nothing to distill — count it.
+    # thought is the half of the trail that explains it. Hosted reasoning models
+    # emit their thinking into a channel the chat API never returns, so this
+    # silently produces answer-shaped trails with no visible reasoning — count it.
     thoughtless = sum(1 for s in roll.trail if not (s.thought or "").strip())
     return {
         "answered": answered, "grounded": grounded,
@@ -296,10 +292,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not args.sample and not args.all:
         p.error("pass --sample N or --all")
 
-    # S4 is OpenAI end to end by default (user convention 2026-09-01): the
+    # S4 is OpenAI end to end by default: the
     # teacher drives the loop and the gold vqa reader runs on the same endpoint,
     # so no local model needs serving. Experiments run the Qwen stack instead
-    # (LFVQA_MAIN_* for the policy, LFVQA_TOOL_* for the tool VLM).
+    # (LFVQA_MAIN_* for the agent, LFVQA_TOOL_* for the tool VLM).
     teacher_base = os.environ.get("LFVQA_TEACHER_BASE_URL",
                                   "https://api.openai.com/v1")
     _ensure_client()          # loads .env so OPENAI_API_KEY reaches the reader

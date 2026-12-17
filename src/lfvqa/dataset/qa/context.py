@@ -1,4 +1,4 @@
-"""S0 — context pack (QA_DATAGEN_DESIGN §4, deterministic code).
+"""S0 — context pack (deterministic code).
 
 For a sampled ``(film, q_type, basis record)`` this assembles exactly what the
 downstream stages may see, and nothing else:
@@ -23,13 +23,12 @@ What IS enforced here:
 
 What is NOT enforced, and must not be assumed:
 
-2. **Naming is a three-way split, not a budget.** The design's P1 rule says a question
-   may name someone only if the film has named them *by the anchor*. That is too
-   strict, and the maintainer overrode it (2026-07-15): the test-taker watches the
-   **whole film** and its tools search the whole timeline, so working out who
-   "Michelle" is and navigating back to minute 4 is a legitimate multi-hop task. At
-   Tier-0, with no video at all, a name also grounds far better than "the woman doing
-   yoga in the garden". 44% of forbidden instances were this case.
+2. **Naming is a three-way split, not a budget.** Allowing a name only if the film
+   has said it *by the anchor* is too strict: the test-taker watches the **whole
+   film** and its tools search the whole timeline, so working out who "Michelle" is
+   and navigating back to minute 4 is a legitimate multi-hop task. With only the
+   alignment index and no video, a name also grounds far better than "the woman doing
+   yoga in the garden".
 
    * ``name_budget`` — said by the anchor. Safe.
    * ``named_later`` — said later, with the timestamp. **Usable**, but flagged so S6/S7
@@ -38,8 +37,8 @@ What is NOT enforced, and must not be assumed:
      the screenplay invented). No viewer learns these at any point, so a question using
      one is unanswerable however much of the film you watch. Hard forbid.
 
-   This is separate from two rules it is often confused with, both untouched: Decision
-   3's as-of-t binding stops ``identify_speaker`` being an oracle, and S5's scrub stops
+   This is separate from two rules it is often confused with, both untouched: the
+   as-of-t name binding stops ``identify_speaker`` being an oracle, and S5's scrub stops
    the *agent's trail* naming someone before an observation established it.
 
 3. **These lists are an instruction, not a guarantee.** pass1 summaries and locations
@@ -83,7 +82,7 @@ class ContextPack:
     #: Characters named later than this anchor, as ``{name, named_at}``. Usable: the
     #: test-taker watches the WHOLE film and its tools search the whole timeline, so
     #: working out who "Michelle" is and navigating back is a legitimate multi-hop
-    #: task — and at Tier-0, with no video, a name grounds far better than "the woman
+    #: task — and with no video, a name grounds far better than "the woman
     #: doing yoga". Flagged rather than silently allowed so S6/S7 can spot-check the
     #: rare film where the *name itself* is the reveal.
     named_later: List[dict] = field(default_factory=list)
@@ -170,12 +169,11 @@ def target_state(film: FilmRecords, about: str, scene_id: str) -> Optional[dict]
     actually believe P?** Pass-2b's ``new_or_changed`` entries are
     ``{about, claim, type, source, basis, confidence}`` — there is no field that
     can say the belief is false, disputed or revised, so a Q4/Q5/Q6/N2 pack built
-    from them alone cannot express epistemic tension at all. That is 38% of the
-    shipped corpus, and it is why `select.score()` had nothing to rank on and why
-    the drafter produced questions like "what does Camilla think Heather believes
-    about the marijuana" off one visible action.
+    from them alone cannot express epistemic tension at all: `select.score()` has
+    nothing to rank on, and the drafter produces questions like "what does Camilla
+    think Heather believes about the marijuana" off one visible action.
 
-    The information was never missing, only unjoined: pass 2a holds D's own state
+    The information is not missing, only unjoined: pass 2a holds D's own state
     for the same film at the same scene, and Q1/Q3/Q8/N1 already read it. This is
     the join. Returns None when the target has no pass-2a record there, which is
     itself worth knowing — a model of a mind the corpus never modelled.
@@ -423,11 +421,8 @@ def build_pack(film: FilmRecords, timeline: Timeline, q_type: str, holder: str,
 
 # --- basis enumeration -------------------------------------------------------
 #
-# Source fields are the AUTHORITY in documentations/character_belief_qa_dataset_design.md
-# §3 (the per-type table), not the summary in QA_DATAGEN_DESIGN §2.1. The two differ,
-# and building from the summary silently produced wrong packs: Q7 is *deception
-# detection* and needs told.believed_by_c=False, but the summary's "ToldProposition.
-# believed_by_c" reads as "any told record" — which is 245 of bugonia's 262.
+# Source fields per Q-type. Q7 is *deception detection* and needs a told record's
+# believed_by_c value, not "any told record" — which would be 245 of bugonia's 262.
 #
 #   Q1  cohort knowledge split   pass1.witnesses ∩ pass2a.false_beliefs_held per character
 #   Q2  realization moment       pass2a.revisions
@@ -441,9 +436,9 @@ def build_pack(film: FilmRecords, timeline: Timeline, q_type: str, holder: str,
 #   N2  relationship evolution   whole MetaBeliefTimeline filtered about=Y (arc)
 #   N3  causal chain             Revision.trigger_event_ids joined to canonical events
 #
-# Not implemented here: Q9 (counterfactual — demoted to ≤3% and its gold is not
-# directly checkable against a pass2 field), Q10 (motivation triangulation — needs a
-# cross-record join the design does not pin down), N5 (abstention — needs probing for
+# Not implemented here: Q9 (counterfactual — its gold is not directly checkable
+# against a pass2 field), Q10 (motivation triangulation — needs an underspecified
+# cross-record join), N5 (abstention — needs probing for
 # *absent* nodes, a different construction), and N4 (needs deceiver→deceived
 # records the extractor does not produce).
 
@@ -455,18 +450,18 @@ SCENE_TYPES = ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "N3")
 #: summary while showing one scene's worth of evidence.
 ARC_TYPES = ("Q8", "N1", "N2")
 
-#: Q1 collapses to "did one person see it?" below this. The design's own floor:
-#: "≥ 3 named characters, ≥ 2 different knowledge states".
+#: Q1 collapses to "did one person see it?" below this. Floor:
+#: ">= 3 named characters, >= 2 different knowledge states".
 Q1_MIN_CHARACTERS = 3
 Q1_MIN_KNOWLEDGE_STATES = 2
 
 #: An arc needs a trajectory. N1 ("trace everything X comes to know across the film",
 #: L_min 8) and Q8 ("order these discoveries") are meaningless for a character with
-#: one update — bugonia's CHRIS has exactly one, and packing it asked for a film-long
-#: epistemic history off a single scene.
+#: one update — bugonia's CHRIS has exactly one, and packing it would ask for a
+#: film-long epistemic history off a single scene.
 ARC_MIN_MOMENTS = 3
 
-#: ...and it has to fit in a prompt. An uncapped arc reached 84 updates / 127KB
+#: ...and it has to fit in a prompt. An uncapped arc can reach 84 updates / 127KB
 #: (~32k tokens) for one pack, which does not fit the served context at all
 #: (slurm/serve pins MAX_MODEL_LEN=22000). Capped arcs keep the first and last
 #: moments and thin the middle evenly, so the trajectory survives even though the
@@ -510,7 +505,7 @@ def enumerate_basis(film: FilmRecords, q_type: str,
     """Yield ``(holder, scene_id, [basis records])`` for every candidate sample."""
     if q_type == "Q1":
         # Cohort split: at one scene, who knows and who does not. Needs a real cohort
-        # — the design's floor is >=3 named characters in >=2 knowledge states, below
+        # — the floor is >=3 named characters in >=2 knowledge states, below
         # which it "collapses to a single witness check".
         for scene in film.scenes:
             scene_id = scene.get("scene_id", "")
@@ -545,19 +540,18 @@ def enumerate_basis(film: FilmRecords, q_type: str,
                         {"false_belief": fb, "scene_id": update.get("scene_id")}
                         for fb in false_held]
     elif q_type == "Q7":
-        # Deception detection. The design's own bar (§5.5) is that NEITHER axis —
-        # "is P true", "does C buy it" — is determinable without the film. Taking only
-        # believed_by_c=False packs satisfied that per question but broke it per
-        # dataset: every Q7 gold said "rejected" (7 of the first run's 9 opened with a
-        # flat "No"), so the question TYPE leaked the polarity. Three update shapes
-        # restore a real prior (counts across 115 extracted films, 2026-07-23):
+        # Deception detection. The bar is that NEITHER axis — "is P true", "does C
+        # buy it" — is determinable without the film. Taking only believed_by_c=False
+        # packs satisfies that per question but breaks it per dataset: every Q7 gold
+        # would say "rejected", so the question TYPE would leak the polarity. Three
+        # update shapes restore a real prior (counts across 115 extracted films):
         #   * mixed (3,292) — the hearer buys some claims and rejects others in the
         #     same update. The sorting itself is the question; best case, so the
         #     basis keeps both sides in told order.
-        #   * rejected-only (1,011) — the classic detection case, as before.
+        #   * rejected-only (1,011) — the classic detection case.
         #   * accepted-only — the contrast class, but GATED: 11,543 of 22,599 are
         #     mundane true tells, and enumerating "any told record" is exactly the
-        #     §3-vs-summary mistake this block has always warned about. Kept (11,056)
+        #     mistake warned about above. Kept (11,056)
         #     only when the update also carries false_beliefs_held (the hearer is
         #     provably credulous at this moment) or the speaker is elsewhere rejected
         #     by this hearer (mixed credibility — "did X buy it this time?").
@@ -597,7 +591,7 @@ def enumerate_basis(film: FilmRecords, q_type: str,
     elif q_type == "N3":
         # Causal chain: "what chain of events leads X to do/believe Z" —
         # canonical_events joined to *Inference.basis* AND Revision.trigger_event_ids.
-        # Taking revisions alone made N3 a byte-identical twin of Q2 (realization
+        # Taking revisions alone would make N3 a byte-identical twin of Q2 (realization
         # moment); the inference half is what makes it a chain question rather than a
         # "when did they realize" question.
         for holder, tl in (film.first_order or {}).items():

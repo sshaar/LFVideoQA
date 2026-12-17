@@ -28,7 +28,7 @@
 #   --language-model-only      (skip vision encoder — text-only)
 #   --quantization moe_wna16   (all GPTQ-Int4 variants, dense or MoE)
 # To enable tool calling, add via EXTRA_ARGS:
-#   EXTRA_ARGS="--enable-auto-tool-choice --tool-call-parser qwen3_coder"
+#   EXTRA_ARGS="--enable-auto-tool-choice --tool-call-parser qwen3_xml"
 #
 # All HuggingFace / vLLM caches live under ${LFVQA_SCRATCH:-/scratch/$USER}/.
 

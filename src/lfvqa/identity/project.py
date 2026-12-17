@@ -5,14 +5,13 @@ ten-second window", so the last stage projects the first onto the second, by
 walking each cluster's tracks and asking which segments their detections fall in.
 
 Two files come out of one projection, because two different questions are asked
-of it and answering both from one shape made the earlier version worse at both:
+of it and one shape cannot answer both well:
 
 ``identity.<strategy>.<mode>.faces.jsonl``
     The name list per segment. Byte-compatible with what the captioner and the
     agent index already read, plus optional fields they may ignore.
 ``appearances.<strategy>.<mode>.jsonl``
-    One row per person per segment, with geometry. This is the artifact the
-    old pipeline had no equivalent of, and its absence is why ``identify_speaker``
+    One row per person per segment, with geometry. Without it ``identify_speaker``
     could only refuse a window with several faces in it: with nothing but a list
     of names there is no evidence with which to rank them.
 
@@ -21,14 +20,12 @@ Smoothing
 
 A name found at 04:10 and 04:30 but not 04:20 is almost certainly present
 throughout — people do not leave and re-enter between adjacent ten-second
-windows. Filling that hole is cheap and correct, and it is available here for
-the same reason it was available to the stage this replaces: the whole film's
-identifications exist at once.
+windows. Filling that hole is cheap and correct, and it is possible here because
+the whole film's identifications exist at once.
 
-What is *not* carried over is the other half of that stage's smoothing, which
-dropped isolated one-off hits as probable false positives. It was a defence
-against per-segment recognition being noisy, and per-segment recognition is gone:
-a name here comes from a cluster of at least three tracks and twelve detections
+What is deliberately *not* done is dropping isolated one-off hits as probable
+false positives. That is a defence against noisy per-segment recognition, and
+there is no per-segment recognition here: a name here comes from a cluster of at least three tracks and twelve detections
 across the film, so a single segment holding one of them is not a misfire — it is
 a character who appears once, and deleting it would be deleting a fact.
 """
@@ -49,8 +46,8 @@ from .schema import Appearance, Identified
 
 log = get_logger(__name__)
 
-#: The tier name this spine writes under. One word, because there is now one
-#: face recogniser rather than a ladder of five that disagreed with each other.
+#: The tier name this spine writes under. One word, because there is one face
+#: recogniser for the whole repo.
 TIER = "faces"
 
 #: Segments a name may be missing from and still be filled in. One ten-second

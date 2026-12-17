@@ -1,15 +1,13 @@
 """Mechanical checks on a drafted question's SHAPE (P1-v2).
 
-    PYTHONPATH=src python -m lfvqa.dataset.qa.lints            # audit the shipped corpus
+    PYTHONPATH=src python -m lfvqa.dataset.qa.lints            # audit the drafted corpus
     PYTHONPATH=src python -m lfvqa.dataset.qa.lints --show 20
 
-P1 has always forbidden most of what is checked here. A prompt rule is a request:
-of the 519 shipped questions on the five video films, **86% break at least one of
-these rules** and nothing caught it, because the only mechanical check that
-existed was :func:`lfvqa.dataset.qa.draft.polar_lints` — one rule, the yes/no tail.
+P1 forbids most of what is checked here, but a prompt rule is a request: without
+mechanical checks, most drafted questions break at least one of these rules.
 
-Why these nine, and what each was costing (measured 2026-08-17 over the shipped
-519, `data/qa/answers/answers.jsonl`):
+Why these nine, and how often each fires on unlinted drafts (519 questions on
+five films):
 
 ``answer_in_question``  18%
     Half the first gold claim's content words are already in the question. The
@@ -20,22 +18,22 @@ Why these nine, and what each was costing (measured 2026-08-17 over the shipped
     the one worth having: it catches leaks no vocabulary list can enumerate.
 
 ``two_part``  54%
-    The ", and what supports that reading?" tail. It was P1's defence against
-    yes/no answers, and it is a second question that any plausible on-screen detail
-    satisfies. It also doubles the gold, which inflates the rubric, which is where
-    the 0.47 gold ceiling comes from. The evidence requirement belongs to the
-    answer contract, not to each question's text.
+    The ", and what supports that reading?" tail. Meant as a defence against
+    yes/no answers, it is a second question that any plausible on-screen detail
+    satisfies. It also doubles the gold, which inflates the claim set the gold
+    must then cover. The evidence requirement belongs to the answer contract, not
+    to each question's text.
 
 ``long_preamble``  33%
-    More than 12 words before the first question word. The median shipped question
+    More than 12 words before the first question word. The median unlinted question
     spends 10 words locating the scene before it asks anything, and 85% open with a
     scene locator. A test-taker's job includes *finding the moment*; a 30-word
     synopsis does that job for them.
 
 ``disjunctive``  23%
-    An "A, or B?" alternative inside the interrogative. P1 explicitly recommended
-    this shape ("told directly, or worked out from what she sees?") as the cure for
-    yes/no tails. It is a coin flip with a prior: 57% of Q4 golds read "inferred
+    An "A, or B?" alternative inside the interrogative ("told directly, or worked
+    out from what she sees?"), the obvious cure for yes/no tails. It is a coin flip
+    with a prior: 57% of Q4 golds read "inferred
     from behaviour", so a model that always guesses that scores without watching
     anything.
 
@@ -63,9 +61,8 @@ Why these nine, and what each was costing (measured 2026-08-17 over the shipped
     reached the question stage anyway.
 
 ``polar_tail``
-    A bare yes/no invitation in the final clause. The original check and for a long
-    time the only one, which is how the other eight went unmeasured. It passes the
-    disjunctive form on purpose, which is why ``disjunctive`` is separate.
+    A bare yes/no invitation in the final clause. It passes the disjunctive form
+    on purpose, which is why ``disjunctive`` is separate.
 
 Advisory by contract. :func:`lint` returns names; the caller decides. S1 rejects
 and redrafts, the corpus audit reports, and nothing here ever edits a question —
@@ -131,7 +128,7 @@ any all both each few other own same so very can will should now has have had"""
 
 #: Fraction of the first gold claim's content words that may already appear in the
 #: question. 0.5 is where hand-reading flips from "names the topic" to "states the
-#: claim": at 0.5+ the shipped examples are all recognisable leaks, and the
+#: claim": at 0.5+ the examples are all recognisable leaks, and the
 #: legitimate ToM questions ("what does C take D to believe about P") sit at ~0.3.
 ANSWER_OVERLAP_MAX = 0.5
 
@@ -160,12 +157,9 @@ _WH_WORDS = ("what", "who", "whom", "whose", "which", "when", "where", "why", "h
 def polar_tail(question: str) -> List[str]:
     """``["polar_tail"]`` if the FINAL clause invites a bare yes/no, else ``[]``.
 
-    Moved here verbatim from ``draft.polar_lints`` (which now delegates), so the
-    one check that already existed lives with the six that were missing. Note it
-    passes the disjunctive form on purpose — "is she told, or does she see it?"
-    cannot be answered yes/no — which is exactly why P1-v1 recommended that shape
-    and why ``disjunctive`` had to be added as a separate rule rather than folded
-    in here.
+    ``draft.polar_lints`` delegates here. Note it passes the disjunctive form on
+    purpose — "is she told, or does she see it?" cannot be answered yes/no — which
+    is why ``disjunctive`` is a separate rule rather than folded in here.
     """
     tail = (question or "").strip().rstrip("?").lower()
     for cut in ("?", ".", ";", ":"):

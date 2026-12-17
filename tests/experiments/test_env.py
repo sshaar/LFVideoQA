@@ -1,8 +1,8 @@
 """The tool environment: episode lifecycle, budget, and the honesty rules.
 
-These guard the properties that would otherwise fail silently in a training run —
-a budget that is not spent, an error that is not charged, a terminal step that
-still accepts actions, and a reward computed for an episode that never answered.
+These guard the properties that would otherwise fail silently in a sweep — a
+budget that is not spent, an error that is not charged, a terminal step that
+still accepts actions, and a score computed for an episode that never answered.
 
 Tools run against a fake host (canned observations), so no film sources, models,
 or GPUs are needed.
@@ -72,7 +72,7 @@ def test_answer_ends_the_episode_and_further_steps_raise():
 
 
 def test_empty_answer_is_no_answer_not_an_answer():
-    # D6: a turn with no content must not be recorded as having answered "".
+    # A turn with no content must not be recorded as having answered "".
     env = _env()
     env.reset(_task())
     assert env.step(Finish("   ")).info["stop_reason"] == "no_answer"
@@ -88,7 +88,7 @@ def test_reset_clears_the_previous_episode():
     assert env.rollout_record().example_id == "ex2"
 
 
-# --- budget (CRITIQUE D5) ----------------------------------------------------
+# --- budget ------------------------------------------------------------------
 
 def _spend(env):
     """Burn one unit of budget: a *failed* call charges too."""
@@ -104,8 +104,7 @@ def test_budget_is_spent_per_executed_call():
 
 
 def test_every_call_charges_budget():
-    # The old note_belief exemption left with the tool: an executed call is an
-    # executed call.
+    # No tool is exempt: an executed call is an executed call.
     env = _env(max_tool_calls=2)
     env.reset(_task())
     assert env.step(ToolCall("vqa", _VQA)).info["calls_remaining"] == 1
@@ -114,7 +113,7 @@ def test_every_call_charges_budget():
 
 
 def test_a_failed_call_still_costs_budget():
-    # Otherwise a policy loops on the same bad call for free and never terminates.
+    # Otherwise a model loops on the same bad call for free and never terminates.
     env = _env(max_tool_calls=2)
     env.reset(_task())
     res = env.step(ToolCall("vqa", _BAD_VQA))
@@ -124,7 +123,7 @@ def test_a_failed_call_still_costs_budget():
 
 
 def test_unknown_tool_is_recorded_as_invalid_not_as_a_real_tool():
-    # D5: mislabeling it would corrupt the tool-call metrics, which key on name.
+    # Mislabeling it would corrupt the tool-call metrics, which key on name.
     env = _env()
     env.reset(_task())
     env.step(ToolCall("teleport", {}))
@@ -183,8 +182,8 @@ def test_close_without_an_answer_reports_why():
 # --- the budget must not silence the episode ---------------------------------
 
 def test_spent_budget_demands_an_answer_instead_of_ending_the_episode():
-    # It used to end it, and the first real sweep answered 0 of 4 questions
-    # because of it: the policy spent its calls hunting and was never asked.
+    # Ending it would score zero for a model that spent its calls hunting and
+    # was never asked for the answer.
     env = _env(max_tool_calls=1)
     env.reset(_task())
     res = _spend(env)

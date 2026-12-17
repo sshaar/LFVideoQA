@@ -11,26 +11,24 @@
 # Caption a list of films with Gemma 4: one job serves the captioner on its own
 # card and drives the whole list through it, tier by tier.
 #
-#   FILMS_FILE=slurm/generated/gemma4-2026-09-09/lane1.txt \
-#     sbatch slurm/baselines/caption-gemma4.sbatch
+#   FILMS_FILE=films.txt sbatch slurm/baselines/caption-gemma4.sbatch
+#   FILMS="anora-2024 sinners-2025" sbatch slurm/baselines/caption-gemma4.sbatch
 #
-# Caption with Gemma 4. Same shape as caption.sbatch, same staging story (none —
-# /scratch is node-local to the compute node, so a job on that node reads the
-# real data tree and the real clips directly), three differences that all follow
-# from the model:
+# Unlike caption.sbatch, this job serves the model itself. Three differences
+# follow from the model:
 #
 #   1. The conda env comes from the registry, not a literal. Gemma 4 needs
 #      vllm019; vLLM 0.17.0 has no Gemma4 architecture at all and fails at
 #      server startup with a message that blames the checkpoint. See
-#      ModelSpec.conda_env and slurm/setup_vllm_gemma4.sh.
+#      ModelSpec.conda_env in src/lfvqa/baselines/models.py.
 #   2. One GPU, not two. gemma4-26b-a4b is 51.6 GB of bf16 weights with ~40
 #      KB/token of KV, so it fits ONE 80GB A100 with ~20 GB of pool left. That is
 #      the whole argument for it over gemma4-31b (160 KB/token, min_gpus=2):
-#      five single-card lanes instead of two TP-2 ones, at 4B active parameters.
+#      single-card jobs instead of TP-2 ones, at 4B active parameters.
 #      TP still comes from the registry, so MODEL=gemma4-31b TP=2 also works.
 #   3. Three Gemma-specific serve flags, explained at the serve call.
 #
-# Preemption-safe exactly as its twin is: every caption is content-cached and the
+# Preemption-safe: every caption is content-cached and the
 # JSONL is appended per film, so a requeued job re-reads the cache and pays only
 # for the calls that were in flight.
 set -uo pipefail
@@ -76,8 +74,8 @@ export HF_HOME="${HF_HOME:-/scratch/$USER/huggingface}"
 mkdir -p "$HF_HOME" logs
 
 # ~/.local/lib/python3.12/site-packages precedes every env on sys.path, and pip
-# therefore SKIPS installing anything it already holds. vllm019 was briefly
-# missing torch's own libcusparseLt that way. A batch job depends only on its env.
+# therefore SKIPS installing anything it already holds. A batch job should
+# depend only on its env.
 export PYTHONNOUSERSITE=1
 
 PORT="${LFVQA_PORT:-$(( 8800 + ${SLURM_JOB_ID:-0} % 150 ))}"
@@ -93,8 +91,8 @@ python -c "import vllm, transformers, torch; print(f'vllm {vllm.__version__} | t
 
 # The three Gemma-specific flags:
 #
-# --limit-mm-per-prompt: image=24 is what the identity round-2 path needs and
-#   costs nothing here; video=1 is one clip per call. audio=0 is the Gemma
+# --limit-mm-per-prompt: image=24 leaves room for requests that carry several
+#   still images; video=1 is one clip per call. audio=0 is the Gemma
 #   addition — all four checkpoints declare an audio_config, so vLLM's default
 #   limit of 1 would size the memory profile against a dummy audio clip this
 #   pipeline never sends.

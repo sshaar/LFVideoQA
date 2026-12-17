@@ -24,7 +24,7 @@
 # would buy nothing. The reel is likewise shared: ReelSpec has no subtitle axis.
 #
 # The arms still differ where it matters — the run filters films that overflow
-# the window once subtitles are added (oppenheimer, killers), so the srt pass
+# the window once subtitles are added (the longest films), so the srt pass
 # legitimately answers fewer films than the silent one.
 set -euo pipefail
 
@@ -58,7 +58,7 @@ SCRATCH="${LFVQA_SCRATCH:-/scratch/$USER}"
 
 # Reels first, so the serve plan measures what exists rather than falling back
 # to a theoretical worst case. At a NEW fps no reel exists yet, and that
-# fallback is what asked for a 596,160-token profile and OOMed at startup.
+# fallback can ask for a much larger profile and OOM at startup.
 echo "Building reels ..."
 python -m lfvqa.baselines.filmqa.run --prebuild-reels --no-subtitles "$@"
 

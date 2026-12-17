@@ -99,8 +99,8 @@ def _run_pass_local(client, system: str, user: str, schema, model: str, images):
       there — so a thinking model keeps thinking, and structured output makes
       that far worse. Measured on Qwen3.5-27B with a judge-shaped rubric call:
       thinking on 16.9 s / 463 tokens, thinking off **1.4 s / 36 tokens**, for
-      byte-identical output. Across a GRPO run's judge calls that is the
-      difference between hours and minutes.
+      byte-identical output. Across a large grading run's judge calls that is
+      the difference between hours and minutes.
     * Constrained decoding and a ``<think>`` block are fighting each other: the
       schema forbids the very tokens the model wants to emit first.
 

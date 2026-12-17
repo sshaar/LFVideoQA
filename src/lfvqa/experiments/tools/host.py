@@ -1,25 +1,24 @@
 """One in-process host answering every tool at its configured granularity.
 
-This replaces the four backend families (simulated / tier0 / tier1 / index) and
-the HTTP serving layer around them. A tool call is answered by a *realization* —
+A tool call is answered by a *realization* —
 a pure function in the tool's own module — and which realization runs is decided
 by the host's :data:`~lfvqa.experiments.tools.spec.GranularityMap`, set per tool at
 construction:
 
-    gold     the time-stamped screenplay (alignment index). The S4 teacher's map.
+    gold     the time-stamped screenplay (alignment index). The oracle tier.
     regular  a live VLM over a freshly cut clip of the film.
     fast     artifacts precomputed once per film on the uniform 10s grid.
 
 The host owns the sources and nothing else: per-film screenplay indices
 (:mod:`lfvqa.dataset.align.store`), per-film perception artifacts
 (:mod:`lfvqa.experiments.film`), and one :class:`~lfvqa.experiments.video.VideoReader`
-for the regular tier. Everything is loaded lazily per film, so an all-gold S4 run
-over 121 films never opens a caption file and an all-regular arm never opens a
+for the regular tier. Everything is loaded lazily per film, so an all-gold run
+never opens a caption file and an all-regular arm never opens a
 screenplay.
 
-A (tool, granularity) pair with no realization yet raises
-:class:`PendingReimplementation` at *build* time (the registry skips it), so a
-partially migrated inventory advertises only tools that actually answer.
+A (tool, granularity) pair with no realization raises
+:class:`PendingReimplementation` at *build* time (the registry skips it), so an
+inventory advertises only tools that actually answer.
 """
 
 from __future__ import annotations
@@ -41,11 +40,10 @@ log = get_logger("lfvqa.experiments.tools.host")
 
 
 class PendingReimplementation(RuntimeError):
-    """This (tool, granularity) has not been reimplemented yet.
+    """This (tool, granularity) pair has no implementation.
 
-    The 2026-08-31 redesign lands one tool at a time, each approved before it is
-    recoded. Until a tool's realizations exist it is absent from the agent's
-    inventory rather than served by the code the redesign scratched.
+    A tool without a realization at the requested granularity is absent from the
+    agent's inventory rather than served by a stand-in.
     """
 
 
@@ -149,7 +147,7 @@ class ToolHost:
 
     def direction_search(self, film_id: str):
         """BM25 over the film's direction lines, each bracketed in time by the
-        dialogue around it (gold find_clips, 2026-09-10). Returns ``(search,
+        dialogue around it (gold find_clips). Returns ``(search,
         docs)``; built lazily under the host lock."""
         if film_id not in self._direction_bm25:
             with self._lazy_lock:
@@ -197,9 +195,9 @@ class ToolHost:
         return self._clip_index[film_id]
 
     def query_encoder(self):
-        # One encoder per host, built under a lock: eight rollouts first-touching
-        # find_clips at once built eight and loaded the text tower eight times
-        # in parallel (2026-09-10), which is how the transformers import raced.
+        # One encoder per host, built under a lock: concurrent episodes
+        # first-touching find_clips at once would otherwise each build one and
+        # load the text tower in parallel, racing the transformers import.
         if self._query_encoder is None:
             with self._lazy_lock:
                 if self._query_encoder is None:
@@ -242,9 +240,8 @@ class ToolHost:
 
         Read from the same parse the alignment index was built from (the
         manifest's ``asset_model``), so gold dialogue and gold scene bounds come
-        from one document. The script's speaker label rides along since
-        2026-09-09 (the oracle arm has gold — user decision); only the gold
-        realization reads it.
+        from one document. The script's speaker label rides along; only the
+        gold realization reads it.
         """
         if film_id not in self._script_dialogue:
             from lfvqa.dataset.align.bm25 import BM25
@@ -319,7 +316,7 @@ class ToolHost:
         """(granularity, source, model, version) identifying who would answer.
 
         ``version`` folds in the per-film source version, so a rebuilt index or a
-        swapped model can never replay a stale cached observation (CRITIQUE D7).
+        swapped model can never replay a stale cached observation.
         """
         gran = self.granularity(tool)
         real = self.realization(tool)
@@ -336,9 +333,8 @@ class ToolHost:
     # Thin bindings from host sources to the pure functions in each tool module.
 
     def _browse_gold(self, film_id: str, args) -> Dict[str, Any]:
-        # The tool model summarises the window's SCRIPT text (user decision
-        # 2026-09-10) — not the precomputed scene summaries (from_scenes, kept
-        # for the S4 teacher's all-gold map to opt back into if ever wanted).
+        # The tool model summarises the window's SCRIPT text — not the
+        # precomputed scene summaries (from_scenes, kept as a function).
         ix = self.script(film_id)
         events = self.scene_events(film_id)
         span = browse_timeline._resolve_span(args, ix.runtime)
@@ -357,8 +353,8 @@ class ToolHost:
         return browse_timeline.from_video(ask, self.runtime(film_id), args)
 
     def _browse_fast(self, film_id: str, args) -> Dict[str, Any]:
-        # The tool model summarises the window's 10 s captions (user decision
-        # 2026-09-10); from_captions (raw buckets) is no longer served.
+        # The tool model summarises the window's 10 s captions; from_captions
+        # (raw buckets) is kept as a function but not served.
         per = self.perception(film_id)
         span = browse_timeline._resolve_span(args, per.runtime)
         items = [(float(c.t_start), float(c.t_end),
@@ -398,16 +394,14 @@ class ToolHost:
                                          self.runtime(film_id), args)
 
     def _tr_gold(self, film_id: str, args) -> Dict[str, Any]:
-        """Gold: the SRT cues with the alignment's speaker on each — the oracle
-        arm has gold (user decision 2026-09-09)."""
+        """Gold: the SRT cues through the alignment index."""
         ix = self.script(film_id)
-        # The SRT section, unattributed, at every tier (user decision
-        # 2026-09-10) — the 2026-09-09 "oracle arm has gold" labels are gone.
+        # The SRT section, unattributed, at every tier.
         return transcribe.from_cues(ix.cues_in, ix.runtime, args)
 
     def _tr_regular(self, film_id: str, args) -> Dict[str, Any]:
         """Regular: the same cues, unattributed. The subtitle track stands in
-        for ASR here (user decision 2026-09-09)."""
+        for ASR here."""
         ix = self.script(film_id)
         return transcribe.from_cues(ix.cues_in, ix.runtime, args)
 
@@ -449,10 +443,10 @@ class ToolHost:
                                               ix.runtime, args)
 
     def _cp_regular(self, film_id: str, args) -> Dict[str, Any]:
-        # The face-spine table, same as fast (user decision 2026-09-10): the
-        # VLM-over-clip realization (from_video, kept as a function) answered
-        # "who is here" by guessing over the cast list with no size or duration,
-        # which was both the weakest tier and the most confusing to read.
+        # The face-spine table, same as fast: the VLM-over-clip realization
+        # (from_video, kept as a function) answers "who is here" by guessing
+        # over the cast list with no size or duration, which makes it both the
+        # weakest option and the most confusing to read.
         return character_presence.from_table(self.perception(film_id), args)
 
     def _cp_fast(self, film_id: str, args) -> Dict[str, Any]:
@@ -468,27 +462,26 @@ class ToolHost:
             return default
 
 
-#: (tool, granularity) -> realization. Populated tool by tool as each redesign is
-#: approved; a missing pair is a *pending* tool, not a bug.
+#: (tool, granularity) -> realization. A missing pair is a *pending* tool, not a
+#: bug.
 _REALIZATIONS: Dict[Tuple[ToolName, Granularity], Realization] = {
-    # version 2 (2026-09-09): multi-scene buckets spread their leading sentences
-    # across the bucket instead of taking the first N.
+    # version 2: multi-scene buckets spread their leading sentences across the
+    # bucket instead of taking the first N.
     (ToolName.browse_timeline, Granularity.gold): Realization(
-        # source llm-browse-script (2026-09-10): the tool model summarises the
-        # window's script text; "script-scenes" was the precomputed summaries.
+        # source llm-browse-script: the tool model summarises the window's
+        # script text.
         ToolHost._browse_gold, source="llm-browse-script", version="2",
         model_of=lambda h, f: h.reader.model),
     (ToolName.browse_timeline, Granularity.regular): Realization(
-        # version 2 (2026-09-10): the reply budget rose from the reader's 512
-        # tokens to VIDEO_MAX_TOKENS and cut replies are salvaged part by part;
-        # the version-1 entries hold one truncated blob per window.
+        # version 2: the reply budget is VIDEO_MAX_TOKENS rather than the
+        # reader's 512 tokens, and cut replies are salvaged part by part.
         # version 3: surplus parts are merged to 12, not cut to the first 12.
         # version 4: parts that stop short are stretched to the span's ends.
         ToolHost._browse_video, source="vlm-browse", version="4",
         model_of=lambda h, f: h.reader.model,
         source_version_of=lambda h, f: "video"),
-    # fast browse was the regular realization from 2026-08-31 to 2026-09-09; it
-    # is the caption-bucket map again, so a fast arm needs no tool model at all.
+    # fast browse: the tool model summarises the precomputed captions, so a
+    # fast arm needs only a text model, never video.
     (ToolName.browse_timeline, Granularity.fast): Realization(
         ToolHost._browse_fast, source="llm-browse-captions", version="2",
         model_of=lambda h, f: h.reader.model),
@@ -503,8 +496,8 @@ _REALIZATIONS: Dict[Tuple[ToolName, Granularity], Realization] = {
     (ToolName.find_clips, Granularity.fast): Realization(
         ToolHost._find_fast, source="captions-bm25"),
 
-    # version 2 (2026-09-09): every observation carries the span searched, and
-    # gold hits carry the script's speaker.
+    # version 2: every observation carries the span searched, and gold hits
+    # carry the script's speaker.
     (ToolName.subtitle_search, Granularity.gold): Realization(
         ToolHost._sub_gold, source="script-dialogue-bm25-attributed", version="2"),
     # regular and fast read the SRT through the alignment index, so their source
@@ -517,9 +510,9 @@ _REALIZATIONS: Dict[Tuple[ToolName, Granularity], Realization] = {
         ToolHost._sub_fast, source="srt-grid-bm25", version="2",
         source_version_of=lambda h, f: str(h.script(f).index_version)),
 
-    # transcribe is the dialogue window again (2026-09-09): SRT cues at every
-    # tier, unattributed. Version 2 marks the contract change so no cached
-    # <=10s "moment" observation can replay under the restored shape.
+    # transcribe is a dialogue window: SRT cues at every tier, unattributed.
+    # The version marks contract changes so no cached observation of an
+    # earlier shape can replay.
     (ToolName.transcribe, Granularity.gold): Realization(
         ToolHost._tr_gold, source="srt-cues", version="3",
         source_version_of=lambda h, f: str(h.script(f).index_version)),
@@ -536,8 +529,8 @@ _REALIZATIONS: Dict[Tuple[ToolName, Granularity], Realization] = {
         ToolHost._vqa_video, source="vlm-vqa",
         model_of=lambda h, f: h.reader.model,
         source_version_of=lambda h, f: "video"),
-    # fast vqa was the live VLM from 2026-08-31 to 2026-09-09; it is the span's
-    # captions again (the old index backend's --vqa index), no model in the loop.
+    # fast vqa: text QA over the span's precomputed captions, no video in the
+    # loop.
     (ToolName.vqa, Granularity.fast): Realization(
         ToolHost._vqa_fast, source="captions-qa",
         model_of=lambda h, f: h.reader.model),

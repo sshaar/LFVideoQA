@@ -1,7 +1,7 @@
 """Stage B4 — render one film as a single time-ordered text document.
 
     lfvqa textqa.transcript --film sinners-2025 --source srt
-    lfvqa textqa.transcript --film sinners-2025 --source vlm --identity identify
+    lfvqa textqa.transcript --film sinners-2025 --source vlm --identity faces
     lfvqa textqa.transcript --film sinners-2025 --source vlm+srt-speaker --out auto
 
 The document is *the* thing the baseline answers from, and what goes into it is
@@ -280,9 +280,9 @@ def render_script_summary(film: str) -> str:
     caption ladder asks on the video side: **how much of what these questions
     test survives summarisation?**
 
-    The prediction worth writing down before the number exists: these questions
-    are about who believed what and when, and the measured failure of the caption
-    arms is that per-shot compression destroys exactly that. "Promises violent
+    These questions are about who believed what and when, and the measured
+    failure of the caption arms is that per-shot compression destroys exactly
+    that. "Promises violent
     retaliation" became "mentions telling others to call her". A scene summary is
     a far gentler compression than a per-shot caption, but it is compression of
     the same kind, and this arm prices it against an uncompressed control that
@@ -335,9 +335,10 @@ def check_coverage(film: str, arm: Arm, n_captions: int) -> None:
     This is the last gate before a truncated artifact becomes a published number,
     and it has to be here rather than in the callers: transcripts are built by the
     sync path, the batch path and the sweep's discovery loop, and a check in one of
-    them is a check in none. A ``--limit`` smoke test left a 300-of-616 caption file
-    on disk today; the cross-answerer sweep globs caption files, so it would have
-    turned that into an arm and ranked it beside the complete ones.
+    them is a check in none. A ``--limit`` smoke test can leave, say, a
+    300-of-616 caption file on disk; the cross-answerer sweep globs caption
+    files, so it would turn that into an arm and rank it beside the complete
+    ones.
     """
     total = 0
     segs = paths.segments_file(film, arm.strategy)
@@ -366,7 +367,7 @@ def build(film: str, arm: Arm, *, merge_gap: float = 0.0) -> str:
 
     The single place a source becomes text. Every answering path goes through it,
     so the batch path and the sync path cannot disagree about what an arm's
-    transcript is — which they did while each assembled its own.
+    transcript is.
     """
     if arm.source == "srt":
         return render_srt(film, speakers=False)
@@ -405,9 +406,9 @@ def transcript_path(film: str, arm: Arm) -> Path:
     """Where ``--out auto`` writes.
 
     Named by the ARM, not just the film. Every source, captioner and identity tier
-    produces a different document, and a single ``transcript.txt`` per film meant
-    each run silently replaced the last — the file on disk belonged to whichever
-    arm happened to run most recently, with nothing in it to say which.
+    produces a different document, and a single ``transcript.txt`` per film would
+    mean each run silently replaced the last — the file on disk belonging to
+    whichever arm happened to run most recently, with nothing in it to say which.
     """
     return paths.CAPTIONS_DIR / film / f"transcript.{arm.transcript_id}.txt"
 

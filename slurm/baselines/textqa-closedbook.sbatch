@@ -25,7 +25,6 @@
 #
 #   MODEL=qwen3.8-27b sbatch --gres=gpu:nvidia_a100-sxm4-80gb:1 \
 #       slurm/baselines/textqa-closedbook.sbatch
-#   (the five submit lines: (removed with the rebuttal drafts))
 #
 # Submit from the repo root. --gres must give the model's min_gpus (2 for
 # qwen3.6-35b-a3b, 1 for the rest); TP follows the registry unless TP= is set.
@@ -33,8 +32,8 @@
 # Answers: data/runs/$RUN_NAME/{title,title-summary}.<model>/answers.jsonl
 # Summaries: data/runs/$RUN_NAME/title-summary.<model>/summaries-<ver>/<film>.{txt,json}
 #   (.json records completion_tokens and a `truncated` flag: hit max_tokens)
-# Grade with `lfvqa qa.claims --grade <answers.jsonl>` (OpenAI judge: needs the
-# user's sign-off; this job makes NO OpenAI call).
+# Grade with `lfvqa qa.claims --grade <answers.jsonl>` (a hosted OpenAI judge,
+# run separately; this job makes NO OpenAI call).
 #
 # Preemption-safe: summaries and answers are content-cached under their own
 # closed-book namespace, so a requeued job replays what it already did.
@@ -78,7 +77,7 @@ RUN_NAME="${RUN_NAME:-textqa-closedbook}"
 CONCURRENCY="${CONCURRENCY:-32}"
 QUESTIONS="${QUESTIONS:-$(python -c "from lfvqa import paths; print(paths.CLAIMS_DIR / 'dataset.jsonl')")}"
 [ -f "$QUESTIONS" ] || { echo "no questions at $QUESTIONS" >&2; exit 1; }
-# Every film that has a question — all 94, video or not. Derived from the
+# Every film that has a question, video or not. Derived from the
 # questions file so the film list and the question set cannot disagree.
 FILMS="${FILMS:-$(python -c "
 import json, sys
@@ -96,11 +95,10 @@ mkdir -p "$HF_HOME" logs
 
 # ── the port ─────────────────────────────────────────────────────────────────
 # vLLM binds with SO_REUSEPORT, so a second server of OURS on a taken port does
-# not fail — it starts, and the kernel spreads connections across both. That is
-# how `8800 + JOB_ID % 150` answered one job's questions with another's model.
-# Three guards:
-#   1. a range (20000-31999) disjoint from every other lane's (8800-8950 and
-#      the explicit 10360+ ones) and below the kernel's ephemeral range, offset
+# not fail — it starts, and the kernel spreads connections across both, so one
+# job's questions can be answered by another job's model. Three guards:
+#   1. a range (20000-31999) disjoint from the other jobs' (8800-8950) and
+#      below the kernel's ephemeral range, offset
 #      by the job id, stepping past anything already listening;
 #   2. a served-model alias unique to this job, which the readiness check needs
 #      to see — another job's server cannot answer to it;
@@ -122,7 +120,7 @@ ALIAS="lfvqa-closedbook-${SLURM_JOB_ID:-local$$}"
 SERVER_LOG="logs/textqa-closedbook-server.${SLURM_JOB_ID:-local}.log"
 
 # Gemma 4 declares an audio_config, so vLLM would profile memory against a dummy
-# audio clip without these; same flags every gemma lane is served with.
+# audio clip without these; same flags every Gemma job is served with.
 MM_FLAGS=()
 case "$MODEL_KEY" in
   gemma4*) MM_FLAGS=(--limit-mm-per-prompt '{"image": 24, "video": 1, "audio": 0}'

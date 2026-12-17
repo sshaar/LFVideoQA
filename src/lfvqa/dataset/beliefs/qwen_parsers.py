@@ -88,7 +88,7 @@ def normalize_meta_type(raw: str) -> str:
 
 
 def is_grounded(basis: list[str], valid_event_ids: set[str]) -> bool:
-    """Grounding gate for training-data precision.
+    """Grounding gate for precision.
 
     An item is grounded iff its basis is non-empty AND, if it cites any
     ``e_*``-shaped event id, at least one of those resolves to a real event id
@@ -395,7 +395,7 @@ def _split_about_blocks(text: str) -> list[str]:
 def parse_meta_beliefs(text: str) -> list[dict]:
     """Parse a meta-belief call's output into item dicts (with a `type` field).
 
-    Single unified format (Pass 2b is now one call per target group covering all
+    Single unified format (Pass 2b is one call per target group covering all
     three types), so each item carries its own ``Type``. Expected shape per item::
 
         - About: <CHAR>

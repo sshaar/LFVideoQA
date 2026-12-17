@@ -317,9 +317,8 @@ class TestCaptionWiring:
         assert ident.user_suffix("challengers-2024", "drawn", 0.0, 10.0) == ""
 
     def test_the_drawn_suffix_lists_the_names_and_the_count(self):
-        # User decision 2026-09-08: the names go in the TEXT as well as the
-        # picture. This reverses the tier's original claim — drawn is now faces
-        # plus boxes — so the assertion is inverted deliberately, not by drift.
+        # The names go in the TEXT as well as the picture: drawn is faces plus
+        # boxes plus the names listed.
         from lfvqa.baselines.captions import identity as ident
 
         text = ident.drawn_suffix(["Tashi Donaldson", "Patrick Zweig"])
@@ -327,10 +326,10 @@ class TestCaptionWiring:
         assert "2 characters are labelled" in text
 
     def test_the_drawn_prompt_text_is_keyed_so_v1_captions_do_not_replay(self):
-        # The names digest already keys WHICH names; without this marker the ten
-        # films holding v1 (count-only) drawn captions would replay them under
-        # the v2 prompt. Bumping PROMPT_VERSION instead would void all 110
-        # caption files in the corpus, which is why the bump is tier-local.
+        # The names digest already keys WHICH names; without this marker
+        # count-only drawn captions would replay under the names-listing
+        # prompt. Bumping PROMPT_VERSION instead would void every caption file
+        # in the corpus, which is why the bump is tier-local.
         from lfvqa.baselines.captions import caption as C
         from lfvqa.baselines.captions import identity as ident
         from lfvqa.baselines.schemas import Segment

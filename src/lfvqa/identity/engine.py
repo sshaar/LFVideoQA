@@ -1,28 +1,23 @@
 """The one face detector and the one face embedder, for the whole repo.
 
 Everything that needs to know where a face is, or whether two faces are the same
-person, calls this module. Before it existed there were two answers to that
-question living in two subsystems — OpenCV's YuNet/SFace inside the captioner's
-identity tiers, and insightface's ``buffalo_l`` in a separate tree of scripts —
-each with its own thresholds, its own notion of a face, and no way to compare a
-number produced by one against a number produced by the other.
+person, calls this module, so every stage shares one set of thresholds, one
+notion of a face, and numbers that can be compared with each other.
 
 Why ``buffalo_l`` and not the cv2 pair
 --------------------------------------
 
-The cv2 models are bundled with the installed OpenCV, run on the CPU with no
-extra dependency, and were what the first identity work used. ``buffalo_l``
+The cv2 models (YuNet/SFace) are bundled with the installed OpenCV and run on
+the CPU with no extra dependency. ``buffalo_l``
 (RetinaFace ``det_10g`` for detection, ArcFace ``w600k_r50`` for the 512-d
 embedding) is a materially stronger recogniser on exactly the hard cases a film
 is made of — three-quarter profile, low light, motion blur — and the whole point
 of pooling faces across a two-hour film is that the embedding is good enough for
 the pooling to mean something.
 
-The cost of the switch is stated plainly because it is real: **every threshold in
-this package is engine-specific, and every identity table built by the cv2 path
-is unreadable in these numbers.** A cosine of 0.42 meant "same person, safely"
-under SFace and means something else here. That is why the switch was made once,
-for the whole repo, rather than per stage.
+**Every threshold in this package is engine-specific.** A cosine of 0.42 means
+"same person, safely" under SFace and something else here, which is why one
+engine is used for the whole repo rather than one per stage.
 
 Only two of ``buffalo_l``'s five models are loaded. The gender/age head and the
 two landmark heads are never asked anything by this project, and loading them
@@ -31,8 +26,8 @@ costs a third of the startup and a share of every inference.
 Thresholds
 ----------
 
-The defaults come from the tracking pipeline this package unifies with, which
-used 0.40 with a 0.06 margin over the runner-up to declare a match. They are
+The defaults are 0.40 with a 0.06 margin over the runner-up to declare a
+match. They are
 deliberately *not* a single number: the margin is what separates "this face
 matches Tashi" from "this face matches Tashi and Frida almost equally", and a
 film's cast contains people who look alike. See ``bank.Bank.best``.
@@ -81,9 +76,8 @@ MIN_DET_SCORE = 0.5
 
 #: Minimum face height as a fraction of frame height. A face smaller than this is
 #: a person in the background, and its embedding is noise that pollutes whatever
-#: cluster it joins — the cv2 path learned this the expensive way, with a junk
-#: cluster of partial detections that sat near the middle of the embedding space
-#: and was therefore similar to everybody.
+#: cluster it joins — typically a junk cluster of partial detections that sits
+#: near the middle of the embedding space and is therefore similar to everybody.
 MIN_FACE_FRACTION = 0.045
 
 #: Cosine at or above which two embeddings are the same person, absent any other
@@ -99,9 +93,9 @@ _LOCAL = threading.local()
 _PROVIDERS: Optional[List[str]] = None
 
 #: Serialises session CONSTRUCTION, not inference. Each worker thread builds its
-#: own sessions, and on CUDA sixteen of them doing so at once raced the provider's
+#: own sessions, and on CUDA sixteen of them doing so at once race the provider's
 #: stream setup: ``cudaErrorStreamCaptureUnsupported: operation not permitted when
-#: stream is capturing``, which killed a whole film's detection on the first call
+#: stream is capturing``, which kills a whole film's detection on the first call
 #: of a run. Building them one at a time costs milliseconds once per thread.
 _BUILD = threading.Lock()
 
@@ -133,10 +127,10 @@ def providers() -> List[str]:
     Deliberately does not try to prove CUDA works. onnxruntime does not raise
     when its CUDA provider fails to load — it logs and silently runs on the CPU —
     so the only honest test is to build a session and ask what it actually got,
-    which ``_engines`` does. Checking for a CUDA runtime here instead was wrong in
-    exactly the way that matters: ``libcudart.so`` loads (torch ships it), the
-    engine announced CUDA, and every frame ran on the CPU behind a wall of
-    provider-load errors.
+    which ``_engines`` does. Checking for a CUDA runtime here instead would be
+    wrong in exactly the way that matters: ``libcudart.so`` loads (torch ships
+    it), the engine would announce CUDA, and every frame would run on the CPU
+    behind a wall of provider-load errors.
     """
     import onnxruntime as ort
 

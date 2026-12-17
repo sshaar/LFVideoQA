@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Optional
 
 #: (film_id, HOLDER) -> the phrase that film's own questions/golds already use.
-#: Sourced from the shipped question text, so the label and the prose agree.
+#: Sourced from the released question text, so the label and the prose agree.
 LABELS = {
     # Racialised: the question and gold both say "the two girls"; the key does
     # not appear anywhere in the rendered example.

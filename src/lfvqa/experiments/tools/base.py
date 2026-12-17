@@ -8,17 +8,17 @@ an OpenAI function-calling schema, plus a ``run(film_id, args)`` that returns a
 
 Every tool is answered by the in-process
 :class:`~lfvqa.experiments.tools.host.ToolHost` at the granularity its map names
-(the 2026-08-31 redesign removed the HTTP serving layer: index lookups are
-cheapest in-process, and a live model is just an OpenAI-compatible endpoint the
-host's reader talks to directly).
+(there is no HTTP serving layer: index lookups are cheapest in-process, and a
+live model is just an OpenAI-compatible endpoint the host's reader talks to
+directly).
 
 Two cross-cutting policies live here so they apply to every realization
 uniformly:
 
-* **Cache keys include provenance** (CRITIQUE D7): the memoize payload carries
-  ``(granularity, source, model, version)`` so toggling a tool's granularity —
-  the whole point of the redesign — can never replay another tier's observation.
-* **Observation size caps** (CRITIQUE D2):
+* **Cache keys include provenance**: the memoize payload carries
+  ``(granularity, source, model, version)`` so toggling a tool's granularity
+  can never replay another tier's observation.
+* **Observation size caps**:
   :func:`~lfvqa.experiments.tools.caps.apply_obs_caps` trims oversized
   observations and reports ``truncated``.
 
@@ -59,17 +59,16 @@ class ToolResult(BaseModel):
     provenance: Provenance = Field(default_factory=Provenance)
     #: the arguments the tool actually ran on — after transport repair
     #: (:mod:`.coerce`) and validation. The trail records THESE, not what the
-    #: XML parser handed over: 33% of steps in the first gold sweep held
-    #: ``"t_start": "0.0"`` and ``in_range`` as a JSON string while the tool ran
-    #: on the repaired dict, so anything reading the trail (SFT, process eval)
-    #: had to re-coerce, and the coerce docstring's promise was false.
+    #: XML parser handed over (e.g. ``"t_start": "0.0"`` or ``in_range`` as a
+    #: JSON string), so anything reading the trail (process eval, analysis)
+    #: sees the arguments the tool actually ran on.
     args: Dict[str, Any] = Field(default_factory=dict)
 
 
 def build_cache_payload(tool: ToolName, film_id: str, args: BaseModel,
                         prov: Provenance) -> Dict[str, Any]:
     """The memoize payload — includes the full provenance so a granularity or
-    model swap changes the key (CRITIQUE D7). Exposed for testing that contract."""
+    model swap changes the key. Exposed for testing that contract."""
     return {
         "tool": tool.value,
         "film_id": film_id,

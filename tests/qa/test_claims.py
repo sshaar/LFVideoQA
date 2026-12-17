@@ -271,8 +271,7 @@ class TestAnswerChecks:
 
     def test_fanout_is_legal_but_a_silent_drop_still_needs_a_reason(self):
         # Splitting one compound outline claim into two atomic ones is
-        # atomization, not invention — the pilot showed S2 doing exactly this,
-        # correctly. The missing-reason check is unchanged.
+        # atomization, not invention — S2 does exactly this, correctly. The missing-reason check is unchanged.
         gold = self._gold([("A.", 0), ("A2.", 0)], dropped=[1, 2])
         got = answer_checks(self._draft(), gold)
         assert "drop_without_reason" in got
@@ -416,8 +415,8 @@ class TestSimilarityBesideTheJudge:
 
     def test_the_judge_and_the_free_half_disagree_on_an_inverted_answer(
             self, monkeypatch):
-        """The measured failure this pairing exists to make visible: the v2 agent
-        answer that named both characters, quoted the right subtitles, and
+        """The failure this pairing exists to make visible: an agent answer
+        that named both characters, quoted the right subtitles, and
         asserted the opposite belief."""
         monkeypatch.setattr(llm, "run_pass",
                             FakeJudge(grade_labels={"c1": "contradicted",

@@ -9,7 +9,6 @@
 ``submit_jobs`` wraps either for Slurm. Artifacts land in
 ``lfvqa.paths.belief_dir(film, model)``.
 
-This store is the reward oracle for everything downstream — gold answers, rubrics
-and the RL reward all read from it — so a defect here is not one bad row, it is a
-systematically wrong training signal.
+Everything downstream (gold answers and their claim sets) is read from this store,
+so a defect here is not one bad row but a systematic error in the benchmark.
 """

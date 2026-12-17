@@ -7,15 +7,14 @@ decision is then made once per person rather than once per segment, so a
 character is either found or not, instead of flickering on and off across the
 film the way per-segment recognition does.
 
-The algorithm is deliberately the same one the earlier face-clustering stage
-used — greedy assignment to the nearest centroid, then a merge pass over the
-centroids — because it was not the algorithm that was the problem. What changed
-is the input: **tracks, not loose faces**. A track's pooled embedding has already
+The algorithm is deliberately simple — greedy assignment to the nearest
+centroid, then a merge pass over the centroids. What makes it work is the input:
+**tracks, not loose faces**. A track's pooled embedding has already
 averaged away pose and lighting within a shot, so the greedy pass is working with
 inputs an order of magnitude fewer and far cleaner, and its known weakness —
 that the result depends on the order things arrive — is much reduced.
 
-Two guards, both of which caught a real failure in the version this replaces:
+Two guards, each against a real failure mode of greedy clustering:
 
 * **A cohesion floor on merge hosts.** An incoherent centroid sits near the
   middle of the embedding space and is therefore close to *everything*. Letting

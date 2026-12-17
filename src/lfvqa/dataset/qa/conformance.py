@@ -1,16 +1,16 @@
-"""Does a rubric item actually say what the record says? (S3 self-check)
+"""Legacy: earlier rubric format, kept for import compatibility; not used for the released data.
+
+Does a rubric item actually say what the record says? (S3 self-check)
 
     PYTHONPATH=src python -m lfvqa.dataset.qa.conformance          # audit rubrics.jsonl
     PYTHONPATH=src python -m lfvqa.dataset.qa.conformance --film X
 
-Why this exists (Q7 audit, 2026-07-29): ``skeleton_for``'s Q7 branch emitted
-"{holder} does not accept that claim." for every told entry while never reading
-``believed_by_c`` — which is ``true`` on 88% of them. 107 items across every
-film asserted the exact opposite of the record they name as provenance. Nothing
-caught it, because every check in the pipeline was either an LLM judging prose
-or a structural count; none compared a claim to the field it cites.
+Why this exists: a skeleton branch that writes claim text without reading the
+field it cites (e.g. "{holder} does not accept that claim." for a told entry whose
+``believed_by_c`` is ``true``) asserts the opposite of its own provenance, and
+neither an LLM judging prose nor a structural count catches it.
 
-The fix is to make the semantics checkable rather than implied. A skeleton item
+So the semantics are made checkable rather than implied. A skeleton item
 built from a typed field carries an ``asserts`` block::
 
     {"basis_index": 3, "field": "believed_by_c", "value": true}
@@ -76,7 +76,7 @@ def is_negated(claim: str) -> bool:
     """Does the claim's main predicate read as negated?
 
     Heuristic by necessity — it reads P5's free prose. Tuned against every
-    ``knows`` item on disk (2026-07-29): 291/291.
+    ``knows`` item in the rubric corpus (291/291).
     """
     text = _FRAME.sub("", claim or "")
     m = _MARKER.search(text)

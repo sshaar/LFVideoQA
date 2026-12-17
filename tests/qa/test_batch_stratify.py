@@ -1,4 +1,4 @@
-"""Stratified subset selection for pilot batches. Pure."""
+"""Stratified subset selection for small batches. Pure."""
 from __future__ import annotations
 
 import collections

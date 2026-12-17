@@ -1,16 +1,12 @@
 """The records the spine writes, and the one every consumer already reads.
 
-``Identified`` is unchanged from the retired ``captions.identify`` stage, field
-for field, and that is deliberate: the captioner and the agent's film index both
-read it, and a refactor that also changed the artifact would have made every
-difference in a downstream number ambiguous between "the new recogniser is
-better" and "the file means something else now". The new information the spine
-has — how sure it was, how big the face was, which cluster the name came from —
-is in *added* optional fields, so an old reader keeps working and a new one can
-ask.
+``Identified`` is the per-segment name list that the captioner and the agent's
+film index both read. The extra information the spine has — how sure it was, how
+big the face was, which cluster the name came from — is in optional fields, so a
+reader that only wants the names can ignore them.
 
-``Appearance`` is the genuinely new artifact: one row per person per segment,
-carrying the geometry that per-segment name lists threw away. It is what lets
+``Appearance`` is one row per person per segment, carrying the geometry that a
+per-segment name list does not have. It is what lets
 ``identify_speaker`` rank the faces in a crowded window by how much of the frame
 they occupy instead of refusing to answer, and what a query-time face match at a
 timestamp reads.
@@ -38,7 +34,7 @@ class Identified(BaseModel):
     mode: str
     smoothed: bool = False
 
-    # -- added by the face spine; absent in the retired VLM tiers' files -------
+    # -- optional fields written by the face spine ------------------------------
     anon: List[str] = Field(
         default_factory=list,
         description="Recurring faces in this segment that the cast bank could "

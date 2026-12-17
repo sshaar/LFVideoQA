@@ -1,7 +1,7 @@
 """Tests for S0 — the context pack.
 
-Synthetic film + timeline: the belief store and the Tier-0 index are both gitignored
-and cluster-local, so CI must not need them.
+Synthetic film + timeline: the belief store and the alignment index are not
+shipped, so CI must not need them.
 """
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ class TestNameBudget:
         assert not pack.named_later and "SMOKE" not in pack.forbidden_names
 
     def test_name_matching_is_case_insensitive_across_the_two_name_spaces(self):
-        # The Tier-0 index keys named_at by script-parsing's canonical names (mixed
+        # The alignment index keys named_at by script-parsing's canonical names (mixed
         # case) while the belief roster is uppercase. On anora only 23/36 matched
         # exactly but 36/36 match case-folded — a case-sensitive test marked a third
         # of the cast "not yet named" long after the film had said their names.

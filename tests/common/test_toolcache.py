@@ -1,4 +1,4 @@
-"""The tool cache: atomic writes, tolerant reads (2026-09-10)."""
+"""The tool cache: atomic writes, tolerant reads."""
 
 import json
 import threading

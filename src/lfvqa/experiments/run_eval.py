@@ -4,7 +4,7 @@
     python -m lfvqa.experiments.run_eval --config configs/eval.yaml --limit 5
 
 Writes outputs/eval/{rows.jsonl,summary.json,provenance.json,rollouts.json}.
-Prereqs (vllm017): the Qwen policy server up (LFVQA_MAIN_BASE_URL); regular-tier
+Prereqs: the Qwen agent-model server up (LFVQA_MAIN_BASE_URL); regular-tier
 tools also need the tool VLM (LFVQA_TOOL_BASE_URL). Tools run in-process.
 """
 from __future__ import annotations

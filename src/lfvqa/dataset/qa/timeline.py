@@ -1,9 +1,8 @@
-"""Read the dvu Tier-0 index: scene->time spans and the as-of-t name budget.
+"""Read the alignment index: scene->time spans and the as-of-t name budget.
 
-Produced by ``lfvqa.dataset.align.build_index`` (REFACTOR_PLAN Phase 2), consumed here. The
-artifacts are plain JSON with a stable layout, so this reads them directly rather
-than importing the ``dvu`` package — the two subsystems ship separately and the file
-format is the contract.
+Produced by ``lfvqa.dataset.align.build_index``, consumed here. The artifacts are
+plain JSON with a stable layout, so this reads them directly rather than importing
+the builder — the file format is the contract.
 
     $LFVQA_INDEX_DIR/<film_id>/scenes.json    [{scene_id, t_start, t_end, anchored, ...}]
     $LFVQA_INDEX_DIR/<film_id>/speakers.json  {speaker_idx: {...}, named_at: {name: t|null}}
@@ -15,7 +14,7 @@ Two things here are load-bearing for QA generation:
   than in annotation vocabulary. Spans with ``anchored=false`` were interpolated
   between anchored neighbours and localize a scene to a neighbourhood, not a moment
   — questions built on them cannot claim a precise timestamp.
-* **named_at** is the as-of-t name binding (Decision 3): a character's name is only
+* **named_at** is the as-of-t name binding: a character's name is only
   usable in a question once the film has spoken it. This is the ``name_budget`` the
   S1 drafting prompt requires; without it a question can leak a name the viewer does
   not yet have and become unanswerable-by-watching.
@@ -34,7 +33,7 @@ INDEX_DIR = paths.INDEX_DIR
 
 
 class IndexMissing(FileNotFoundError):
-    """No Tier-0 index for this film — run lfvqa.dataset.align.build_index --film <id>."""
+    """No alignment index for this film — run lfvqa.dataset.align.build_index --film <id>."""
 
 
 @dataclass

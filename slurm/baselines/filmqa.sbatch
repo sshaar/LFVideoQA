@@ -12,7 +12,7 @@
 # it is produced, keyed by arm and question TEXT. A requeued run rebuilds no
 # reels (cached on scratch), reloads the weights, and replays every question it
 # already answered for free — it reports "N of M already cached" per film. The
-# only cost of being preempted is the ~18 min of vLLM startup.
+# only cost of being preempted is the vLLM startup time.
 #
 # Baseline 2b: put the WHOLE film in the context, then answer its questions.
 #
@@ -64,8 +64,8 @@ SCRATCH="${LFVQA_SCRATCH:-/scratch/$USER}"
 # Not for speed — for correctness. The serve plan measures the built reels to
 # size the pixel ceiling, and vLLM turns that ceiling into its vision-tower
 # profile (budget = longest_edge / 1024). With no reels to measure the arm falls
-# back to its theoretical worst case, which asked for a 596,160-token profile and
-# died with a 10.23 GiB CUDA OOM before the server finished starting.
+# back to its theoretical worst case, which can ask for a far larger profile and
+# fail with a CUDA OOM before the server finishes starting.
 # Reels are cached on scratch, so this is instant on every run after the first.
 echo "Building reels ..."
 python -m lfvqa.baselines.filmqa.run --prebuild-reels "$@"
@@ -94,11 +94,10 @@ export VLLM_PORT="${VLLM_PORT:-$(bash "$REPO/slurm/serve/pick_free_port.sh" $(( 
 export VLLM_BASE_URL="http://localhost:$VLLM_PORT/v1"
 export VLLM_API_KEY="${VLLM_API_KEY:-EMPTY}"
 
-# 0.93, not vLLM's 0.85 default: at 262144 positions the KV cache comes out
-# NEGATIVE after the weights and the video-tower profile (-0.69 GiB in job
-# 119414, -2.49 GiB in 633280) and the server dies at startup, after the reels
-# and the queue wait. 0.93 left 5.65 GiB (147,840 tokens) in job 196460, which
-# answered 2,406 questions without an OOM. Override with GPU_MEM_UTIL=... .
+# 0.93, not vLLM's 0.85 default: at 262144 positions the KV cache can come out
+# NEGATIVE after the weights and the video-tower profile, and the server dies at
+# startup, after the reels and the queue wait. 0.93 leaves a few GiB of KV on
+# 2 x A100-80GB, enough to answer without an OOM. Override with GPU_MEM_UTIL=... .
 GPUS="$LFVQA_FILMQA_GPUS" \
 PORT="$VLLM_PORT" \
 API_KEY="$VLLM_API_KEY" \

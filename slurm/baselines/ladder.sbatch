@@ -5,13 +5,13 @@
 #SBATCH --time=24:00:00
 #SBATCH --output=logs/ladder.%j.out
 #
-# Everything one served VLM can do, in one allocation: recognise, harvest, caption
-# every requested identity tier, build every transcript, and answer with itself.
+# Everything one served VLM can do, in one allocation: caption every requested
+# identity tier, build every transcript, and answer with itself.
 #
 # Submit through `lfvqa baselines submit`, which reads --gres from the registry.
 # Directly:
 #   sbatch --gres=gpu:1 slurm/baselines/ladder.sbatch qwen3.6-27b \
-#          --tiers none roster identify identify2 dialogue speakers --rounds 2 \
+#          --tiers none roster faces dialogue speakers \
 #          --films blink-twice-2024 challengers-2024
 #
 # The header carries NO --gres on purpose: the right number is a property of the
@@ -55,7 +55,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-[ "${#TIERS[@]}" -gt 0 ] || TIERS=(none identify)
+[ "${#TIERS[@]}" -gt 0 ] || TIERS=(none)
 [ "${#FILMS[@]}" -gt 0 ] || { echo "FATAL: --films is required" >&2; exit 2; }
 
 # --limit caps segments per film. For smoke tests only: it produces a TRUNCATED
@@ -101,11 +101,9 @@ PORT="${LFVQA_PORT:-$(( 8600 + SLURM_JOB_ID % 300 ))}"
 BASE="http://127.0.0.1:$PORT/v1"
 GPU_UTIL="${LFVQA_GPU_UTIL:-0.90}"
 
-# --limit-mm-per-prompt: the round-2 identifier sends one reference still per
-# character (3 x 6 = 18) plus the clip in the same request. vLLM's default is 1
-# image per prompt and it DROPS the excess silently, so the model would be shown
-# one reference, decline to recognise anyone, and the whole coreference ablation
-# would read as "the in-film stills did not help".
+# --limit-mm-per-prompt: a request may carry many reference images plus the
+# clip. vLLM's default is 1 image per prompt and it DROPS the excess silently,
+# so raise the limit rather than lose images without an error.
 # --enable-prefix-caching is load-bearing here, not a tuning knob. The answering
 # prompt is "FILM DESCRIPTION:\n<~60k-token transcript>\n\nQUESTION:\n<question>",
 # so the ~100 questions of one film share an identical 60k prefix. Without caching
@@ -135,40 +133,7 @@ CCS="python -m lfvqa.cli"
 quiet() { grep --line-buffered -aviE "CACHE (HIT|MISS)"; }
 step()  { echo; echo "=== $* ==="; }
 
-needs_identify=0
-for t in "${TIERS[@]}"; do
-  case "$t" in identify|identify2) needs_identify=1 ;; esac
-done
-
-if [ "$needs_identify" = 1 ]; then
-  step "identify round 1 (TMDB headshots)"
-  $CCS identify --film "${FILMS[@]}" --strategy uniform --mode "$MODE" \
-      --model "$MODEL_KEY" --base-url "$BASE" --concurrency 8 $LIMIT_ARG 2>&1 | quiet | tail -20
-
-  # The no-faces control: how much of any gain came from the reference
-  # photographs rather than from the model already knowing the film. Cheap, and
-  # the identify numbers are uninterpretable without it.
-  step "identify round 1 control (no reference photographs)"
-  $CCS identify --film "${FILMS[@]}" --strategy uniform --mode "$MODE" \
-      --model "$MODEL_KEY" --base-url "$BASE" --concurrency 8 --no-faces $LIMIT_ARG 2>&1 \
-      | quiet | tail -12
-
-  if [ "$ROUNDS" -ge 2 ]; then
-    step "harvest in-film exemplar stills"
-    $CCS exemplars --film "${FILMS[@]}" --strategy uniform --mode "$MODE" \
-        --model "$MODEL_KEY" 2>&1 | tail -30
-
-    step "identify round 2 (in-film stills)"
-    $CCS identify --film "${FILMS[@]}" --strategy uniform --mode "$MODE" \
-        --model "$MODEL_KEY" --base-url "$BASE" --concurrency 6 --round 2 $LIMIT_ARG 2>&1 \
-        | quiet | tail -25
-  fi
-fi
-
 for tier in "${TIERS[@]}"; do
-  case "$tier" in
-    identify2) [ "$ROUNDS" -ge 2 ] || { echo "skipping identify2 (--rounds 1)"; continue; } ;;
-  esac
   step "caption --identity $tier"
   $CCS caption --film "${FILMS[@]}" --strategy uniform --mode "$MODE" \
       --model "$MODEL_KEY" --identity "$tier" --base-url "$BASE" --concurrency 12 $LIMIT_ARG 2>&1 \
@@ -180,9 +145,6 @@ done
 # captioning run whose answers were never produced is indistinguishable on disk
 # from one that was never captioned.
 for tier in "${TIERS[@]}"; do
-  case "$tier" in
-    identify2) [ "$ROUNDS" -ge 2 ] || continue ;;
-  esac
   for source in vlm vlm+srt vlm+srt-speaker; do
     step "answer  $source / $tier  (self)"
     $CCS textqa.run --film "${FILMS[@]}" --source "$source" --identity "$tier" \

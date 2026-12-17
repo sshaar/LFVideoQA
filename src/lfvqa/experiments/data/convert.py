@@ -1,16 +1,16 @@
-"""Convert gold trails into SFT chat records (think + tool-use).
+"""Convert gold trails into chat records (think + tool-use).
 
 A trail becomes a multi-turn conversation built by the **same** code the agent
-uses at inference (:func:`lfvqa.experiments.agent.messages.trail_to_messages`), so the model is
-fine-tuned on exactly the prompt shape it will see at rollout time:
+uses at inference (:func:`lfvqa.experiments.agent.messages.trail_to_messages`), so
+a record has exactly the prompt shape the agent sees when it runs:
 
     system     -> agent system prompt (prompts/system.txt + the live tool list)
     user       -> FILM + QUESTION
     (assistant {thought, tool_call}  ->  tool {observation})*   # one pair per step
     assistant  -> final gold answer
 
-The assistant tool-call turns carry the step's ``thought`` as content (the think
-tokens) so the model learns to reason before acting. ``tool_calls[*].arguments``
+The assistant tool-call turns carry the step's ``thought`` as content (the
+reasoning before each action). ``tool_calls[*].arguments``
 is a **dict** (the Qwen chat template needs a mapping, not a JSON string).
 
 Each record carries the OpenAI ``tools`` schema list so the tokenizer chat
@@ -40,7 +40,7 @@ def _system_and_tools() -> Tuple[str, Tuple[dict, ...]]:
 def example_to_messages(ex: QAExample) -> List[Dict[str, Any]]:
     system, _ = _system_and_tools()
     # Same budget line + observation compaction the loop renders at inference, so
-    # the training prompt is byte-identical to the rollout prompt (Invariant 2).
+    # the record is byte-identical to the prompt the agent sees.
     return trail_to_messages(
         system, ex.film_id, ex.question, ex.trail,
         final_answer=ex.final_answer, args_as_dict=True,
@@ -49,7 +49,7 @@ def example_to_messages(ex: QAExample) -> List[Dict[str, Any]]:
 
 
 def build_sft_records(examples: List[QAExample]) -> List[Dict[str, Any]]:
-    """One ``{messages, tools, id}`` record per QA example (ready for SFTTrainer)."""
+    """One ``{messages, tools, id}`` record per QA example."""
     _, tools = _system_and_tools()
     tools_list = list(tools)
     return [{"messages": example_to_messages(ex), "tools": tools_list, "id": ex.id}

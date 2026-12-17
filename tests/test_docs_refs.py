@@ -11,9 +11,8 @@ types one. This test types all of them.
 Scope — deliberate. Only the docs that purport to describe what exists are
 checked strictly: the root README and MANUAL, and the per-part guides.
 
-The **design/plan** docs (REFACTOR_PLAN, CRITIQUE, QA_DATAGEN_DESIGN, the QA_*
-assets) are forward-looking specs: naming not-yet-built files is their whole job,
-so an existence check on them would be noise. The defect being guarded against is
+Any design/plan docs are forward-looking specs: naming not-yet-built files is
+their whole job, so an existence check on them would be noise. The defect being guarded against is
 docs that *claim* phantom subsystems are built — that lives in the descriptive set.
 
 What counts as a checkable reference (everything else is skipped, so partial
@@ -21,7 +20,7 @@ paths like ``prompts/system.txt`` never false-positive):
 
   * a dotted ``lfvqa`` module path  (``lfvqa.experiments.tools.router``)
   * a path under a source root     (``src/`` ``configs/`` ``scripts/`` ``tests/`` ``docs/``)
-  * a sibling doc filename         (``REFACTOR_PLAN.md`` — resolved next to the doc)
+  * a sibling doc filename         (``OTHER_DOC.md`` — resolved next to the doc)
   * a top-level project file        (``README.md`` ``pyproject.toml`` ``.gitignore``)
 """
 from __future__ import annotations
@@ -64,7 +63,7 @@ _FENCE = re.compile(r"^```", re.M)
 _DOTTED_CCS = re.compile(r"^lfvqa(\.[A-Za-z_][A-Za-z0-9_]*)+$")
 # A reference is exempt from the existence check if its line either tags it
 # planned (`planned` / `Phase N`) or explicitly disavows it (naming a dead
-# subsystem to say it is gone is honest — F5 is exactly about the opposite).
+# subsystem to say it is gone is honest; claiming it exists is the defect).
 _EXEMPT_LINE = re.compile(
     r"planned|phase\s*\d|never (?:built|written)|was never|does not exist|"
     r"no such|phantom|\bF5\b",

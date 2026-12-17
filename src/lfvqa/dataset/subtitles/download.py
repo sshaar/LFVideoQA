@@ -8,12 +8,10 @@ Needs ``OPENSUBTITLES_API_KEY`` / ``_USERNAME`` / ``_PASSWORD`` in the environme
 or a local ``.env``.
 
 **Every result is verified against the requested title before it is saved**
-(``match.verify_result``). The earlier version searched, took the first
-non-hearing-impaired hit and wrote it to disk unchecked; combined with a catalog
-that welds subtitles into ``clean_title`` (see ``movies.py``) that silently saved a
-Tom & Jerry cartoon as ``baby-reindeer-104`` and a Pearl Harbor documentary as
-``severance-210``. 172 of 550 downloads took that unverified path and ~79% of the
-checkable ones are wrong. A refusal is recoverable; a wrong file is not, because
+(``match.verify_result``). Taking the first non-hearing-impaired hit unchecked,
+combined with a catalog that welds subtitles into ``clean_title`` (see
+``movies.py``), silently saves a Tom & Jerry cartoon as ``baby-reindeer-104`` and a
+Pearl Harbor documentary as ``severance-210``. A refusal is recoverable; a wrong file is not, because
 nothing downstream can tell it apart from a real one.
 """
 
@@ -38,7 +36,7 @@ OUTPUT_DIR = paths.SUBTITLES_DIR
 USER_AGENT = "character-centric-summarization/1.0"
 
 #: manifest schema version — bumped when the fields below change so verify.py can
-#: tell a verified download from a legacy unverified one.
+#: tell a verified download from an unverified ("legacy") one.
 MANIFEST_VERSION = 2
 
 

@@ -4,7 +4,7 @@
     lfvqa textqa.run --source srt --answerer local --answer-model qwen3.6-27b
 
     # captions, with the identity ladder:
-    lfvqa textqa.run --source vlm --identity identify --answerer local
+    lfvqa textqa.run --source vlm --identity faces --answerer local
 
     # hosted answerer, via the Batch API (half price) — see textqa.batch:
     lfvqa textqa.batch create && lfvqa textqa.batch check --wait
@@ -15,8 +15,8 @@ Writes ``data/runs/baseline-textqa/<arm>/answers.jsonl``. ``<arm>`` names every
 axis — see ``lfvqa.baselines.arms``, which is where an arm is defined and the only
 place that knows how one is spelled.
 
-Grade the result with ``lfvqa textqa.score``, which uses the dataset's own rubrics
-so the number is comparable to the agent's.
+Grade the result with ``lfvqa qa.claims --grade``, the same metric the agent is
+scored by, so the numbers are comparable.
 """
 
 from __future__ import annotations
@@ -280,10 +280,9 @@ def run_arm(films: List[str], questions: Dict[str, List[dict]], arm: Arm, *,
 def add_arm_args(p: argparse.ArgumentParser) -> None:
     """The arm axes, shared by `run`, `batch` and `score` so they agree.
 
-    One function rather than three copies because they had already drifted: the
-    batch path took no ``--identity``, so it built a different cache key from the
-    sync path for every tier above ``none`` and a hosted answerer could only ever
-    answer the ``none`` arm.
+    One function rather than three copies so they cannot drift: a path missing
+    ``--identity``, for example, would build a different cache key from the sync
+    path for every tier above ``none``.
     """
     p.add_argument("--film", nargs="+",
                    help="Film slug(s). Default: every film with questions and a transcript.")
@@ -345,8 +344,8 @@ def candidate_films(args) -> List[str]:
     """Films to answer for.
 
     Defaults to films with *questions*, not films with captions: the subtitle
-    sources need no captions at all, and defaulting to the captions tree made
-    ``--source srt`` silently skip every film that had not been captioned yet.
+    sources need no captions at all, and defaulting to the captions tree would
+    make ``--source srt`` silently skip every film that had not been captioned.
     """
     if args.film:
         return list(args.film)

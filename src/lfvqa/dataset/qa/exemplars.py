@@ -2,7 +2,7 @@
 
 Source: ``prompts/exemplars-bugonia.md`` (beside this module) — 48 hand-written
 examples, ~3 per q_type, each a question + gold answer with provenance + rubric
-seeds. The design's P1 prompt injects ``{q_type spec + 2 exemplars}``.
+seeds. The P1 drafting prompt injects ``{q_type spec + 2 exemplars}``.
 
 Every exemplar is from **bugonia-2025**, which is why S1 must never be asked to draft
 for bugonia off these: it would be shown the answers to its own film. The drafter

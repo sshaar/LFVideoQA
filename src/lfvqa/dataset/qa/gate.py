@@ -4,15 +4,16 @@
     python -m lfvqa.dataset.qa.gate --film sinners-2025 --verbose
     python -m lfvqa.dataset.qa.gate --eligible-only     # just the pass list
 
-Eligibility (QA_DATAGEN_DESIGN §6, Decision 11):
+Eligibility:
 
-  * **integrity violations per claim below --max-violations** — §6-A. The
-    threshold is deliberately a flag, not a law: the design says to set it "after
-    seeing the distribution over the 88", which is what this tool prints.
+  * **integrity violations per claim below --max-violations** (the deterministic
+    checks in :mod:`lfvqa.dataset.qa.integrity`). The threshold is deliberately a
+    flag, not a law: set it after looking at the distribution, which is what this
+    tool prints.
 
 This gate is deterministic. It cannot see hallucinated-but-well-formed records —
-that is §6-B's job (a frozen judge) and §6-C's (human calibration). Passing here
-means "structurally sound", never "true".
+that needs a judge or human calibration. Passing here means "structurally sound",
+never "true".
 """
 
 from __future__ import annotations
@@ -27,8 +28,8 @@ from lfvqa import paths
 from lfvqa.dataset.qa.integrity import audit
 from lfvqa.dataset.qa.records import candidate_films, load_film
 
-#: Violations per *claim* (not per empty slot). Provisional: the design says to set
-#: the threshold "after seeing the distribution over the 88", which this tool prints.
+#: Violations per *claim* (not per empty slot). Provisional: set the threshold after
+#: seeing the distribution over the candidate films, which this tool prints.
 DEFAULT_MAX_VIOLATIONS = 0.15
 REPORT = paths.GATE_REPORT
 

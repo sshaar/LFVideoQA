@@ -79,9 +79,9 @@ def question_id(rec: dict) -> str:
     """A stable id for one question.
 
     Hashed from the question TEXT, not from ``(film, q_type, draft_index)``. That
-    triple is a bucket, not an id — the text baseline discovered it was collapsing
-    699 questions into 211 cache entries, so 70% of every arm's answers were the
-    cached answer to a different question. The text cannot collide that way.
+    triple is a bucket, not an id — it collapses 699 questions into 211 cache
+    entries, so 70% of every arm's answers would be the cached answer to a
+    different question. The text cannot collide that way.
     """
     digest = hashlib.sha1(rec["question"].strip().encode("utf-8")).hexdigest()[:12]
     return f"{rec.get('film_id')}|{rec.get('q_type')}|{rec.get('draft_index')}|{digest}"

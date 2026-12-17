@@ -5,7 +5,7 @@ photograph of Tashi Donaldson that someone has already labelled, and the only
 such source that exists before anything has been recognised is TMDB: the cast
 list, the actor, and the actor's publicity headshot.
 
-Three things this bank does that the single-headshot version it replaces did not.
+Three things this bank does beyond matching a single headshot.
 
 **Several templates per character, scored by max.** A publicity still is one
 lighting, one age, one expression, and the film is two hours of none of those.
@@ -22,10 +22,9 @@ templates come from up to three places, in increasing order of usefulness:
 ``in-film``
     Faces of this character taken **from this film**, added by ``name`` once
     clustering has found them. A frame of the character in costume, in this
-    film's grade, is a far better template than any press photograph — that was
-    the measured finding of the earlier round-2 exemplar work, and folding it in
-    here is what makes it a property of the bank rather than a separate pipeline
-    stage with its own file format.
+    film's grade, is a far better template than any press photograph, and
+    folding it in here makes it a property of the bank rather than a separate
+    pipeline stage with its own file format.
 
 **A margin, not just a threshold.** ``best`` refuses to name a face whose top two
 matches are within ``MATCH_MARGIN`` of each other. A cast contains people who
@@ -59,21 +58,21 @@ log = get_logger(__name__)
 
 #: Cast members kept, in TMDB billing order.
 #:
-#: Was 20, on the reasoning that the questions are about the leads and past that
-#: the list is walk-ons whose headshots mostly add chances to be wrong. The first
-#: half of that is false and the second half did not happen.
+#: A small cap (say 20) looks reasonable on the argument that the questions are
+#: about the leads and past that the list is walk-ons whose headshots mostly add
+#: chances to be wrong. Neither half holds.
 #:
 #: Measured against the corpus's own question holders: 30 of 34 films bill more
-#: than 20, and **269 live questions — 9.4% — ask about a character billed below
+#: than 20, and **269 questions — 9.4% — ask about a character billed below
 #: it**, who therefore has no reference photograph and can never be named by any
 #: tier. american-fiction's Carl is billed 28th and carries five questions;
 #: Ailene Hoover is 33rd with three; saturday-night's Billy Crystal is 23rd with
 #: six. Coverage of question holders by cap: 20 -> 90.3%, 40 -> 97.0%,
 #: 60 -> 99.2%, 80 -> 99.9%.
 #:
-#: The confusion this cap was defending against did not materialise. Rebuilding
-#: american-fiction at 60 took the bank from 16 characters / 44 templates to 35 /
-#: 85, and produced **zero** new-versus-existing template pairs within 0.08 of
+#: The confusion a small cap would defend against does not materialise. Building
+#: american-fiction at 60 takes the bank from 16 characters / 44 templates to 35 /
+#: 85, and produces **zero** new-versus-existing template pairs within 0.08 of
 #: the naming threshold. The mechanism also cuts the safe way: ``best`` demands a
 #: MATCH_MARGIN over the runner-up, so extra candidates make it refuse more
 #: often, not guess more often.
@@ -85,9 +84,9 @@ log = get_logger(__name__)
 #: chosen by beating everyone else.
 MAX_CAST = 60
 
-#: Gallery photographs fetched per actor, on top of the billed headshot. The
-#: tracking pipeline this unifies with used five and that is a reasonable ceiling:
-#: TMDB's gallery is ordered by vote, and the tail is red-carpet crowd shots.
+#: Gallery photographs fetched per actor, on top of the billed headshot. Five is
+#: a reasonable ceiling: TMDB's gallery is ordered by vote, and the tail is
+#: red-carpet crowd shots.
 GALLERY_IMAGES = 5
 
 #: In-film templates kept per character. Enough to cover a costume change, few
@@ -96,8 +95,7 @@ GALLERY_IMAGES = 5
 MAX_IN_FILM = 5
 
 #: Bank format version. Bumped when the meaning of a stored embedding changes, so
-#: a stale cache is rebuilt instead of silently mixing engines. v1 was cv2/SFace
-#: and is not readable here at all.
+#: a stale cache is rebuilt instead of silently mixing engines or formats.
 #: The cap is IN the version, because it changes which characters the bank can
 #: name and the file is cached per film. Without it, raising MAX_CAST would leave
 #: every already-built bank at the old cap, and a corpus would be half one
@@ -217,7 +215,7 @@ def bank_file(film: str) -> Path:
 
 
 def load(film: str) -> Optional[Bank]:
-    """The cached bank, or None when it was never built or was built by v1."""
+    """The cached bank, or None when it was never built or has another format version."""
     path = bank_file(film)
     if not path.exists():
         return None

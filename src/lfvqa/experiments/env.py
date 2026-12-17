@@ -8,32 +8,28 @@
     res = env.step(Finish("Art knows, because ..."))
     rollout = env.rollout_record()
 
-**Why this exists when `agent/loop.py` already runs the agent.** The loop *owns*
-the policy: it asks the client for a turn, executes it, and returns when the model
-stops. That is the right shape for evaluating a chat model over HTTP, and the wrong
-shape for training, where the rollout worker owns generation — verl batches
-sequences across G rollouts and calls out for an observation between turns. An
+**Why this exists alongside `agent/loop.py`.** The loop *owns* the model: it
+asks the client for a turn, executes it, and returns when the model stops. An
 environment inverts the control: it holds the film, the budget and the trail, and
-answers `step(action)`. Whoever holds the policy drives it.
+answers `step(action)`, so any external driver that owns generation can run it.
 
-So this module is the piece the trainer will plug into, and `agent/loop.py` is now
-one of its drivers rather than a parallel implementation — which matters because
-the two would otherwise drift on exactly the details that decide a number: whether
-a failed call costs budget, whether a `browse_timeline` refusal ends the episode,
-what `stop_reason` a truncated rollout reports.
+`agent/loop.py` is one of its drivers rather than a parallel implementation —
+which matters because the two would otherwise drift on exactly the details that
+decide a number: whether a failed call costs budget, whether a `browse_timeline`
+refusal ends the episode, what `stop_reason` a truncated episode reports.
 
 **Granularity.** Which realization answers each tool — ``gold`` (the
 time-stamped screenplay), ``regular`` (a live VLM over a cut clip) or ``fast``
 (precomputed per-film artifacts) — is the router's
 :class:`~lfvqa.experiments.tools.host.ToolHost` map, set **per tool** at
-construction so ablations can move one tool at a time. The S4 teacher runs the
-same environment on an all-gold map; a training sweep typically runs fast with
-the tool cache on, so a rollout at step 1 and one at step 5,000 see the same
-film.
+construction so ablations can move one tool at a time. The oracle tier runs the
+same environment on an all-gold map; with the tool cache on, repeated episodes
+over the same film see identical tool outputs.
 
-The environment computes **no reward by default**. A zero-shot sweep grades 519
+The environment computes **no score by default**. A zero-shot sweep grades its
 answers in one parallel pass afterwards, which is both faster and cheaper than a
-judge call blocking each episode; RL passes ``reward_fn`` and gets it terminally.
+judge call blocking each episode; a caller that wants a per-episode score passes
+``reward_fn`` and gets it on the terminal step.
 """
 
 from __future__ import annotations
@@ -111,7 +107,7 @@ Action = Union[ToolCall, Finish]
 
 @dataclass(frozen=True)
 class Reset:
-    """What a policy needs to start: the prompt, the inventory, the budget."""
+    """What the agent needs to start: the prompt, the inventory, the budget."""
     system: str
     film_id: str
     question: str
@@ -183,20 +179,20 @@ class VideoQAEnv:
         """The system prompt, built from the *live* tool inventory.
 
         Built from the inventory rather than written out, so an environment serving
-        six tools never advertises seven — a policy that calls a tool the env does
-        not serve burns budget on error steps and the run reads as a weak policy.
+        six tools never advertises seven — a model that calls a tool the env does
+        not serve burns budget on error steps and the run reads as a weak model.
         """
         system = render_system_prompt(self.router.tools)
         return f"{system}\n\n{appendix}" if appendix else system
 
     def reset(self, task: EnvTask, system_appendix: str = "") -> Reset:
-        """Start an episode. Returns everything a policy needs for its first turn.
+        """Start an episode. Returns everything a model needs for its first turn.
 
-        ``system_appendix`` is how the privileged S4 teacher is told where the
-        evidence lives (QA_DATAGEN_DESIGN §4, prompt P3). It is a reset argument
-        rather than construction state so that a student episode can reach this
-        environment with no way to receive one, while everything else — prompt,
-        inventory, budget, policy — stays identical between the two.
+        ``system_appendix`` appends extra text to the system prompt (e.g. telling
+        a privileged run where the evidence lives). It is a reset argument rather
+        than construction state so that a standard episode has no way to receive
+        one, while everything else — prompt, inventory, budget — stays identical
+        between the two.
         """
         self.task = task
         self.session = RolloutSession(film_id=task.film_id,
@@ -214,13 +210,10 @@ class VideoQAEnv:
     def must_answer(self) -> bool:
         """The budget is spent; the only legal action left is :class:`Finish`.
 
-        A spent budget does **not** end the episode. It used to, and the first real
-        sweep showed why that is wrong: a 4B policy hunting with find_clips + vqa
-        spends all 16 calls and the episode ended with no answer at all — every one
-        of them scoring zero regardless of the evidence it had actually assembled.
-        That measures the harness, not the policy. Worse for RL: a rollout that
-        never answers carries no signal about answering, so the gradient never sees
-        the behaviour the reward is defined on.
+        A spent budget does **not** end the episode: a small model hunting with
+        find_clips + vqa can spend all 16 calls, and ending there would score zero
+        regardless of the evidence it had actually assembled. That would measure
+        the harness, not the model.
 
         So the environment asks for the answer instead of walking away, and the
         driver owes it one final turn (see :meth:`step`).
@@ -230,7 +223,7 @@ class VideoQAEnv:
     def step(self, action: Action) -> StepResult:
         """Execute one action. A tool call costs budget, success or not.
 
-        Charging failures is what stops a policy from looping on an error for free;
+        Charging failures is what stops a model from looping on an error for free;
         the error text goes back as the observation so the next turn can correct it
         rather than repeat it.
         """
@@ -304,7 +297,7 @@ class VideoQAEnv:
 
         ``note`` is what the model's last turn actually returned — finish
         reason, token count, raw content — so an empty turn leaves a record on
-        the rollout (``stats.empty_turn``) instead of a bare ``no_answer``."""
+        the episode record (``stats.empty_turn``) instead of a bare ``no_answer``."""
         if self.done:
             return StepResult({}, 0.0, True, {"stop_reason": self.stop_reason})
         self.empty_turn = note
@@ -319,9 +312,9 @@ class VideoQAEnv:
         self.done = True
         reward = 0.0
         if self.reward_fn is not None and self.answer.strip():
-            # A judge failure must not silently pay: let it raise here rather than
-            # default to a middling score, which would reward every rollout equally
-            # while looking like a plateau.
+            # A judge failure must not silently score: let it raise here rather
+            # than default to a middling score, which would rate every episode
+            # equally.
             reward = float(self.reward_fn(self, self.answer))
         return StepResult({}, reward, True,
                           {"stop_reason": self.stop_reason,
@@ -338,8 +331,8 @@ class VideoQAEnv:
     def rollout_record(self, extra_stats: Optional[Dict[str, Any]] = None) -> Rollout:
         """The episode as a :class:`~lfvqa.experiments.schemas.Rollout`.
 
-        Same shape as a gold trail, which is the interoperability invariant that
-        lets SFT, process metrics and RL read one object.
+        Same shape as a gold trail, so process metrics and the evaluation read
+        one object.
         """
         if self.task is None or self.session is None:
             raise EnvClosed("no episode has been run")
@@ -369,7 +362,7 @@ def _error_step(idx: int, thought: str, tool_name: str, args: dict, err: str,
 
     The *attempted* tool name is preserved: a known tool keeps its name, an unknown
     one becomes ``ToolName.invalid`` with the attempted name folded into the error
-    (CRITIQUE D5). Mislabeling it would corrupt the tool-call metrics, which are
+    Mislabeling it would corrupt the tool-call metrics, which are
     computed by name.
     """
     known = tool_name in ToolName._value2member_map_
@@ -398,7 +391,7 @@ def make_router(
     ``gran`` names the default granularity; ``gran_overrides`` moves individual
     tools off it (``["find_clips=fast"]``) — the ablation idiom. Build this
     **once per sweep** and share it: sources load lazily per film and the router
-    holds no per-rollout state (CRITIQUE D8), so one router serves any number of
+    holds no per-episode state, so one router serves any number of
     concurrent episodes.
     """
     from lfvqa.experiments.tools.host import ToolHost

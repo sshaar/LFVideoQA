@@ -202,7 +202,7 @@ def test_all_realizations_return_the_same_shape(window):
             assert r["t_end"] > r["t_start"]
 
 
-# --- gold: direction lines bracketed by dialogue (2026-09-10) ----------------
+# --- gold: direction lines bracketed by dialogue -----------------------------
 
 def _scene(n, lo, hi):
     return {"scene_number": n, "t_start": lo, "t_end": hi}

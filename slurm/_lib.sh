@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Shared preamble for every hand-written sbatch in this tree.
 #
-#   source "$(dirname "${BASH_SOURCE[0]}")/../_lib.sh"   # from slurm/<part>/x.sbatch
+#   _d="${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+#   while [[ "$_d" != "/" && ! -f "$_d/slurm/_lib.sh" ]]; do _d="$(dirname "$_d")"; done
+#   source "$_d/slurm/_lib.sh"
 #   lfvqa_activate vllm017
+#
+# Callers search upward from $SLURM_SUBMIT_DIR because Slurm runs a copy of the
+# batch script from a spool directory, so the caller's own $BASH_SOURCE is not
+# the submitted file. This file is sourced in place, so its $BASH_SOURCE is real.
 #
 # What it guarantees, so no individual job has to remember:
 #   * $REPO points at the repo root and the job runs from there, whether it was
@@ -39,8 +45,8 @@ lfvqa_banner() {
     echo "  job    : ${SLURM_JOB_NAME:-local} (${SLURM_JOB_ID:-no-slurm})"
     echo "  node   : ${SLURMD_NODENAME:-$(hostname)}"
     echo "  repo   : $REPO"
-    # Mirrors the default in src/lfvqa/paths.py: the data tree lives on scratch,
-    # not in the repo. Kept in sync by hand — this line only prints.
+    # Mirrors the default in src/lfvqa/paths.py (<repo>/data unless
+    # LFVQA_DATA_ROOT is set). Kept in sync by hand — this line only prints.
     echo "  data   : ${LFVQA_DATA_ROOT:-${LFVQA_DATA_ROOT:-data}}"
     echo "================================================================"
 }

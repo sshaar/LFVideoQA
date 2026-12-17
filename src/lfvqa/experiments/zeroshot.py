@@ -1,4 +1,4 @@
-"""Zero-shot: run the untrained policy through the simulation environment.
+"""Zero-shot: run a model through the simulation environment.
 
     lfvqa zeroshot --dry-run                       # what would run, calls nothing
     lfvqa zeroshot --gran fast --limit 5           # precomputed artifacts only
@@ -6,16 +6,13 @@
     lfvqa zeroshot --gran fast --gran-override vqa=regular   # the ablation idiom
     lfvqa zeroshot.score --arm <arm-id>            # grade it on the same rubrics
 
-This is the **RL baseline**: what the policy that GRPO will start from scores on
-this benchmark before a single gradient step. Without it a training curve has no
-zero, and "the agent improved" is unfalsifiable.
+This measures how an off-the-shelf model scores on this benchmark when it must
+gather evidence through the tools itself.
 
-It is also the first thing that exercises the whole environment against real film
-data, which is why it is worth running before any trainer exists. A tool that
+It also exercises the whole environment against real film data. A tool that
 returns the first twenty seconds of a two-hour film, a name resolver that silently
 matches the wrong character, a budget that is spent on error steps — none of those
-show up in a unit test, and all of them would land in a training run as a flat
-reward curve that reads as a learning-rate problem.
+show up in a unit test, and all of them would quietly depress the scores.
 
 What is written, per arm, under ``data/runs/agent-zeroshot/<arm>/``:
 
@@ -25,8 +22,8 @@ What is written, per arm, under ``data/runs/agent-zeroshot/<arm>/``:
 
 ``answers.jsonl`` is joined to the rubrics on ``(film_id, question)`` exactly as
 the baseline's is, because **the question text is the only unique identifier in
-this dataset** — `q_type` is a type, and keying on it once made 70% of baseline
-answers replay a different question's result. So the scorer here reuses the
+this dataset** — `q_type` is a type, and keying on it would make answers
+replay a different question's result. So the scorer here reuses the
 baseline's own join and the same ``grade_one``, and the two numbers are comparable
 by construction rather than by intention.
 """
@@ -67,12 +64,11 @@ RUN_NAME = "agent-zeroshot"
 #: Tools that reach a model, per granularity — what the tool endpoint actually
 #: carries, which is not obvious from the arm id and decides how to serve it.
 MODEL_BACKED = {
-    # browse_timeline reaches the tool model at EVERY tier since 2026-09-10
-    # (user decision): it summarises the script at gold, the captions at fast,
-    # the frames at regular. Text-only at gold and fast, so their servers can
+    # browse_timeline reaches the tool model at EVERY tier: it summarises the
+    # script at gold, the captions at fast, the frames at regular. Text-only at gold and fast, so their servers can
     # still run --language-model-only.
     "gold": ("browse_timeline", "vqa"),
-    "regular": ("browse_timeline", "vqa"),  # character_presence is the face spine (2026-09-10)
+    "regular": ("browse_timeline", "vqa"),  # character_presence is the face spine
     "fast": ("browse_timeline", "vqa"),     # both text calls over the captions
 }
 
@@ -107,7 +103,7 @@ class Arm:
     #: `subtitle_search` is the video-only floor, and it must not share a directory
     #: with the arm that had it.
     dropped: tuple = ()
-    #: Whether the policy generated with thinking mode on. An axis, not a detail:
+    #: Whether the agent model generated with thinking mode on. An axis, not a detail:
     #: it changes both cost and what lands in `content`.
     thinking: bool = False
 
@@ -203,9 +199,7 @@ class AgentAnswer(BaseModel):
 def default_questions() -> Path:
     """The dataset the agent is measured on: ``data/qa/claims/dataset.jsonl``.
 
-    Until 2026-09-09 this pointed at the v1 corpus (``qa/answers/answers.jsonl``,
-    retired 2026-08-20), which is what both granularity-era sweeps ran on. The
-    claims dataset is the one every baseline is graded against (94 films / 6,327
+    The claims dataset is the one every baseline is graded against (94 films / 6,327
     questions, all gold-gated), so an agent number that is not on it cannot be
     compared to anything. Same fields (``example_id``, ``film_id``, ``q_type``,
     ``question``); the ``answer`` and ``claims`` on each record are never read.
@@ -224,7 +218,7 @@ def load_questions(films: Optional[Sequence[str]] = None, limit: int = 0,
 
     ``src`` overrides the file, exactly as ``baselines.textqa.run.load_questions``
     does and for the same reason: the agent has to be answerable on a *candidate*
-    question set — a v2 curated file, say — that has no v1 rubrics beside it. The
+    question set — a curated file, say — that has no grading key beside it. The
     four fields read are present on a draft record, and the tool cache is keyed on
     the observation rather than the question, so pointing this at a new set can
     never replay the old one's answers. Keep the two loaders' overrides spelled
@@ -345,7 +339,7 @@ def run_arm(questions: List[dict], arm: Arm, *, router, client,
             elapsed_s=round(elapsed, 2))
         # Checkpoint THIS answer before returning. A sweep of 3,000+ questions
         # runs for many hours, and writing only at the end means a wall-clock
-        # kill loses every rollout AND leaves resume nothing to resume from —
+        # kill loses every episode AND leaves resume nothing to resume from —
         # the run pays twice for work it already did. Appending per answer costs
         # one flush per question and makes the budget spent so far survivable.
         with write_lock:
@@ -382,7 +376,7 @@ def summarise(answers: Sequence[AgentAnswer], arm: Arm,
 
     Worth reading before any graded number. A sweep where most episodes stop at
     ``no_answer``, or make zero tool calls, is not measuring the benchmark; it is
-    measuring whether the policy can drive the tool protocol at all, and grading it
+    measuring whether the model can drive the tool protocol at all, and grading it
     would attribute a protocol failure to the task.
     """
     n = len(answers)
@@ -456,8 +450,8 @@ def add_arm_args(p: argparse.ArgumentParser) -> None:
                         "subtitle_search transcribe` is the video-only floor.")
     p.add_argument("--gran", default="fast", choices=("gold", "regular", "fast"),
                    help="Default granularity for every tool: gold = the "
-                        "time-stamped screenplay (SFT-only; refused as a "
-                        "measurement), regular = a live VLM over cut clips, "
+                        "oracle tier (reads the time-stamped screenplay), "
+                        "regular = a live VLM over cut clips, "
                         "fast = precomputed per-film artifacts.")
     p.add_argument("--gran-override", action="append", default=[],
                    metavar="TOOL=GRAN",
@@ -477,8 +471,7 @@ def add_arm_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--thinking", action="store_true",
                    help="Generate with thinking mode on, with Qwen's thinking "
                         "sampling profile; off sends the instruct profile. Off, "
-                        "a turn is the bare tool call (~50 tokens, measured "
-                        "2026-09-09) and the trail carries no reasoning at all; "
+                        "a turn is the bare tool call (~50 tokens) and the trail carries no reasoning at all; "
                         "on, the reasoning is recorded on each step and never "
                         "replayed. Serve WITHOUT --reasoning-parser: on a long "
                         "trail an unclosed think block makes that parser "
@@ -488,14 +481,13 @@ def add_arm_args(p: argparse.ArgumentParser) -> None:
 
 def _refuse_hosted_tools(base_url: Optional[str], gran: str,
                          overrides: Sequence[str] = ()) -> None:
-    """Experiments run on the local Qwen stack; only S4 trace generation is hosted.
+    """Experiments run on the local Qwen stack; only trace generation is hosted.
 
     Enforced rather than documented because the failure is silent and expensive:
     a gold arm whose vqa reader points at api.openai.com still produces answers,
     still writes a plausible arm directory, and is not the measurement the arm id
     claims — it is a different model inside the evidence channel, billed per call.
-    ``lfvqa qa.trace`` is where a hosted endpoint belongs (user convention,
-    2026-09-01: S4 is OpenAI, experiments are Qwen).
+    ``lfvqa qa.trace`` is where a hosted endpoint belongs.
     """
     if not base_url or "api.openai.com" not in base_url:
         return
@@ -518,7 +510,7 @@ def spec_from_args(args) -> IndexSpec:
 
 def main() -> None:
     p = argparse.ArgumentParser(
-        description="Zero-shot: the untrained policy through the simulation environment.",
+        description="Zero-shot: run the agent through the tool environment.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     add_arm_args(p)
     p.add_argument("--concurrency", type=int, default=4, help="Questions in flight.")
@@ -586,8 +578,7 @@ def main() -> None:
                          tools=arm.enabled_tools(), use_cache=not args.no_cache,
                          tool_model=tool_model, tool_base_url=tool_base_url)
     # The client keeps its OWN sampling params and passes them to the transport, so
-    # setting them only on the transport silently does nothing — which is how three
-    # rollouts still 400'd on a 32k output request after the cap was "fixed".
+    # setting them only on the transport silently does nothing.
     client = OpenAIToolsClient(transport=transport, params=params)
 
     summary = run_arm(questions, arm, router=router, client=client,

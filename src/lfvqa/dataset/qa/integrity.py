@@ -1,26 +1,23 @@
-"""§6-A deterministic integrity checks over the pass2 belief store.
+"""Deterministic integrity checks over the pass2 belief store.
 
-The pass2 store is the reward oracle: gold answers, rubrics and the RL reward all
-read from it, so a defect here does not add noise — it teaches the policy something
-false. These checks are the cheapest layer of QA_DATAGEN_DESIGN §6 and run on every
-film with no model in the loop, so a violation is a fact about the data, not a
-judgement call.
+Gold answers and their claim sets are read from the pass2 store, so a defect here
+does not add noise — it makes the benchmark assert something false. These checks
+are the cheapest quality layer and run on every film with no model in the loop, so
+a violation is a fact about the data, not a judgement call.
 
-Scope, stated honestly — the plan calls §6-A + S0-pre "both deterministic code",
-which is true of most of it but not all:
+Scope — most of this is deterministic, but not all:
 
   A1 referential integrity   fully deterministic
   A2 presence coherence      fully deterministic
   A3 temporal coherence      fully deterministic
   A4 vindication rate        PROXY only. The real check ("is this false belief
                              entailed by full canon?") needs entailment, i.e. a
-                             judge; see §6-B. We report unrevised-false-belief
+                             judge. We report unrevised-false-belief
                              rate, which flags twist films without settling them.
   A5 degeneracy detectors    deterministic for duplicates/self-state/belief-mass;
                              "boilerplate" is left to the judge layer.
 
-S0-pre #5 (dream/hallucination scenes) is explicitly an LLM pass in the design and
-is not implemented here.
+Detecting dream/hallucination scenes needs an LLM pass and is not implemented here.
 """
 
 from __future__ import annotations
@@ -36,8 +33,8 @@ from lfvqa.dataset.qa.records import (BELIEF_REF_RE, EVENT_RE, FilmRecords, SCEN
 WITNESSING_PRESENCE = {"on_screen", "offscreen_aware"}
 
 #: A "revision" whose content is the holder's own location/activity is tracking
-#: noise, not an epistemic correction (S0-pre #2: Michelle's bedroom->garden->gym
-#: inflated her revision count to 64).
+#: noise, not an epistemic correction (e.g. Michelle's bedroom->garden->gym
+#: inflates her revision count to 64).
 SELF_STATE_RE = re.compile(
     r"\b(is|are|am|was|były|being)?\s*(in|at|inside|outside|near|on)\s+the\b|"
     r"\b(location|position|whereabouts|standing|sitting|lying|walking|moving)\b", re.I)
@@ -166,7 +163,7 @@ def check_referential(film: FilmRecords) -> List[Finding]:
 def check_presence(film: FilmRecords) -> List[Finding]:
     """A belief needs a channel, and a witness must be in the room.
 
-    Catches S0-pre #4 (comatose Sandy holding beliefs in scenes she is absent from).
+    Catches e.g. a comatose character holding beliefs in scenes she is absent from.
 
     **What this cannot do:** when pass2a asserts a perception and pass1's presence
     data contradicts it, the disagreement is real but the *blame* is not decidable
@@ -175,7 +172,7 @@ def check_presence(film: FilmRecords) -> List[Finding]:
     is consistent across passes (0 of 122 characters missing), so these are true
     per-scene contradictions, not artifacts. Either way the evidence behind a gold
     answer is unreliable, which is why they gate; attributing the fault to a
-    specific pass needs §6-B's judge against the script text.
+    specific pass needs a judge against the script text.
     """
     out: List[Finding] = []
     for char, update in _iter_updates(film.first_order):
@@ -202,10 +199,10 @@ def check_presence(film: FilmRecords) -> List[Finding]:
                     # Two very different faults wear the same shape. If the claimant is
                     # in the scene, pass1 under-listed the witnesses and pass2a is
                     # probably right; if they are not in the scene at all, pass2a has
-                    # asserted a perception that could not have happened (S0-pre #4).
+                    # asserted a perception that could not have happened.
                     # An EMPTY characters_present (7.8% of pass1 scenes) is missing
-                    # data, not evidence of absence — judging against it manufactured
-                    # 29k impossible-perception findings out of nothing.
+                    # data, not evidence of absence — judging against it would
+                    # manufacture impossible-perception findings out of nothing.
                     if not present:
                         out.append(Finding("A2", "witness_unverifiable_no_presence_data",
                                            char, scene_id,
@@ -283,12 +280,12 @@ def check_temporal(film: FilmRecords) -> List[Finding]:
 # --- A4: vindication (proxy) -------------------------------------------------
 
 def vindication_proxy(film: FilmRecords) -> dict:
-    """Twist-film smell test. NOT the real §6-A.4 check.
+    """Twist-film smell test, a proxy for the real vindication check.
 
-    The design's check is "fraction of false_beliefs_held entailed by full canon",
-    which needs entailment and therefore a judge (§6-B). What is deterministic is
+    The real check is "fraction of false_beliefs_held entailed by full canon",
+    which needs entailment and therefore a judge. What is deterministic is
     whether a false belief is ever *revised*: a false belief the holder never
-    corrects is either a twist the film vindicates (S0-pre #1, bugonia's Teddy) or
+    corrects is either a twist the film vindicates (e.g. bugonia's Teddy) or
     an orphan record. Both need a human or judge to separate, so this only tells
     you where to look.
     """
@@ -370,7 +367,7 @@ def _is_substantive(update: dict) -> bool:
     pass2a emits one update per (character, scene) — bugonia has 183 scenes x ~52
     characters = 9516 slots, and the overwhelming majority are
     ``presence=absent_unmentioned`` with every list empty. Counting those in the
-    denominator turned bugonia's real defect rate (15% of witness claims contradict
+    denominator would turn bugonia's real defect rate (15% of witness claims contradict
     pass1) into a reassuring "0.01 violations per update". Only records that assert
     something can be wrong, so only they are counted.
     """

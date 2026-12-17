@@ -1,6 +1,6 @@
-"""Tests for the §6-A extraction-quality gate.
+"""Tests for the extraction-quality gate.
 
-Synthetic films throughout — the real belief store is gitignored and cluster-local.
+Synthetic films throughout — the real belief store is not shipped.
 Several cases below are regressions for mistakes this checker made against the real
 corpus, where a wrong denominator or a conflated finding either flattered the data
 or condemned it unfairly.

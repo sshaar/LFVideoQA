@@ -1,12 +1,10 @@
 """Stage 1 of the spine — every face in the film, with when and where it was.
 
-This reads **video**. That is the single most consequential difference from the
-face pipeline it replaces, which read pre-extracted JPEG stills and therefore
-produced an all-anonymous identity table on every film where the still
-extraction had never been run — six of ten, silently, because a run over zero
-frames finds zero faces and writes a complete-looking file (``TOOL_ISSUES.md``
-#1 and #12). Clips exist for all ten films and the source video for all ten, so
-reading from either removes the failure rather than documenting it.
+This reads **video**. A pipeline that reads pre-extracted JPEG stills produces
+an all-anonymous identity table on every film where the still extraction was
+never run — silently, because a run over zero frames finds zero faces and writes
+a complete-looking file. Reading the video itself removes that failure rather
+than documenting it.
 
 The source video, not the extracted clips
 ----------------------------------------
@@ -496,9 +494,9 @@ def _summarise(film: str, strategy: str, segs: Sequence[Segment]) -> Dict[str, o
                     "and no stills. Those spans can never be named.",
                     film, strategy, empty)
     if not faces:
-        # The exact failure this module exists to end: six of ten films once had
-        # an all-anonymous identity table because the stage found nothing and
-        # wrote a complete-looking file anyway. A film-wide zero is never real.
+        # The exact failure this module exists to prevent: an all-anonymous
+        # identity table because the stage found nothing and wrote a
+        # complete-looking file anyway. A film-wide zero is never real.
         raise RuntimeError(
             f"{film}/{strategy}: detected no faces in the entire film over "
             f"{frames} decoded frame(s). Either the media is missing (check "

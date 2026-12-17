@@ -110,7 +110,7 @@ STAGES: List[Tuple[str, List[Tuple[str, str, str]]]] = [
          "embed every 10s clip per film (regular-tier find_clips index; 1 GPU pass)"),
         ("agent", "lfvqa.experiments.run_agent", "run the agent on one question"),
         ("zeroshot", "lfvqa.experiments.zeroshot",
-         "the untrained policy through the tool environment — START HERE"),
+         "run the agent zero-shot through the tool environment — START HERE"),
         ("zeroshot.score", "lfvqa.experiments.zeroshot_score",
          "grade a zero-shot arm: free diagnostics, then the dataset rubrics"),
         ("eval", "lfvqa.experiments.run_eval", "rollouts -> judge + tool-trail metrics"),

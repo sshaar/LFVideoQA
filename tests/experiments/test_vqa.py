@@ -100,7 +100,7 @@ def test_gold_reader_sees_unattributed_scene_text_and_the_question():
     assert '- "What was in the jar?"' in seen["user"]     # dialogue unattributed
     assert "ANNIE" not in seen["user"]                    # label stripped
     assert "Question: what is on the table?" in seen["user"]
-    # the D2 surface guard is in the reader's standing instructions
+    # the surface guard is in the reader's standing instructions
     assert "unspoken thoughts" in seen["system"]
     assert "cannot tell" in seen["system"]
 
@@ -125,7 +125,7 @@ def test_gold_context_is_capped():
     assert len(seen["user"]) < vqa.MAX_SCENE_CHARS + 200
 
 
-# --- fast is text QA over the captions (2026-09-10) ---------------------------
+# --- fast is text QA over the captions ---------------------------------------
 
 def test_fast_qa_lists_the_captions_and_returns_the_readers_answer():
     class Cap:

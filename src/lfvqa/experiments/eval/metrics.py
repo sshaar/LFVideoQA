@@ -1,6 +1,6 @@
 """Evaluation metrics over trails.
 
-Two families (design doc §1):
+Two families:
 * final-answer accuracy — open-ended, graded by an LLM judge (see judge.py).
 * process-level — does the agent's tool use resemble the gold trail?
     - tool_call_f1: bag-of-(tool, key-args) overlap, order-free.
@@ -15,8 +15,8 @@ from typing import Any, Dict, List, Sequence
 from lfvqa.experiments.schemas import Step
 
 # Which args identify a call for F1 (timestamps fuzz; queries/ids matter).
-# Telemetry only — these metrics grade *resemblance* to the gold trail and must
-# never be used as a reward (CRITIQUE T2).
+# Telemetry only — these metrics grade *resemblance* to the gold trail, not
+# correctness, and must never be used as an objective.
 _KEY_ARGS = {
     "browse_timeline": (),    # keyed by nothing: its window fuzzes
     "find_clips": ("query",),

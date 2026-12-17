@@ -385,7 +385,7 @@ def main():
     with open(screenplay_path, "r", encoding="utf-8") as f:
         screenplay_data = json.load(f)
 
-    # Step 2 output uses `script_id`; we keep `script_name` as a legacy fallback.
+    # Step 2 output uses `script_id`; we keep `script_name` as a fallback.
     title = screenplay_data.get("script_id") or screenplay_data.get("script_name", "Unknown Film")
     output_dir = Path(args.output_dir) if args.output_dir else screenplay_path.parent
     output_dir.mkdir(parents=True, exist_ok=True)

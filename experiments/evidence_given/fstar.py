@@ -19,7 +19,7 @@ post-stratification weight (N_type / n_type), so they estimate the 6,327-questio
 dataset. F1* is a different metric from F1 and is always reported beside it,
 under its own name.
 
-tau = 0.5 was chosen post hoc in the November factuality pilot; report it.
+tau = 0.5 was chosen post hoc in a preliminary factuality study; report it.
 
 Factuality comes from packed judge runs. A pack's verdicts depend on which
 answers share it, so each SOURCE below is one packed run; an arm judged in more
