@@ -132,6 +132,35 @@ tools/           paper table builders and small utilities
 tests/           pytest suite (no network or GPU needed)
 ```
 
+Each directory has its own README with its inputs, outputs, commands and files:
+[package](src/lfvqa/README.md) ·
+[common](src/lfvqa/common/README.md) ·
+[dataset](src/lfvqa/dataset/README.md)
+([script_parsing](src/lfvqa/dataset/script_parsing/README.md),
+[subtitles](src/lfvqa/dataset/subtitles/README.md),
+[align](src/lfvqa/dataset/align/README.md),
+[characters](src/lfvqa/dataset/characters/README.md),
+[beliefs](src/lfvqa/dataset/beliefs/README.md),
+[qa](src/lfvqa/dataset/qa/README.md)) ·
+[metric](src/lfvqa/metric/README.md) ·
+[identity](src/lfvqa/identity/README.md) ·
+[baselines](src/lfvqa/baselines/README.md)
+([segments](src/lfvqa/baselines/segments/README.md),
+[captions](src/lfvqa/baselines/captions/README.md),
+[annotated](src/lfvqa/baselines/annotated/README.md),
+[textqa](src/lfvqa/baselines/textqa/README.md),
+[filmqa](src/lfvqa/baselines/filmqa/README.md)) ·
+[experiments](src/lfvqa/experiments/README.md)
+([tools](src/lfvqa/experiments/tools/README.md),
+[agent](src/lfvqa/experiments/agent/README.md),
+[eval](src/lfvqa/experiments/eval/README.md)) ·
+[oracle evidence](experiments/evidence_given/README.md) ·
+[configs](configs/README.md) ·
+[slurm](slurm/README.md) ·
+[tools](tools/README.md) ·
+[scripts](scripts/README.md) ·
+[tests](tests/README.md)
+
 ## Citation
 
 ```bibtex
