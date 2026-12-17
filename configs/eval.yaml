@@ -1,0 +1,10 @@
+# Evaluate the agent on a split. Run under vllm017 (server + tool backend up).
+
+# Only one film is shipped today, so val/test are empty — evaluate on "train"
+# for a pipeline check. Switch to "test" once film-disjoint held-out sets exist.
+split: train
+val_films: []
+test_films: []
+
+max_steps: 16          # agent tool-call budget per rollout
+out_dir: "${LFVQA_RUNS_DIR:-data/runs}/eval"

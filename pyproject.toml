@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lfvideoqa"
+version = "1.0.0"
+description = "LFVideoQA: long-form theory-of-mind questions over feature films — dataset pipeline, evaluation metric and baselines."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+
+# Core deps are what the shared `lfvqa.common` layer and the dataset pipelines
+# need. Anything heavier (PDF rendering, training, serving) is optional below, so
+# a login-node checkout stays light and each Slurm env installs only its extra.
+dependencies = [
+    "openai>=1.0",
+    "pydantic>=2.0",
+    "jinja2>=3.0",
+    "tiktoken",
+    "tqdm",
+    "pyyaml",
+    "python-dotenv",
+    "requests",
+]
+
+[project.optional-dependencies]
+# Screenplay page -> PNG rendering for the vision parse path (lfvqa.dataset.script_parsing).
+parsing = ["pypdfium2"]
+# Subtitle download + TMDB character banks (lfvqa.dataset.subtitles, .characters).
+corpus = ["requests"]
+# Shot detection + keyframes for the baseline (lfvqa.baselines).
+video = ["scenedetect[opencv]>=0.6", "av", "numpy", "pillow"]
+# Character identification: face detection, tracking and naming (lfvqa.identity).
+identity = ["insightface", "onnxruntime", "opencv-python-headless", "numpy"]
+# Clip embeddings for the regular-tier find_clips index and the semantic proxy.
+embed = ["torch", "transformers", "huggingface_hub"]
+dev = ["pytest", "numpy", "pillow", "opencv-python-headless", "pandas"]
+
+[project.scripts]
+# One dispatcher over every stage: `lfvqa --help` lists them all.
+lfvqa = "lfvqa.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# Prompt templates live beside the code that renders them and must ship with it.
+[tool.setuptools.package-data]
+"*" = ["prompts/**/*.jinja", "prompts/**/*.txt", "prompts/**/*.md", "*.jinja"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

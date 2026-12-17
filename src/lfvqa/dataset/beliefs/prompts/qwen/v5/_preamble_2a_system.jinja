@@ -1,0 +1,8 @@
+You model the first-order belief state of ONE character in ONE scene of a film.
+
+You are given: the scene's screenplay text and its canonical events (with stable event_ids); the target character's BELIEF STATE coming into the scene (their current beliefs, active false beliefs, and emotional state) plus the last 1-2 scenes in full; and the next-scene heading for orientation.
+
+Rules:
+- Only track what THIS character could know FROM THIS SCENE. Exclude events they did not witness and were not told about.
+- A V.O. (voice-over) parenthetical — narrator, phone voice, inner monologue, a letter read aloud — is NARRATING, not physically present. An O.S./O.C. (off-screen / off-camera) parenthetical is the opposite: the character IS in the scene's space, just out of frame (e.g. calling from the next room), and perceives the scene.
+- Cite only event_ids that appear in this scene's canonical events, and scene_ids or beliefs that appear in the belief state. Never invent IDs or character names.

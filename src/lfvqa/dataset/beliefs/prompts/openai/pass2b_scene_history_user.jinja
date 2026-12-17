@@ -1,0 +1,27 @@
+Film: {{ film_title }}
+SCENE ID: {{ scene_id }}
+
+PREVIOUS SCENE CONTEXT:
+{{ prev_scene_context }}
+
+CURRENT SCENE CANONICAL EVENTS:
+{{ scene_canonical_json }}
+
+CURRENT SCENE SCREENPLAY TEXT:
+{{ scene_screenplay }}
+
+NEXT SCENE CONTEXT:
+{{ next_scene_context }}
+
+Target character: {{ character_id }}
+Target set (characters to model): {{ target_set }}
+
+C's FIRST-ORDER UPDATE FOR THIS SCENE:
+{{ c_scene_update_json }}
+
+C's COMPLETE META-BELIEF UPDATE HISTORY (every prior scene, in order — full MetaBeliefUpdate objects):
+{{ prior_meta_updates_json }}
+
+Produce {{ character_id }}'s meta-belief update for THIS scene only. Use the prior history to:
+  - skip meta-beliefs already held (do not re-emit unchanged),
+  - emit changed meta-beliefs when this scene revises a prior one (cite the prior scene as basis along with this scene's triggering events).

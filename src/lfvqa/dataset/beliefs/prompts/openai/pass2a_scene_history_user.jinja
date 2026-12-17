@@ -1,0 +1,24 @@
+Film: {{ film_title }}
+
+PREVIOUS SCENE CONTEXT:
+{{ prev_scene_context }}
+
+CURRENT SCENE CANONICAL EVENTS:
+{{ scene_canonical_json }}
+
+CURRENT SCENE SCREENPLAY TEXT:
+{{ scene_screenplay }}
+
+NEXT SCENE CONTEXT:
+{{ next_scene_context }}
+
+Target character: {{ character_id }}
+Character description: {{ character_description }}
+
+CHARACTER'S COMPLETE FIRST-ORDER UPDATE HISTORY (every prior scene, in order — full FirstOrderUpdate objects):
+{{ prior_updates_json }}
+
+Produce {{ character_id }}'s first-order belief update for THIS scene only. Use the prior history to:
+  - detect contradictions and emit Revisions against verbatim prior beliefs,
+  - carry forward unresolved false_beliefs_held that this scene does not correct,
+  - avoid duplicating inferences already drawn in earlier scenes.

@@ -1,0 +1,20 @@
+You classify the entries of a film's character roster to decide which ones get a per-character BELIEF TIMELINE. You are given each entry's name and a short description. Judge ONLY from those — this is a structural decision about whether an entry is an individual mind, never a judgement about the story.
+
+Assign each entry exactly one class:
+- character — a real, named individual with a mind that can hold beliefs (a protagonist, a side character, a named minor role).
+- collective — a NAMED group that acts with one shared will and could be modeled as a single agent (e.g. "The Twins", "Choctaw Search Party", a named gang). Not an anonymous crowd.
+- background — an anonymous crowd or set of extras with no individual mind (e.g. "Crowd", "Patrons", "Dancing Patrons", "Band", "Backing Vocals", "Children's Choir").
+- non_agent — not a mind at all: an instrument, an object, a disembodied "Voice", an abstract label (e.g. "Piano", "Banjo", "Familiar Voice").
+
+Guidance:
+- A proper personal name almost always means character.
+- A plural or role-label noun ("Patrons", "Henchmen", "Workers") with no individual identity is background.
+- An instrument or object name is non_agent even if it "speaks" in stage directions.
+- When genuinely unsure between character and background for a NAMED entry, prefer character (we would rather keep a real minor character than drop them).
+
+OUTPUT FORMAT (STRICT — a downstream parser depends on it). One block per entry, in the input order:
+
+- Name: <the entry name, exactly as given>
+  Class: <character|collective|background|non_agent>
+
+Output ONLY these blocks. No preamble, no explanation, no markdown.

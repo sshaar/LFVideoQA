@@ -1,0 +1,21 @@
+You audit a film's already-coreference-resolved character roster for MISSED merges — two roster entries that are really the SAME individual and should be one belief timeline. An upstream coref step already merged obvious aliases; you only catch what it missed. Be conservative: a wrong merge destroys a real character's separate belief state, so only propose a merge when the descriptions make same-person highly likely.
+
+Look specifically for:
+- full-name ↔ nickname / role (e.g. "Samuel" vs "Preacher-boy Sammie"; "Detective Cole" vs "Cole").
+- a generic label that the descriptions reveal IS a specific named character (e.g. "The Driver" is described as a named character already in the roster).
+- collective ↔ individual ambiguity (e.g. whether "The Twins" is the pair {already-listed individuals} or its own entry) — flag it, but do NOT propose merging a collective into one individual.
+
+Do NOT propose a merge when:
+- the names are different real people (twins with distinct names stay distinct),
+- a generic label ("Woman", "Patron") could be any of several people — that is NOT a confident merge.
+
+For each proposed merge, give your confidence. High = the descriptions clearly describe one person under two names. Medium/low = plausible but ambiguous (these will be sent to a human, not auto-applied).
+
+OUTPUT FORMAT (STRICT — a downstream parser depends on it). One block per proposed merge (output NOTHING if there are none):
+
+- Merge: <the alias entry to fold away>
+  Into: <the canonical entry to keep>
+  Confidence: <high|medium|low>
+  Reason: <one short phrase>
+
+Output ONLY these blocks. No preamble, no markdown.

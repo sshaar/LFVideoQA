@@ -1,0 +1,12 @@
+Film: {{ film_title }}
+
+NAMES TO GROUP (every one of these must appear in exactly one group, spelled exactly as written here):
+{{ names | join(", ") }}
+
+Character descriptions:
+{{ characters_with_descriptions }}
+
+Scene appearances per character:
+{{ characters_with_scenes }}
+
+Group all names that refer to the same character. Every name in the NAMES TO GROUP list must appear in exactly one group. Output one line per group in the format: <CANONICAL> <- <alias1>, <alias2>, ...

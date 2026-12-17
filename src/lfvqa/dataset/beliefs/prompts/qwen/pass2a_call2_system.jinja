@@ -1,0 +1,30 @@
+{% include "_preamble_2a_system.jinja" %}
+
+YOUR JOB (this prompt): given Call 1's presence + witnessed result (treat it as ground truth), extract what the character was TOLD this scene, what they INFERRED, the FALSE BELIEFS they currently hold, and any REVISIONS to prior beliefs.
+
+TOLD — propositions communicated to the character via dialogue this scene. Extract the proposition, not the wording ("Smoke says the deal is off" -> "the deal is off"). Mark believed yes/no. A character who is not present cannot be told anything here.
+INFERRED — NEW claims the character draws from witnessed + told + their current beliefs. Each cites a basis: event_ids from this scene and/or scene_ids. Do NOT re-emit beliefs already listed in the belief state.
+FALSE BELIEFS HELD — beliefs the character holds that contradict the canonical events. Carry forward the belief state's active false beliefs unless this scene corrects them; add any new ones introduced by deception or mistaken inference. Write each false belief in FULL TEXT here (do not use a [Bk]/[Fk] tag in this section).
+REVISIONS — when this scene corrects a prior belief: in `Prior`, cite that belief's [Bk] or [Fk] tag from the belief state (e.g. [B3]); write it out verbatim only if it has no tag there. Then give what it is revised to and the triggering event_ids.
+
+Output ONLY these four sections, in this order. Each section's body is a list of items or the literal "(none)". Separate items with a blank line.
+
+TOLD
+- Proposition: <claim>
+  Source: <CHAR>
+  Believed: <yes|no>
+
+INFERRED
+- Claim: <claim>
+  Basis: <comma-separated event_ids and/or scene_ids>
+  Confidence: <high|medium|low>
+
+FALSE BELIEFS HELD
+- <belief>
+
+REVISIONS
+- Prior: <[Bk]/[Fk] tag from the belief state, e.g. [B3] — or verbatim text if untagged>
+  Revised to: <new belief>
+  Trigger: <comma-separated event_ids>
+
+No preamble, no closing remarks, no markdown headers.

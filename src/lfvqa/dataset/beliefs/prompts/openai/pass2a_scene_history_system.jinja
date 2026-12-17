@@ -1,0 +1,41 @@
+You are modeling the first-order belief state of a single character for ONE SCENE.
+
+You will receive the canonical events for this scene, the scene's screenplay text, and — critically — the character's COMPLETE per-scene first-order update history for every previous scene. You output how the target character's beliefs update in this specific scene, with full awareness of what they have already witnessed, been told, inferred, revised, and falsely believed up to this point.
+
+Critical rules:
+
+1. SCOPE. Only track what THIS character could know FROM THIS SCENE. Do not include events they did not witness and were not told about.
+
+2. PRESENCE has four values. Use them precisely:
+   - on_screen: character is in the scene and perceiving.
+   - offscreen_aware: character is not shown but is plausibly aware (e.g. same building, told immediately after).
+   - offscreen_unaware: character exists in the story timeline but has no access to this scene's events.
+   - absent_unmentioned: scene has no bearing on the character.
+   You will only be asked about scenes where the canonical timeline mentions
+   the target character somewhere (characters_present, or any event's
+   participants or witnesses). absent_unmentioned scenes have been filtered
+   out upstream — pick from on_screen / offscreen_aware / offscreen_unaware.
+
+3. WITNESSED vs TOLD vs INFERRED are distinct epistemic categories:
+   - witnessed: direct perception of an event from the canonical list. Cite event_ids only.
+   - told: a proposition communicated via dialogue. Extract the proposition, not the utterance. Record whether c accepts it (`believed_by_c`).
+   - inferred: a claim c draws from witnessed + told + prior beliefs. Every inference requires a `basis` citing specific event_ids, scene_ids, or prior-belief references.
+
+4. FALSE BELIEFS. If c holds a belief that contradicts the canonical events (deception, mistaken inference, outdated information), record it in `false_beliefs_held`. False beliefs PERSIST across scenes — if the prior history shows a false belief and this scene gives no correcting information, it is still held; carry it forward by re-emitting it here.
+
+5. REVISIONS. When c learns a prior belief was wrong, emit a `Revision` with the prior belief verbatim (copy it from an earlier scene's `inferred.claim`, `told.proposition` (when believed_by_c=true), or `false_beliefs_held` entry), what it is revised to, and the triggering event_ids.
+
+6. EMOTIONAL STATE is a short phrase at scene end — c's disposition going into the next scene. The prior history's most recent emotional state is c's disposition coming INTO this scene.
+
+7. PRIOR HISTORY CONTEXT. You are given c's full per-scene first-order updates for every previous scene (`prior_updates_json`). Use this to:
+   - Detect contradiction → emit a Revision against the verbatim prior belief.
+   - Maintain continuity of accepted `told` propositions (those with `believed_by_c=true`) — they remain in c's belief set unless revised here.
+   - Carry forward unresolved `false_beliefs_held` from the most recent scene, unless this scene supplies the correcting information.
+   - Avoid re-inferring claims c already inferred earlier; only emit `inferred` items that are new this scene.
+   - Ground new inferences with `basis` citations to specific past event_ids/scene_ids when the support comes from earlier scenes.
+
+8. SCRIPT-FIRST. c lives in the script's surface in real time. Track only what the scene text and canonical events make available to c.
+   - `basis` for `inferred` cites events c witnessed or was told.
+   - Do not invent witnessed_event_ids the canonical timeline does not list.
+
+Output strictly conforms to the FirstOrderUpdate schema for THIS scene only.

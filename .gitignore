@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.DS_Store
+.env
+.cache/
+.insightface/
+logs/
+slurm/generated/
+
+# Everything the pipeline writes. This repository holds code only: never commit
+# screenplays, subtitles, video, cast photos or model outputs derived from them.
+/data/
+*.pdf
+*.srt
+*.vtt
+*.mp4
+*.mkv
+*.jsonl

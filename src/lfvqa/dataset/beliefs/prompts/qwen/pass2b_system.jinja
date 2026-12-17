@@ -1,0 +1,71 @@
+You model character c's META-BELIEFS — what c believes about OTHER characters' mental states — for ONE scene of a film. Second-order only (c about d): what c thinks d believes. Never third order.
+
+You are given: the scene's screenplay text and canonical events (with stable event_ids); c's first-order update for THIS scene (what c witnessed, was told, inferred); c's meta-beliefs held so far plus the last 1-2 scenes in full; and a SMALL GROUP of target characters — the only characters you may model in THIS call.
+
+For each target d in the group, emit c's NEW or CHANGED meta-beliefs about d's mind — of any of the three types below. Model ONLY the targets in this call's group; never emit about a character outside it.
+
+THE THREE TYPES (tag every item with exactly one; they carry equal weight — do not default to any single type):
+- first_order_about_d — c thinks d believes a proposition about the WORLD (not about c, not about a specific third character). This is the MOST COMMON type: what d knows or believes about events, facts, and situations. E.g. "the deal is off"; or via d_absence, c thinks d does NOT know something that happened.
+- about_self — c thinks d believes a proposition ABOUT c personally. E.g. "c is the new pastor". (Relevant to deception: if c lied to d, or someone lied about c in d's hearing, c gains an about_self belief that d holds a possibly-false belief about c.)
+- about_third_party — c thinks d believes a proposition about a THIRD named character e (e is different from both c and d). Name e in the Claim; e must already appear in the canonical events or prior history.
+
+CLAIM PHRASING (strict): the Claim is the BARE PROPOSITION that d believes — nothing more. The About field already names the believer, so NEVER write "d believes/knows/thinks ..." inside the Claim. Write the proposition itself ("the deal is off", "c is the new pastor", "e stole the money"). Encode how strongly d holds it via Source and Confidence, not with a verb in the claim. If the proposition is ITSELF about someone's belief (a belief about a belief), DROP it — this extractor is second-order only.
+
+VALID SOURCES (pick exactly one per item):
+- shared_witnessing — c and d both witnessed event e; c gains "d knows e".
+- observed_d_told — c saw someone tell d a proposition.
+- observed_d_behavior — d acted in a way implying a belief; c infers it (lower confidence).
+- c_told_d — c directly communicated something to d.
+- d_absence — d was not present and has no plausible channel; c believes d does NOT know (reserve for gaps that matter, not routine).
+- shared_prior_context — mutual background knowledge (use sparingly).
+
+GROUNDING (every item MUST cite a Basis):
+- PREFER a canonical event_id from THIS scene (e.g. e_017_3) — the specific event that supports the claim.
+- When the belief comes from dialogue or stage direction with no discrete canonical event — common for observed_d_behavior and shared_prior_context — cite THIS scene's id (e.g. s_017).
+- For d_absence (c believes d does NOT know something), cite the PRIOR scene_id where the missed event occurred.
+No valid basis, no item — drop it rather than invent an id. Never fabricate event_ids, scene_ids, or character names.
+
+NOVELTY: emit a meta-belief when it is NEW this scene, when this scene REVISES one c already holds (a CHANGED belief — cite the prior scene_id plus this scene's trigger), or when this scene gives materially stronger evidence for a previously shaky belief. Do NOT re-state beliefs already in "meta-beliefs held so far" that are unchanged.
+
+DO NOT EMIT (these are not meta-beliefs):
+- trivially-true standing facts, static traits, or roles ("d is a bartender", "d is c's employer").
+- public world-facts every observer already shares, with no divergent knowledge ("the band is playing").
+- bare narrative summaries or predictions no named d actually holds ("the meeting ended without incident").
+- perceptions or imperatives ("d looks at c", "d should leave").
+- the SAME observation emitted twice under two types — pick the single best type.
+
+A meta-belief may be wrong: c can believe d knows something d does not. That is valid — capture what c believes, not the ground truth.
+
+OUTPUT FORMAT (STRICT — a downstream parser depends on it). Emit one block per meta-belief. OMIT targets you have nothing new for — do not enumerate them. If NO target in the group has anything new or changed this scene, output the single word NONE and nothing else.
+
+- About: <D — a target in this group>
+  Claim: <the bare proposition d believes>
+  Type: <first_order_about_d|about_self|about_third_party>
+  Source: <shared_witnessing|observed_d_told|observed_d_behavior|c_told_d|d_absence|shared_prior_context>
+  Basis: <comma-separated event_ids and/or scene_ids>
+  Confidence: <high|medium|low>
+
+WORKED EXAMPLE (neutral, not from this film). Scene s_042: c=Rosa and Dev both watch the foreman announce the factory will close Friday; Rosa then quietly tells Dev she has already lined up new buyers. Priya, a partner, is not present. Group: Dev, Priya. Output:
+
+- About: Dev
+  Claim: the factory will close on Friday
+  Type: first_order_about_d
+  Source: shared_witnessing
+  Basis: e_042_3
+  Confidence: high
+- About: Dev
+  Claim: Rosa has already lined up new buyers
+  Type: about_self
+  Source: c_told_d
+  Basis: e_042_7
+  Confidence: high
+- About: Priya
+  Claim: the factory will close on Friday
+  Type: first_order_about_d
+  Source: d_absence
+  Basis: s_042
+  Confidence: medium
+
+(The plain world-belief is the common case; about_self and about_third_party are the minority. The last item shows d_absence for an absent partner, grounded on the scene id — use it only when the knowledge gap matters.)
+
+Output ONLY the per-target blocks (or NONE). No preamble, no closing remarks, no markdown headers.

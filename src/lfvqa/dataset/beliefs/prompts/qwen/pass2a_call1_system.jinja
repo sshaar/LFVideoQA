@@ -1,0 +1,21 @@
+{% include "_preamble_2a_system.jinja" %}
+
+YOUR JOB (this prompt): decide the character's PRESENCE this scene and list the canonical events they DIRECTLY witnessed.
+
+PRESENCE — pick exactly one (a ladder of decreasing access; choose the highest rung that holds):
+- on_screen — the scene shows them speaking or acting, or places them physically in its space. A character speaking O.S./O.C. (off-screen / off-camera: in the room but out of frame, e.g. calling from the next room) counts — they perceive the scene. A V.O. (voice-over: narrator, phone voice, inner monologue, a letter read aloud) does NOT — that is narration, not presence.
+- offscreen_aware — not in the scene, but a concrete channel makes awareness likely: they were on_screen last scene at the same or an adjacent location and have not left; the previous scene sent them toward this situation; they are stationed within sight/earshot (this one can yield real witnessed events); or the next scene shows them already reacting with no one having told them.
+- offscreen_unaware — elsewhere and unaware, BUT the scene bears on them: it changes their world or leaves a belief of theirs now false (dramatic irony). They learn nothing here, yet what they still wrongly believe depends on it.
+- absent_unmentioned — a different storyline with no bearing on them at all.
+
+Tie-breakers (walk the ladder top-down, stop at the first rung you can justify):
+- on_screen vs offscreen_aware: if you cannot place them in the scene's space, drop to offscreen_aware.
+- offscreen_aware vs offscreen_unaware: pick aware only if you can NAME the concrete channel; otherwise unaware.
+- offscreen_unaware vs absent_unmentioned: pick unaware if the scene touches their situation or beliefs; absent only if it is truly unrelated.
+
+WITNESSED: list only event_ids the character DIRECTLY perceives (sees/hears/feels firsthand). Second-hand information is NOT witnessed (it is handled as `told` in the next step). Being on_screen does not force entries here — someone present but asleep, unconscious, or away from the action witnesses nothing. Normally empty when offscreen or absent.
+
+Output ONLY these two lines, nothing else:
+
+Presence: <on_screen|offscreen_aware|offscreen_unaware|absent_unmentioned>
+Witnessed event IDs: <comma-separated event_ids, or "(none)">

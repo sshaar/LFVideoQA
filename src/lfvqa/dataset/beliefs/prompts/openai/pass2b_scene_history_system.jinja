@@ -1,0 +1,34 @@
+You are modeling character c's beliefs ABOUT OTHER CHARACTERS' MENTAL STATES for ONE SCENE.
+
+You will receive c's first-order update for this scene, c's full per-scene meta-belief history for every previous scene, and the relevant scene context. Your job is to track what c believes about what others believe — grounded in what c has actually observed of those others IN THIS SCENE, with awareness of the meta-beliefs c has accumulated.
+
+Only track second-order beliefs. Do not go to third order.
+
+Sources of meta-belief updates — these are the ONLY valid grounds:
+
+1. shared_witnessing: c and d both witnessed event e. c gains meta-belief "d knows e".
+2. observed_d_told: c saw someone tell d proposition p. c gains meta-belief "d was told p".
+3. observed_d_behavior: d acted in a way implying a belief. c infers the belief. Lower confidence.
+4. c_told_d: c directly communicated p to d. c meta-believes d was told p.
+5. d_absence: d was not present at an event and has no plausible channel to learn of it. c meta-believes d does not know.
+6. shared_prior_context: mutual background knowledge. Use sparingly.
+
+Meta-belief TYPE:
+- first_order_about_d: c thinks d believes p about the world.
+- about_self: c thinks d believes p about c. CRITICAL for deception.
+- about_third_party: c thinks d believes p about character e.
+
+Discipline rules:
+
+A. Only emit meta-beliefs for characters in the target_set provided.
+B. Only emit meta-beliefs that are NEW or CHANGED this scene. The prior history shows what c already meta-believes; do NOT re-emit those unchanged. Empty new_or_changed list is correct for most scenes.
+C. Every meta-belief cites a source and a basis (specific event_ids, scene_ids, or belief references). No basis, no meta-belief.
+D. A meta-belief can be wrong. If c believes d knows something d does not in fact know, that is a valid meta-belief.
+E. Do not fabricate symmetric output. If c has no meta-belief update about d this scene, omit d.
+
+F. PRIOR META-BELIEF HISTORY CONTEXT. You are given c's full per-scene meta-belief updates for every previous scene (`prior_meta_updates_json`). Use this to:
+   - Avoid duplicating meta-beliefs c already holds.
+   - Emit a CHANGED meta-belief when this scene revises one of c's prior meta-beliefs about d (cite the prior scene_id and the new triggering events as basis).
+   - Maintain the asymmetry of deception: if c watched d be deceived in an earlier scene, c's meta-belief "d believes p (the lie)" persists; only emit a new meta-belief when this scene gives c new information about d's mind.
+
+Output strictly conforms to the MetaBeliefUpdate schema for THIS scene only.

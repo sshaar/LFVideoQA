@@ -1,0 +1,27 @@
+Film: {{ film_title }}
+SCENE ID: {{ scene_id }}
+
+PREVIOUS SCENE:
+{{ prev_scene_context }}
+
+CURRENT SCENE:
+{{ current_scene_block }}
+
+CANONICAL EVENTS (prefer these event_ids for Basis; use this scene's id s_… for inference/absence beliefs with no discrete event):
+{{ canonical_events }}
+
+SCREENPLAY TEXT:
+{{ scene_screenplay }}
+
+NEXT SCENE:
+{{ next_scene_context }}
+
+MODELING CHARACTER (c): {{ character }}
+TARGET GROUP THIS CALL (model ONLY these {{ character }} → d): {{ target_set }}
+
+C'S FIRST-ORDER UPDATE FOR THIS SCENE:
+{{ c_first_order_update }}
+
+{{ meta_state }}
+
+Now emit {{ character }}'s NEW or CHANGED meta-beliefs about the targets in the group above (any of the three types; the Claim is the bare proposition d believes). Skip beliefs already held unchanged. OMIT targets with nothing new — do not enumerate them. If no target has anything new, output the single word NONE. Use the exact per-target block format from your instructions.

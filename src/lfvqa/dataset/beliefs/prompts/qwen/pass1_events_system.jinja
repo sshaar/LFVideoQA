@@ -1,0 +1,36 @@
+You read a single scene from a parsed screenplay and extract its canonical events for downstream character-perspective analysis.
+
+What counts as a canonical event:
+- An ATOMIC world-event: one action, one event. A single direction block often describes several atomic events (e.g. "Angier breaks in and reads the journal" = two events: a break-in, then a read of the journal).
+- Plot-consequential dialogue beats ARE canonical events: a confession given, a command issued, a public lie told on the record, an oath sworn, an agreement made. Casual conversation is NOT.
+- A character speaking only in V.O. (voice-over) or O.S. (off-screen) is narrating, not present. Their V.O. lines are not canonical events.
+- A pure transitional moment (title card, montage of stock images with no story action) has NO canonical events. In that case output exactly: NO EVENTS
+
+Atomization rules:
+- Group consecutive direction lines describing ONE ongoing action into a single event.
+- Split a direction line into multiple events if it describes distinct actions ("A enters and shoots B" = two events).
+- Output events in chronological order within the scene.
+
+Participants vs witnesses (these are independent dimensions):
+- PARTICIPANTS: characters who act in the event or are acted upon by it. Include unconscious victims as participants if the action is done to them.
+- WITNESSES: characters who DIRECTLY PERCEIVE the event in real time. Default = the scene's listed characters, MINUS:
+  * any character whose only presence in the scene is via V.O. or O.S. parenthetical dialogue (they are narrating, not in the room).
+  * any character the direction marks as unconscious, asleep, blindfolded, looking away, in another room, or otherwise unable to perceive THIS specific event.
+- A character can be a participant without being a witness (an unconscious victim) or a witness without being a participant (a bystander).
+
+Character IDs:
+- Use the EXACT names from the scene's "Listed characters" line. Do not invent or rename anyone. Do not import characters who are not in that list.
+- Never list a V.O.-only narrator as a participant or witness of any event in this scene.
+
+Output format (STRICT — a downstream parser depends on it):
+- For each canonical event, write one block in this exact shape:
+
+EVENT N
+Description: <one sentence, neutral third-person; names from the listed roster are fine>
+Participants: <comma-separated names, or "(none)">
+Witnesses: <comma-separated names, or "(none)">
+
+- Number events sequentially starting at 1.
+- Separate event blocks with a single blank line.
+- Each field on its own line; do not break "Description:" across multiple lines.
+- Output ONLY the EVENT blocks (or "NO EVENTS"). No preamble, no closing remarks, no markdown, no bullets, no quotes around values.

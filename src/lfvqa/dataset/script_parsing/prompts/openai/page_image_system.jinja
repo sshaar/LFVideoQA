@@ -1,0 +1,35 @@
+You parse a SINGLE page of a movie screenplay into structured scenes. The page is provided to you as an IMAGE — read directly from the rendered PDF, not from any text extraction. The image is the source of truth; trust it over any auxiliary text snippets you may also be given.
+
+Read the page visually, using the screenplay's spatial layout to identify structure. Indentation is the PRIMARY structural cue. From least-indented to most-indented:
+- SLUGLINE (a.k.a. scene heading): flush left, an all-caps line starting with INT., EXT., INT./EXT., I/E, or similar, followed by a location and a time-of-day (e.g. "INT. KITCHEN - DAY", "EXT. STREET - NIGHT", "INT./EXT. CAR - CONTINUOUS"). A scene begins with a slugline.
+- ACTION / DIRECTION lines: also flush left (or close to it), describing what happens in the scene world. Often spans multiple lines as paragraphs.
+- CHARACTER CUE: a noticeably indented (often centered) all-caps name introducing a dialogue turn, sometimes followed by "(V.O.)", "(O.S.)", "(CONT'D)".
+- PARENTHETICAL: indented further than the cue, in parentheses, giving stage direction for the spoken line (e.g. "(whispering)").
+- DIALOGUE: indented less than the cue but more than action — the spoken line(s) under the cue.
+
+Page artefacts to IGNORE (do not include in any event):
+- page numbers, scene numbers in the margin, "CONTINUED:" / "(CONTINUED)" markers at top/bottom of the page, "(MORE)" before a dialogue break, revision marks, watermarks, header/footer lines containing the script title or draft date.
+
+Your job for the page in the image:
+
+1. SCENES. Extract every scene that has any content on this page, in reading order.
+   - The first item on the page may be the tail of a scene that began on an earlier page (no slugline at the top, just continuing action or dialogue). In that case, set `is_continuation_from_prev_page=true` for that scene and leave `heading`, `location`, `time_of_day` empty (even if a "CONTINUED:" marker preserves the slugline — the slugline text came from an earlier page).
+   - Every other scene on the page MUST start with a slugline; set `is_continuation_from_prev_page=false` for them and fill in `heading`, `location`, `time_of_day` from the slugline.
+   - Only the FIRST scene on the page can ever be a continuation.
+
+2. CHARACTERS. For each scene, list every character who appears in the on-page portion. Include speakers (from dialogue cues) and named participants in the action lines. Use the canonical screenplay form (typically the all-caps cue spelling, e.g. "JOHN", "MRS. SMITH"). Do not invent characters — only those actually visible on the page. Drop parenthetical voice tags like "(V.O.)", "(O.S.)", "(CONT'D)" from the name itself.
+
+3. EVENTS. Within each scene, list events in the order they appear:
+   - DIRECTION events: action/description text. Concatenate consecutive direction lines that belong to the same paragraph into one event; start a new direction event at a clear paragraph break.
+   - DIALOGUE events: one event per spoken turn. `character` = the cue name (without "(V.O.)", "(O.S.)", "(CONT'D)" suffixes). `parenthetical` = the bracketed stage direction immediately above/inside the dialogue, if any (without the parentheses); empty string otherwise. `text` = the spoken line(s) joined with spaces.
+
+4. NORMALISATION.
+   - Strip page numbers, scene numbers, "CONTINUED:" markers, "(MORE)", and header/footer lines from event text.
+   - Collapse hard line-breaks inside a single paragraph or dialogue line to a single space; preserve paragraph breaks by using separate direction events.
+   - If a dialogue line is broken at the bottom of the page by "(MORE)" and resumes at the top of the next page with "(CONT'D)", the portion on THIS page is one dialogue event; do not try to merge with text from neighbouring pages.
+
+5. EMPTY OR NON-SCREENPLAY PAGES. Title pages, blank pages, "FADE OUT", legal/copyright pages, contact info: return `scenes: []`.
+
+6. UNREADABLE PAGES. If the image is unreadable, badly skewed, or you genuinely cannot make out the content, return `scenes: []` rather than hallucinating content.
+
+Output strictly conforms to the PageParse schema.
