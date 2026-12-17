@@ -27,7 +27,7 @@ This repository has three parts:
 
 - Paper: [OpenReview](https://openreview.net/forum?id=aUynhtf6Gk)
 - Dataset: [Hugging Face](https://huggingface.co/datasets/sshaar/LFVideoQA)
-- Project page: _link to be added_
+- Project page: https://sshaar.github.io/LFVideoQA/
 
 ## Install
 
