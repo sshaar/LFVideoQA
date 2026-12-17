@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lfvideoqa"
 version = "1.0.0"
-description = "LFVideoQA: long-form theory-of-mind questions over feature films — dataset pipeline, evaluation metric and baselines."
+description = "LF-VideoQA: long-form theory-of-mind questions over feature films — dataset pipeline, evaluation metric and baselines."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"

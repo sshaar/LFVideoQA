@@ -1,11 +1,11 @@
-# LFVideoQA
+# LF-VideoQA
 
-Code for **LFVideoQA: Evaluating Long-Video Understanding with Long-Form
+Code for **LF-VideoQA: Evaluating Long-Video Understanding with Long-Form
 Theory-of-Mind Questions** (ICLR 2027).
 
 Shaden Shaar, Bradon Michael Thymes, Majd Aldaye, Claire Cardie, Bharath Hariharan (Cornell University, University College London).
 
-LFVideoQA asks open-ended questions about what characters in a feature film
+LF-VideoQA asks open-ended questions about what characters in a feature film
 believe, including what they believe about each other's beliefs, at a given
 moment of the film. Answering needs evidence spread across many scenes, and a
 good answer is a paragraph, not a word. Answers are graded claim by claim
@@ -26,7 +26,7 @@ This repository has three parts:
 > this repository contains code only.
 
 - Paper: [OpenReview](https://openreview.net/forum?id=aUynhtf6Gk)
-- Dataset: _Hugging Face link to be added_
+- Dataset: [Hugging Face](https://huggingface.co/datasets/sshaar/LFVideoQA)
 - Project page: _link to be added_
 
 ## Install
@@ -136,7 +136,7 @@ tests/           pytest suite (no network or GPU needed)
 
 ```bibtex
 @inproceedings{shaar2027lfvideoqa,
-  title     = {{LFVideoQA}: Evaluating Long-Video Understanding with Long-Form Theory-of-Mind Questions},
+  title     = {{LF-VideoQA}: Evaluating Long-Video Understanding with Long-Form Theory-of-Mind Questions},
   author    = {Shaar, Shaden and Thymes, Bradon Michael and Aldaye, Majd and Cardie, Claire and Hariharan, Bharath},
   booktitle = {International Conference on Learning Representations (ICLR)},
   year      = {2027}

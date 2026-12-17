@@ -1,30 +1,6 @@
 # In-context exemplar bank — bugonia-2025 (3 per question type)
 
-> High-quality exemplars for the P1/P1-C generation prompts. Every gold claim
-> cites a real record in `belief-extractor/output/bugonia-2025/qwen3.5-27b/`.
-> Conventions: descriptors-only naming (no name-visibility table yet — L1);
-> event-anchored questions (L2); alien-frame beliefs phrased time-locally
-> (twist guard). Entry header: `(tier, k_hops, tool signature)`. Rubric seeds:
-> `+E` essential, `+I` important, `−P` pitfall.
->
-> **Q1–Q8 and N1–N3 were rewritten to the P1-v2 question rules (2026-08-17).**
-> The v1 questions taught the two shapes that ruined the shipped corpus: a
-> 20–30 word preamble that narrates the scene, and a `", and what supports that
-> reading?"` / `"told, or inferred?"` tail. The drafter copies the shots over the
-> prose rules, so the shots had to go first. Every question here now: anchors in
-> ≤12 words by place/occasion only, names what the belief is *about* and never
-> what it says, asks one open interrogative, and offers no A-or-B. The evidence
-> and channel requirements moved to the answer contract, where they bind every
-> question without being announced in any of them. Golds are capped at 2–4
-> claims — a long gold builds a rubric its own gold answer cannot satisfy.
-> Sections below N3 (Q9, Q10, N4, N5, T1, T2) are not in `pack.Q_TYPES`, are
-> never injected by `exemplars_for`, and are left at v1.
->
-> **Records to avoid** (extraction artifacts, found while building this bank):
-> Michelle-side told/meta records in s_009–s_017 (witness-channel
-> contamination: e_010_2 lists her witnessing a rant she plausibly cannot
-> hear; s_017 gives her a meta-belief about a man she hasn't met);
-> s_093/s_100–102 (dream scenes); s_118 "Don's mother" (attribution error).
+Worked example questions from bugonia-2025, used as in-context exemplars by the question-writing prompt (P1). Entry header: `(tier, k_hops, tool signature)`. Rubric seeds: `+E` essential, `+I` important, `−P` pitfall.
 
 ---
 
@@ -481,19 +457,3 @@ farmhouse door that water is available? Gold: the beekeeper (the older
 resident) [C-TOLD s_107 source TEDDY GATZ]; name only if bound by then, else
 "the older resident". Rubric: +E correct speaker binding · −P attributes to
 the cousin.
-
----
-
-### Usage notes (for P1 few-shot injection)
-
-- Inject 2–3 exemplars of the SAME type + adjacent tier into P1; never mix
-  exemplars from the film being generated (cross-film only) once more films
-  are processed — bugonia exemplars seed the first runs on *other* films.
-- Each exemplar doubles as a rubric-compilation few-shot for P5 (the seeds
-  show item kinds and pitfall style).
-- New hygiene rule discovered while building this bank (add to S0-pre):
-  **witness-channel plausibility** — a told/witness record requires the
-  recipient plausibly within audio/visual range (e_010_2 lists the surveilled
-  woman as witness to her stalker's rant; s_017 gives her a meta-belief about
-  a man she has not met). Check `witnesses ⊆ characters_present` plus an LLM
-  plausibility pass on cross-location scenes.

@@ -1,4 +1,4 @@
-"""The LFVideoQA evaluation metric (paper, Section 3.3).
+"""The LF-VideoQA evaluation metric (paper, Section 3.3).
 
 An LLM judge labels every rubric claim of a question as ``asserted``,
 ``contradicted`` or ``omitted`` by a model answer. From those labels:
