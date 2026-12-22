@@ -16,7 +16,7 @@ GRAN=regular sbatch slurm/experiments/zeroshot-gran.sbatch
 |---|---|---|---|
 | `slurm/experiments/embed-clips.sbatch` | `lfvqa embed.clips` (`lfvqa.experiments.embeddings`): one SigLIP-2 pass per film, mean-pooled into 10 s clip vectors for the regular tier's `find_clips` | 1 × A100 80GB | `FILMS` (space-separated slugs; default `--all`, every film with video). Needs `ffmpeg` on `PATH`. |
 | `slurm/experiments/zeroshot-gran.sbatch` | starts one vLLM server for both the policy and the tool model, runs `lfvqa zeroshot --dry-run`, then `lfvqa zeroshot --gran $GRAN` | 2 × A100 80GB | `GRAN` (`gold`, `fast` or `regular`; required), `POLICY` (default `Qwen/Qwen3.6-35B-A3B`), `TOOL_MODEL`, `BUDGET` (16), `THINKING` (1), `TURN_TOKENS`, `MAX_LEN`, `TP`, `CAPTIONER`, `IDENTITY`, `CONCURRENCY`, `QUESTIONS`, `EXTRA_ARGS` |
-| `slurm/experiments/zeroshot-policy.sbatch` | the zero-shot agent for any policy in the model registry, with every tool reading the precomputed index (`--vqa index`) so the server hosts the policy alone | none (submit-time) | registry key as the first argument; `--gres` must cover the model's `min_gpus` (checked at start). `BUDGET`, `CAPTION_MODEL`, `CONCURRENCY`, `RUN_NAME`, `QUESTIONS`, `OUT`, `TP`, `MAX_LEN` |
+| `slurm/experiments/zeroshot-policy.sbatch` | the zero-shot agent for any policy in the model registry, with every tool reading the precomputed index (`--gran fast`) so the server hosts the policy alone | none (submit-time) | registry key as the first argument; `--gres` must cover the model's `min_gpus` (checked at start). `BUDGET`, `CAPTION_MODEL`, `IDENTITY` (default `faces`), `CONCURRENCY`, `RUN_NAME`, `QUESTIONS`, `OUT`, `TP`, `MAX_LEN` |
 | `slurm/experiments/eval.sbatch` | `lfvqa eval` (`lfvqa.experiments.run_eval --config eval`): rollouts, then judge and tool-trail metrics | none (talks to servers over HTTP) | `LFVQA_MAIN_BASE_URL` (policy), `LFVQA_JUDGE_BASE_URL` (judge); args such as `--limit 50`. Reads [`configs/eval.yaml`](../../configs/eval.yaml). |
 
 How each tier is served in `zeroshot-gran.sbatch`:
@@ -35,10 +35,9 @@ requeued job does not re-roll questions the arm already answered. Grade an arm
 with `lfvqa zeroshot.score --judge gpt-5.6-luna` (the judge behind the paper's
 agent numbers) or `lfvqa qa.claims --grade <arm>/answers.jsonl`.
 
-`zeroshot-policy.sbatch` passes `--identity-tier cluster`, which reads
-`data/identity/<film>/identity.uniform.video.cluster.jsonl`. No stage in this
-release writes that file (`lfvqa identity` writes the `faces` tier), so
-`character_presence` has no names unless you supply it.
+Both agent scripts read character names from the `faces` identity tier, which
+`lfvqa identity` writes; run it for each film first, or `character_presence`
+returns no names. Set `IDENTITY=<tier>` to use another tier.
 
 To serve the policy without running a sweep (for example, to replay a turn by
 hand), use [`slurm/serve/policy-vllm.sbatch`](../serve/policy-vllm.sbatch).

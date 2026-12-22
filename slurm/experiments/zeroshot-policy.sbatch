@@ -12,7 +12,7 @@
 #   sbatch --gres=gpu:nvidia_a100-sxm4-80gb:2 \
 #          slurm/experiments/zeroshot-policy.sbatch qwen3.6-35b-a3b
 #   sbatch --gres=gpu:nvidia_a100-sxm4-80gb:1 \
-#          slurm/experiments/zeroshot-policy.sbatch qwen3.5-4b     # the shipped arm
+#          slurm/experiments/zeroshot-policy.sbatch qwen3.5-4b
 #
 # The header carries NO --gres on purpose (GPUs are requested at submit time):
 # the right number of cards is a property of the model, not of this script, and a
@@ -20,17 +20,16 @@
 # in the queue, loads tens of GB of weights, and only then dies. The guard below
 # turns that into an immediate error instead.
 #
-# Every axis except the policy is pinned (arm id
-# env.uniform.video.qwen3.6-27b.id-cluster.vqa-index.<policy>.b16), so two
-# policies differ in the policy and nothing else:
+# Every axis except the policy is pinned (the arm id is printed at start), so
+# two policies differ in the policy and nothing else:
 #
-#   --vqa index          every tool reads the offline perception index; no tool
+#   --gran fast          every tool reads the precomputed per-film index; no tool
 #                        reaches a model, so the allocation serves the policy alone.
-#   --caption-model      qwen3.6-27b, identity none.
-#   --identity-tier      cluster: face clustering over the film, no VLM. It is
-#                        the route character_presence has to a name; without an
-#                        identity table that tool returns nothing. Reads
-#                        data/identity/<film>/identity.uniform.video.cluster.jsonl.
+#   --caption-model      qwen3.6-27b, caption identity none.
+#   --identity-tier      faces: the face tracks `lfvqa identity` writes. It is the
+#                        route character_presence has to a name; without an
+#                        identity table that tool returns nothing. Override with
+#                        IDENTITY=<tier>.
 #   budget 16, thinking off — both are in the arm id, so a change to either
 #                        lands in its own directory rather than mixing two runs.
 #
@@ -60,6 +59,7 @@ BUDGET="${BUDGET:-16}"
 # model captions and then answers.
 CAPTION_MODEL="${CAPTION_MODEL:-qwen3.6-27b}"
 CONCURRENCY="${CONCURRENCY:-8}"
+IDENTITY="${IDENTITY:-faces}"
 RUN_NAME="${RUN_NAME:-agent-zeroshot-v2}"
 
 # The question set is the claims dataset the grader reads. `zeroshot` intersects
@@ -102,18 +102,18 @@ if [ -z "$MAX_LEN" ]; then
 fi
 
 # --out is REQUIRED, not a convenience. The arm id is a function of the axes
-# (index spec, policy, vqa mode, budget) and the question SET is not one of them,
+# (index spec, policy, granularity, budget) and the question SET is not one of them,
 # so left to default this run would append into whatever directory the same axes
 # produced before and the arm would become a mixture of two question sets that
 # provenance.json reports as one result. A named run directory keeps them apart,
 # exactly as the text arms get their own --run-name.
-ARM_ID="$(python - "$HF_ID" "$BUDGET" "$CAPTION_MODEL" <<'ARMID'
+ARM_ID="$(python - "$HF_ID" "$BUDGET" "$CAPTION_MODEL" "$IDENTITY" <<'ARMID'
 import sys
 from lfvqa.experiments.zeroshot import Arm
-from lfvqa.experiments.backends.index import IndexSpec
+from lfvqa.experiments.film import IndexSpec
 print(Arm(spec=IndexSpec(caption_model=sys.argv[3], caption_identity="none",
-                         identity_tier="cluster"),
-          policy=sys.argv[1], vqa_mode="index", budget=int(sys.argv[2])).id)
+                         identity_tier=sys.argv[4]),
+          policy=sys.argv[1], gran="fast", budget=int(sys.argv[2])).id)
 ARMID
 )"
 [ -n "$ARM_ID" ] || { echo "could not compute the arm id" >&2; exit 1; }
@@ -124,7 +124,7 @@ BASE="http://127.0.0.1:$PORT/v1"
 SERVER_LOG="logs/zeroshot-policy-server.${SLURM_JOB_ID:-local}.log"
 
 echo "policy    : $MODEL_KEY  ($HF_ID)"
-echo "index     : captions from $CAPTION_MODEL, identity none, tier cluster"
+echo "index     : captions from $CAPTION_MODEL, caption identity none, identity tier $IDENTITY"
 echo "gpus      : $GPUS visible, TP=$TP, min_gpus=$MIN_GPUS, node=$(hostname)"
 echo "window    : serve $MAX_LEN, port $PORT"
 echo "questions : ${QUESTIONS:-<live corpus: data/qa/answers/answers.jsonl>}"
@@ -141,8 +141,8 @@ echo "=== preflight (nothing is called) ==="
 python -m lfvqa.cli zeroshot --dry-run \
     "${Q_ARGS[@]}" \
     --policy-model "$HF_ID" --policy-base-url "$BASE" \
-    --vqa index \
-    --caption-model "$CAPTION_MODEL" --caption-identity none --identity-tier cluster \
+    --gran fast \
+    --caption-model "$CAPTION_MODEL" --caption-identity none --identity-tier "$IDENTITY" \
     --budget "$BUDGET" --out "$OUT" || {
   echo "preflight failed — nothing served, nothing spent." >&2; exit 1; }
 
@@ -159,7 +159,7 @@ python -m lfvqa.cli zeroshot --dry-run \
 #       empty reasoning and no tool calls. agent/client.py strips think blocks itself, so the parser buys nothing.
 #       This is why the registry's serve_extra is not read here.
 #   --language-model-only          The agent reads tool OBSERVATIONS, never
-#       pixels: with --vqa index no tool sends an image to this endpoint. Dropping
+#       pixels: with --gran fast no tool sends an image to this endpoint. Dropping
 #       the vision tower is free memory for a VLM policy. (The captioning jobs
 #       must NOT pass it — there the server would accept every request and
 #       silently ignore the video.)
@@ -198,8 +198,8 @@ echo "server ready at $(date +%H:%M:%S)"
 python -m lfvqa.cli zeroshot \
     "${Q_ARGS[@]}" \
     --policy-model "$HF_ID" --policy-base-url "$BASE" \
-    --vqa index \
-    --caption-model "$CAPTION_MODEL" --caption-identity none --identity-tier cluster \
+    --gran fast \
+    --caption-model "$CAPTION_MODEL" --caption-identity none --identity-tier "$IDENTITY" \
     --budget "$BUDGET" --concurrency "$CONCURRENCY" --out "$OUT" 2>&1 \
   | grep --line-buffered -aviE "CACHE (HIT|MISS)"
 

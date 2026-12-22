@@ -66,7 +66,7 @@ def load_questions(films: Optional[List[str]] = None, limit: int = 0,
     src = Path(src) if src else paths.ANSWERS_DIR / "answers.jsonl"
     if not src.exists():
         raise SystemExit(
-            f"No questions at {src}. Generate the dataset first — see docs/dataset.md.")
+            f"No questions at {src}. Generate the dataset first — see MANUAL.md (Part 1), or download the released questions.")
     by_film: Dict[str, List[dict]] = defaultdict(list)
     with open(src, encoding="utf-8") as f:
         for line in f:
@@ -389,7 +389,7 @@ def main() -> None:
     films = [f for f in films if questions.get(f)]
     if not films:
         raise SystemExit(
-            "No film has questions. Generate the dataset first — see docs/dataset.md.")
+            "No film has questions. Generate the dataset first — see MANUAL.md (Part 1), or download the released questions.")
 
     if args.answerer == "openai" and not args.sync:
         # Replay-only: every call should be a cache hit written by `textqa.batch

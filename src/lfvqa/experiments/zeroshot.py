@@ -228,7 +228,7 @@ def load_questions(films: Optional[Sequence[str]] = None, limit: int = 0,
     src = Path(src) if src else default_questions()
     if not src.exists():
         raise SystemExit(f"No questions at {src}. Generate the dataset first — "
-                         f"see docs/dataset.md.")
+                         f"see MANUAL.md (Part 1), or download the released questions.")
     keep_films = set(films) if films else None
     keep_types = set(q_types) if q_types else None
     out: List[dict] = []

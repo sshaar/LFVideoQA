@@ -25,7 +25,7 @@ This repository has three parts:
 > subtitles or cast photos. The dataset lists where each one can be obtained, and
 > this repository contains code only.
 
-- Paper: [OpenReview](https://openreview.net/forum?id=aUynhtf6Gk)
+- Paper: [arXiv](https://arxiv.org/abs/2611.00383) · [OpenReview](https://openreview.net/forum?id=aUynhtf6Gk)
 - Dataset: [Hugging Face](https://huggingface.co/datasets/sshaar/LFVideoQA)
 - Project page: https://sshaar.github.io/LFVideoQA/
 
