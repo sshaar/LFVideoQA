@@ -404,6 +404,17 @@
   .evf figcaption b{display:block;font:600 .74rem ui-monospace,Menlo,monospace;color:var(--ink)}
   .evf figcaption span{color:var(--muted)}
   .evnote{font-size:.76rem;color:var(--muted);margin:.2rem 0 .9rem}
+
+  .xpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:.6rem 0 .9rem}
+  .xpick button{font:inherit;text-align:left;cursor:pointer;display:flex;gap:.65rem;align-items:center;padding:.55rem;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:64px}
+  .xpick button:hover{border-color:rgba(255,255,255,.25)}
+  .xpick button[aria-selected=true]{border-color:var(--blue);background:rgba(92,156,240,.1);box-shadow:0 0 0 1px var(--blue) inset}
+  .xpick .xth{flex:none;width:92px;aspect-ratio:2.46;border-radius:6px;background:#08090b center/cover no-repeat}
+  .xpick .xtx{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+  .xpick small{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--blue)}
+  .xpick b{font-size:.92rem;margin:.1rem 0}
+  .xpick .xtx>span{font-size:.8rem;color:var(--muted)}
+  @media(max-width:760px){.xpick{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -466,8 +477,8 @@
       <span>Written from one center character, one anchor scene and one type, never the whole film (gpt-5.6-sol).</span>
       <ul><li>Anchor named by place or object, not by what happens there</li><li>Each claim labelled supported, unsupported or contradicted by the screenplay; unsupported claims dropped</li><li>Rubric: core claims an answer must make, context claims it must not contradict</li></ul></div>
   </div>
-  <p class="sub" style="margin-top:1.2rem">Pick an example, then play the film or drag along the timeline to watch its question being built. Each panel is labelled with the step that produces it.</p>
-  <div class="tabs" role="tablist" id="xtabs" style="margin-bottom:.6rem"></div>
+  <p class="sub" style="margin-top:1.2rem">Three separate examples. Pick one, then play the film or drag along the timeline to watch its question being built. Each panel is labelled with the step that produces it.</p>
+  <div class="xpick" role="tablist" aria-label="Three walkthrough examples" id="xtabs"></div>
   <div class="player" id="player">
     <div class="ph" id="xph"></div>
     <div class="screen" id="scr" aria-live="polite"></div>
@@ -661,7 +672,7 @@ let E=X[0];
 const scr=document.getElementById('scrub'),play=document.getElementById('play'),picon=document.getElementById('picon'),tr=document.getElementById('track'),chips=document.getElementById('chips');
 const tcf=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`};
 const xt=document.getElementById('xtabs');
-xt.innerHTML=X.map((x,i)=>`<button type="button" role="tab" aria-selected="${i==0}" data-i="${i}">${esc(x.tab)} <span style="font-weight:400;color:var(--muted)">· ${esc(x.film)}</span></button>`).join('');
+xt.innerHTML=X.map((x,i)=>{const im=(x.S.find(s=>s.img)||{}).img;return `<button type="button" role="tab" aria-selected="${i==0}" data-i="${i}">${im?`<span class="xth" style="background-image:url(shots/${im}.jpg)"></span>`:''}<span class="xtx"><small>Example ${i+1} of ${X.length} · ${esc(x.ty.split(' ')[0])}</small><b>${esc(x.tab)}</b><span>${esc(x.film)}</span></span></button>`}).join('');
 const load=i=>{
   stop();E=X[i];
   xt.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j==i));
